@@ -93,7 +93,7 @@ function MobileTable({
     sortingOrder[0]?.id
   )
 
-  const [desc, setDesc] = useState<boolean>(sortingOrder[0].desc || true)
+  const [desc, setDesc] = useState<boolean>(sortingOrder[0]?.desc ?? true)
 
   const [columns, setColumns] =
     useState<Array<{ header: string; columnId: string }>>(columnList)

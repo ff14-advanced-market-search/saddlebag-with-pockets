@@ -61,6 +61,13 @@ const recommendedQueries = [
     href: '/wow/shopping-list'
   },
   {
+    name: 'Item Import Search',
+    description:
+      'Find items to buy on other realms and resell on your home realm.',
+    Icon: DocumentMagnifyingGlassIcon,
+    href: '/wow/import-search'
+  },
+  {
     name: 'Item Export Search',
     description:
       'Finds the best servers to sell your items on! This shows you where to sell the items you buy with Best Deals or Mega-Alerts.',

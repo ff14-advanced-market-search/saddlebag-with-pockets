@@ -335,6 +335,11 @@ const navGroups: Array<{
         icon: ShoppingCartIcon
       },
       {
+        name: 'Item Import Search',
+        href: '/wow/import-search',
+        icon: (props) => <DocumentMagnifyingGlassIcon {...props} />
+      },
+      {
         name: 'Item Export Search',
         href: 'wow/export-search',
         icon: DocumentMagnifyingGlassIcon
