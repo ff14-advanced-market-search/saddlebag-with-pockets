@@ -38,6 +38,13 @@ describe('WoW import search discovery', () => {
     ).toHaveLength(1)
   })
 
+  it('retains mobile viewport metadata', () => {
+    expect(meta({} as Parameters<typeof meta>[0])).toContainEqual({
+      name: 'viewport',
+      content: 'width=device-width,initial-scale=1'
+    })
+  })
+
   it('provides a canonical link for the import search', () => {
     expect(meta({} as Parameters<typeof meta>[0])).toContainEqual({
       tagName: 'link',

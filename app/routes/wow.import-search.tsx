@@ -112,6 +112,7 @@ const privateHeaders = { 'Cache-Control': 'private, no-store' }
 
 export const meta: MetaFunction = () => [
   { title: 'Saddlebag Exchange: WoW Import Search' },
+  { name: 'viewport', content: 'width=device-width,initial-scale=1' },
   { name: 'description', content: description },
   {
     tagName: 'link',
@@ -313,20 +314,10 @@ export default function WoWImportSearch() {
           result &&
           'items' in result &&
           (result.items.length ? (
-            <SmallTable
-              data={result.items}
-              title={`Import opportunities for ${result.homeRealm}`}
-              columnList={columns}
-              mobileColumnList={columns.slice(0, 3)}
-              columnSelectOptions={columns
-                .slice(2)
-                .map(({ columnId }) => columnId)}
-              sortingOrder={[
-                {
-                  id: result.sortBy === 'profitROI' ? 'ROI' : result.sortBy,
-                  desc: result.sortBy !== 'lowestPrice'
-                }
-              ]}
+            <ImportResults
+              items={result.items}
+              homeRealm={result.homeRealm}
+              sortBy={result.sortBy}
             />
           ) : (
             <p
@@ -337,5 +328,29 @@ export default function WoWImportSearch() {
           ))}
       </PremiumPaywall>
     </PageWrapper>
+  )
+}
+
+function ImportResults({
+  items,
+  homeRealm,
+  sortBy
+}: {
+  items: ImportItem[]
+  homeRealm: string
+  sortBy: 'profitAmount' | 'profitROI' | 'salesPerDay' | 'lowestPrice'
+}) {
+  const sortColumnId = sortBy === 'profitROI' ? 'ROI' : sortBy
+  const sortColumn = columns.find(({ columnId }) => columnId === sortColumnId)
+
+  return (
+    <SmallTable
+      data={items}
+      title={`Import opportunities for ${homeRealm}`}
+      columnList={columns}
+      mobileColumnList={[...columns.slice(0, 2), sortColumn ?? columns[2]]}
+      columnSelectOptions={columns.slice(2).map(({ columnId }) => columnId)}
+      sortingOrder={[{ id: sortColumnId, desc: sortBy !== 'lowestPrice' }]}
+    />
   )
 }
