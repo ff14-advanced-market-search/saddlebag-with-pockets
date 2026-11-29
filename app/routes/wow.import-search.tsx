@@ -112,7 +112,12 @@ const privateHeaders = { 'Cache-Control': 'private, no-store' }
 
 export const meta: MetaFunction = () => [
   { title: 'Saddlebag Exchange: WoW Import Search' },
-  { name: 'description', content: description }
+  { name: 'description', content: description },
+  {
+    tagName: 'link',
+    rel: 'canonical',
+    href: 'https://saddlebagexchange.com/wow/import-search'
+  }
 ]
 
 export const loader = async ({ request, context }: LoaderFunctionArgs) => {

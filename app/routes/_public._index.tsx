@@ -321,6 +321,15 @@ export default function Index() {
                     tools so you can find which realms to buy and sell items.
                   </li>
                   <li>
+                    Find cross-realm deals for your home realm with our{' '}
+                    <a
+                      href="https://saddlebagexchange.com/wow/import-search"
+                      className="text-blue-600 underline">
+                      Premium Import Search
+                    </a>
+                    .
+                  </li>
+                  <li>
                     Shop for the most valuable high ilvl raid BOE drops with our{' '}
                     <a
                       href="https://saddlebagexchange.com/wow/ilvl-shopping-list"

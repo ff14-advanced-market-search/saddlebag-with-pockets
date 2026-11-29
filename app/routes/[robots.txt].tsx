@@ -24,6 +24,7 @@ export const loader: LoaderFunction = () => {
   Allow: /price-sniper
   Allow: /allagan-data
   Allow: /wow/best-deals/recommended
+  Allow: /wow/import-search
   Allow: /wow/upload-timers
   Allow: /wow-forever
   Allow: /wow-forever/upload-timers
