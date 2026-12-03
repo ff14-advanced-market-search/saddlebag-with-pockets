@@ -428,6 +428,11 @@ const navGroups: Array<{
         name: 'Upload Timers',
         href: '/wow-forever/upload-timers',
         icon: ClockIcon
+      },
+      {
+        name: 'Marketshare Overview',
+        href: '/wow-forever/marketshare/recommended',
+        icon: ChartBarSquareIcon
       }
     ]
   },
