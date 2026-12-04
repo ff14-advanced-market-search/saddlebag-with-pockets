@@ -27,6 +27,7 @@ export const loader: LoaderFunction = () => {
   Allow: /wow/import-search
   Allow: /wow/upload-timers
   Allow: /wow-forever
+  Allow: /wow-forever/economy-reports
   Allow: /wow-forever/upload-timers
   Allow: /wow-forever/marketshare/recommended
   Allow: /wow/marketshare/recommended

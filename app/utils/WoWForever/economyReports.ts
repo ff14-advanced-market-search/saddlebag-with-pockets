@@ -1,0 +1,257 @@
+import type { ForeverMarketshareItem } from '~/requests/WoWForever/Marketshare'
+import { formatGoldText } from '~/utils/WoW/formatGold'
+import {
+  WOW_FOREVER_MARKETS,
+  type WoWForeverRegion,
+  type WoWForeverRuleset
+} from '~/utils/WoWForever'
+
+export const ECONOMY_REPORTS_PATH = '/wow-forever/economy-reports'
+export const TOP_MARKETS_LIMIT = 10
+export const TOP_MOVERS_LIMIT = 5
+
+/**
+ * Active-market eligibility thresholds for Top 5 Crashing / Spiking lists so
+ * 1-copper junk and near-zero-velocity listings do not dominate % changes.
+ */
+export const MIN_MOVER_HISTORIC_PRICE_GOLD = 0.01
+export const MIN_MOVER_SALES_PER_DAY = 0.5
+export const MIN_MOVER_DAILY_VOLUME_GOLD = 1
+
+export type WoWForeverMarketFaction = 'alliance' | 'horde' | 'neutral'
+
+export const WOW_FOREVER_REPORT_FACTIONS: Array<{
+  value: WoWForeverMarketFaction
+  label: string
+}> = [
+  { value: 'alliance', label: 'Alliance' },
+  { value: 'horde', label: 'Horde' },
+  { value: 'neutral', label: 'Neutral' }
+]
+
+const AUCTION_HOUSE_MATRIX: Record<
+  WoWForeverRuleset,
+  Record<WoWForeverMarketFaction, number>
+> = {
+  normal: { alliance: 111, horde: 114, neutral: 117 },
+  pvp: { alliance: 110, horde: 113, neutral: 116 },
+  rp: { alliance: 119, horde: 120, neutral: 121 },
+  rp_pvp: { alliance: 123, horde: 124, neutral: 125 }
+}
+
+const AUCTION_HOUSE_META_BY_ID: Record<
+  number,
+  { ruleset: WoWForeverRuleset; faction: WoWForeverMarketFaction }
+> = {
+  111: { ruleset: 'normal', faction: 'alliance' },
+  114: { ruleset: 'normal', faction: 'horde' },
+  117: { ruleset: 'normal', faction: 'neutral' },
+  110: { ruleset: 'pvp', faction: 'alliance' },
+  113: { ruleset: 'pvp', faction: 'horde' },
+  116: { ruleset: 'pvp', faction: 'neutral' },
+  119: { ruleset: 'rp', faction: 'alliance' },
+  120: { ruleset: 'rp', faction: 'horde' },
+  121: { ruleset: 'rp', faction: 'neutral' },
+  123: { ruleset: 'rp_pvp', faction: 'alliance' },
+  124: { ruleset: 'rp_pvp', faction: 'horde' },
+  125: { ruleset: 'rp_pvp', faction: 'neutral' }
+}
+
+export const getForeverAuctionHouseId = (
+  ruleset: WoWForeverRuleset,
+  faction: WoWForeverMarketFaction
+): number => AUCTION_HOUSE_MATRIX[ruleset][faction]
+
+export const parseForeverAuctionHouse = (
+  auctionHouseId: number
+): { ruleset: WoWForeverRuleset; faction: WoWForeverMarketFaction } =>
+  AUCTION_HOUSE_META_BY_ID[auctionHouseId] ?? {
+    ruleset: 'normal',
+    faction: 'alliance'
+  }
+
+export const normalizeForeverRegion = (
+  value: string | null
+): WoWForeverRegion | null => {
+  if (!value) return null
+  const upper = value.trim().toUpperCase()
+  if (upper === 'NA' || upper === 'US') return 'NA'
+  if (upper === 'EU') return 'EU'
+  return null
+}
+
+export const buildForeverEconomyReportPath = (
+  region: WoWForeverRegion,
+  auctionHouseId: number
+): string => {
+  const params = new URLSearchParams({
+    region,
+    auctionHouseId: String(auctionHouseId)
+  })
+  return `${ECONOMY_REPORTS_PATH}?${params.toString()}`
+}
+
+export const foreverAuctionHouseShortName = (
+  auctionHouseId: number
+): string => {
+  const market = WOW_FOREVER_MARKETS.find(
+    (entry) => entry.id === auctionHouseId
+  )
+  return market ? market.label : `House ${auctionHouseId}`
+}
+
+export interface ForeverEconomyReport {
+  topMarkets: Array<ForeverMarketshareItem>
+  topCrashing: Array<ForeverMarketshareItem>
+  topSpiking: Array<ForeverMarketshareItem>
+  eligibleMoverCount: number
+}
+
+export const isEligiblePriceMover = (item: ForeverMarketshareItem): boolean => {
+  if (
+    !Number.isFinite(item.percentChange) ||
+    !Number.isFinite(item.minPrice) ||
+    !Number.isFinite(item.historicPrice) ||
+    !Number.isFinite(item.salesPerDay) ||
+    !Number.isFinite(item.currentMarketValue) ||
+    !Number.isFinite(item.historicMarketValue)
+  ) {
+    return false
+  }
+
+  return (
+    item.minPrice > 0 &&
+    item.historicPrice >= MIN_MOVER_HISTORIC_PRICE_GOLD &&
+    item.salesPerDay >= MIN_MOVER_SALES_PER_DAY &&
+    Math.max(item.currentMarketValue, item.historicMarketValue) >=
+      MIN_MOVER_DAILY_VOLUME_GOLD
+  )
+}
+
+export const buildForeverEconomyReport = (
+  items: ReadonlyArray<ForeverMarketshareItem>
+): ForeverEconomyReport => {
+  const topMarkets = items
+    .filter(
+      (item) =>
+        Number.isFinite(item.currentMarketValue) && item.currentMarketValue > 0
+    )
+    .sort(
+      (a, b) =>
+        b.currentMarketValue - a.currentMarketValue ||
+        b.historicMarketValue - a.historicMarketValue ||
+        b.salesPerDay - a.salesPerDay ||
+        a.itemID - b.itemID
+    )
+    .slice(0, TOP_MARKETS_LIMIT)
+
+  const eligibleMovers = items.filter(isEligiblePriceMover)
+
+  const topCrashing = eligibleMovers
+    .filter((item) => item.percentChange < 0)
+    .sort(
+      (a, b) =>
+        a.percentChange - b.percentChange ||
+        b.historicMarketValue - a.historicMarketValue ||
+        b.salesPerDay - a.salesPerDay ||
+        a.itemID - b.itemID
+    )
+    .slice(0, TOP_MOVERS_LIMIT)
+
+  const topSpiking = eligibleMovers
+    .filter((item) => item.percentChange > 0)
+    .sort(
+      (a, b) =>
+        b.percentChange - a.percentChange ||
+        b.currentMarketValue - a.currentMarketValue ||
+        b.salesPerDay - a.salesPerDay ||
+        a.itemID - b.itemID
+    )
+    .slice(0, TOP_MOVERS_LIMIT)
+
+  return {
+    topMarkets,
+    topCrashing,
+    topSpiking,
+    eligibleMoverCount: eligibleMovers.length
+  }
+}
+
+export const formatPercentChange = (percentChange: number): string => {
+  if (!Number.isFinite(percentChange)) return '—'
+  const rounded = Number(percentChange.toFixed(2))
+  const prefix = rounded > 0 ? '+' : ''
+  return `${prefix}${rounded.toLocaleString(undefined, {
+    maximumFractionDigits: 2
+  })}%`
+}
+
+export const formatSalesPerDay = (salesPerDay: number): string => {
+  if (!Number.isFinite(salesPerDay)) return '—'
+  return salesPerDay.toLocaleString(undefined, {
+    maximumFractionDigits: salesPerDay >= 10 ? 1 : 2
+  })
+}
+
+export const formatForeverEconomyReportSummary = ({
+  region,
+  auctionHouseId,
+  report,
+  shareUrl
+}: {
+  region: WoWForeverRegion
+  auctionHouseId: number
+  report: ForeverEconomyReport
+  shareUrl: string
+}): string => {
+  const houseName = foreverAuctionHouseShortName(auctionHouseId)
+  const lines: Array<string> = [
+    `WoW Forever Economy Report — ${region} Forever ${houseName}`,
+    ''
+  ]
+
+  if (report.topSpiking.length > 0) {
+    lines.push('Top 5 Spiking:')
+    report.topSpiking.forEach((item, index) => {
+      lines.push(
+        `${index + 1}. ${item.itemName}: ${formatGoldText(
+          item.historicPrice
+        )} -> ${formatGoldText(item.minPrice)} (${formatPercentChange(
+          item.percentChange
+        )})`
+      )
+    })
+    lines.push('')
+  }
+
+  if (report.topCrashing.length > 0) {
+    lines.push('Top 5 Crashing:')
+    report.topCrashing.forEach((item, index) => {
+      lines.push(
+        `${index + 1}. ${item.itemName}: ${formatGoldText(
+          item.historicPrice
+        )} -> ${formatGoldText(item.minPrice)} (${formatPercentChange(
+          item.percentChange
+        )})`
+      )
+    })
+    lines.push('')
+  }
+
+  if (report.topMarkets.length > 0) {
+    lines.push('Top 10 Biggest Markets (Daily Gold Earned):')
+    report.topMarkets.forEach((item, index) => {
+      lines.push(
+        `${index + 1}. ${item.itemName}: ${formatGoldText(
+          item.currentMarketValue
+        )}/day (${formatGoldText(item.minPrice)} vs ${formatGoldText(
+          item.historicPrice
+        )}, ${formatPercentChange(item.percentChange)})`
+      )
+    })
+    lines.push('')
+  }
+
+  lines.push(`Full report (all regions, rulesets & factions): ${shareUrl}`)
+  return lines.join('\n')
+}
