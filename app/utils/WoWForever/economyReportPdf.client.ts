@@ -1,46 +1,7 @@
 import type { WoWForeverRegion, WoWForeverRuleset } from '~/utils/WoWForever'
 import type { WoWForeverMarketFaction } from '~/utils/WoWForever/economyReports'
-import {
-  buildForeverEconomyReportPdfFilename,
-  exportElementToPdf,
-  type PdfExportLibraries
-} from '~/utils/WoWForever/economyReportPdf'
-
-const loadPdfExportLibraries = async (): Promise<PdfExportLibraries> => {
-  const [{ toCanvas }, { jsPDF }] = await Promise.all([
-    import('html-to-image'),
-    import('jspdf')
-  ])
-
-  return {
-    toCanvas,
-    createPdf: () => {
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-        compress: true
-      })
-      return {
-        addPage: () => doc.addPage(),
-        setFillColor: (r, g, b) => doc.setFillColor(r, g, b),
-        rect: (x, y, w, h, style) => doc.rect(x, y, w, h, style),
-        addImage: ({ imageData, format, x, y, width, height, compression }) =>
-          doc.addImage(
-            imageData,
-            format,
-            x,
-            y,
-            width,
-            height,
-            undefined,
-            compression
-          ),
-        save: (filename) => doc.save(filename)
-      }
-    }
-  }
-}
+import { buildForeverEconomyReportPdfFilename } from '~/utils/WoWForever/economyReportPdf'
+import { downloadPageStyledPdf } from '~/utils/pdf/pageStyledPdf.client'
 
 export const downloadForeverEconomyReportPdf = async ({
   element,
@@ -48,7 +9,8 @@ export const downloadForeverEconomyReportPdf = async ({
   ruleset,
   faction,
   date,
-  shouldCancel
+  shouldCancel,
+  doc
 }: {
   element: HTMLElement
   region: WoWForeverRegion
@@ -56,6 +18,7 @@ export const downloadForeverEconomyReportPdf = async ({
   faction: WoWForeverMarketFaction
   date?: Date
   shouldCancel?: () => boolean
+  doc?: Document
 }): Promise<string | null> => {
   const filename = buildForeverEconomyReportPdfFilename({
     region,
@@ -64,12 +27,10 @@ export const downloadForeverEconomyReportPdf = async ({
     date
   })
 
-  const exported = await exportElementToPdf({
+  return downloadPageStyledPdf({
     element,
     filename,
-    loadLibraries: loadPdfExportLibraries,
-    shouldCancel
+    shouldCancel,
+    doc
   })
-
-  return exported ? filename : null
 }

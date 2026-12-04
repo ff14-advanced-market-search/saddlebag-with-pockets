@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigation } from '@remix-run/react'
 import {
   ArrowDownTrayIcon,
@@ -16,7 +16,7 @@ import {
   type WoWForeverRegion,
   type WoWForeverRuleset
 } from '~/utils/WoWForever'
-import { runEconomyReportPdfExport } from '~/utils/WoWForever/economyReportPdf'
+import { usePageStyledPdfExport } from '~/utils/pdf/usePageStyledPdfExport'
 import {
   buildForeverEconomyReportPath,
   ECONOMY_REPORT_MIN_SALES_PER_DAY,
@@ -234,45 +234,21 @@ const EconomyReportView = ({
 }) => {
   const navigation = useNavigation()
   const isLoading = navigation.state === 'loading'
-  const reportRef = useRef<HTMLDivElement | null>(null)
-  const isExportingPdfRef = useRef(false)
-  const isMountedRef = useRef(true)
-  const exportOperationIdRef = useRef(0)
-  const activeReportRef = useRef({
-    region: data.region,
-    auctionHouseId: data.auctionHouseId,
-    report: data.report
-  })
-  activeReportRef.current = {
-    region: data.region,
-    auctionHouseId: data.auctionHouseId,
-    report: data.report
-  }
   const [copyFeedback, setCopyFeedback] = useState<
     'link' | 'summary' | 'error' | null
   >(null)
-  const [isExportingPdf, setIsExportingPdf] = useState(false)
-  const [pdfError, setPdfError] = useState<string | null>(null)
-
-  useEffect(() => {
-    isMountedRef.current = true
-    return () => {
-      isMountedRef.current = false
-    }
-  }, [])
+  const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
+    usePageStyledPdfExport({
+      identityKey: `${data.region}:${data.auctionHouseId}`,
+      report: data.report,
+      isLoading
+    })
 
   useEffect(() => {
     if (!copyFeedback) return
     const timer = setTimeout(() => setCopyFeedback(null), 2500)
     return () => clearTimeout(timer)
   }, [copyFeedback])
-
-  useEffect(() => {
-    exportOperationIdRef.current += 1
-    isExportingPdfRef.current = false
-    setIsExportingPdf(false)
-    setPdfError(null)
-  }, [data.region, data.auctionHouseId, data.report])
 
   const { ruleset, faction } = parseForeverAuctionHouse(data.auctionHouseId)
   const reportPath = buildForeverEconomyReportPath(
@@ -322,45 +298,21 @@ const EconomyReportView = ({
   }
 
   const handleDownloadPdf = () => {
-    const operationId = exportOperationIdRef.current + 1
     const capturedRegion = data.region
-    const capturedAuctionHouseId = data.auctionHouseId
-    const capturedReport = data.report
-    const isCurrentExport = () =>
-      isMountedRef.current &&
-      exportOperationIdRef.current === operationId &&
-      activeReportRef.current.region === capturedRegion &&
-      activeReportRef.current.auctionHouseId === capturedAuctionHouseId &&
-      activeReportRef.current.report === capturedReport
-
-    void runEconomyReportPdfExport({
-      hasReport: Boolean(capturedReport) && !isLoading,
-      element: reportRef.current,
-      isExporting: isExportingPdf || isExportingPdfRef.current,
-      setIsExporting: (next) => {
-        if (next) {
-          exportOperationIdRef.current = operationId
-        }
-        isExportingPdfRef.current = next
-        setIsExportingPdf(next)
-      },
-      setPdfError,
-      isCurrent: isCurrentExport,
-      exportPdf: async (element) => {
-        const { downloadForeverEconomyReportPdf } = await import(
-          '~/utils/WoWForever/economyReportPdf.client'
-        )
-        if (!isCurrentExport()) {
-          return
-        }
-        await downloadForeverEconomyReportPdf({
-          element,
-          region: capturedRegion,
-          ruleset,
-          faction,
-          shouldCancel: () => !isCurrentExport()
-        })
+    triggerPdfExport(async (element, shouldCancel) => {
+      const { downloadForeverEconomyReportPdf } = await import(
+        '~/utils/WoWForever/economyReportPdf.client'
+      )
+      if (shouldCancel()) {
+        return
       }
+      await downloadForeverEconomyReportPdf({
+        element,
+        region: capturedRegion,
+        ruleset,
+        faction,
+        shouldCancel
+      })
     })
   }
 
