@@ -9,13 +9,14 @@ import {
 export const ECONOMY_REPORTS_PATH = '/wow-forever/economy-reports'
 export const TOP_MARKETS_LIMIT = 10
 export const TOP_MOVERS_LIMIT = 5
+export const ECONOMY_REPORT_MIN_SALES_PER_DAY = 100
 
 /**
  * Active-market eligibility thresholds for Top 5 Crashing / Spiking lists so
- * 1-copper junk and near-zero-velocity listings do not dominate % changes.
+ * 1-copper junk and low-velocity listings do not dominate % changes.
  */
 export const MIN_MOVER_HISTORIC_PRICE_GOLD = 0.01
-export const MIN_MOVER_SALES_PER_DAY = 0.5
+export const MIN_MOVER_SALES_PER_DAY = ECONOMY_REPORT_MIN_SALES_PER_DAY
 export const MIN_MOVER_DAILY_VOLUME_GOLD = 1
 
 export type WoWForeverMarketFaction = 'alliance' | 'horde' | 'neutral'
@@ -207,6 +208,7 @@ export const formatForeverEconomyReportSummary = ({
   const houseName = foreverAuctionHouseShortName(auctionHouseId)
   const lines: Array<string> = [
     `WoW Forever Economy Report — ${region} Forever ${houseName}`,
+    `Minimum ${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day`,
     ''
   ]
 

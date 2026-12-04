@@ -24,10 +24,10 @@ const makeItem = (
   minPrice: 1.25,
   historicPrice: 1.0,
   saleRate: 0.5,
-  salesPerDay: 20,
-  currentQuantity: 40,
-  currentMarketValue: 25,
-  historicMarketValue: 20,
+  salesPerDay: 120,
+  currentQuantity: 240,
+  currentMarketValue: 150,
+  historicMarketValue: 120,
   percentChange: 25,
   state: 'increasing',
   link: `https://saddlebagexchange.com/wow-forever/item-data/${overrides.itemID}`,
@@ -65,21 +65,21 @@ describe('WoW Forever economy reports helpers', () => {
         makeItem({
           itemID: 100 + idx,
           itemName: `Big Market ${idx + 1}`,
-          currentMarketValue: 1000 - idx * 50,
-          historicMarketValue: 1000 - idx * 50,
+          currentMarketValue: 2000 - idx * 50,
+          historicMarketValue: 2000 - idx * 50,
           percentChange: 0,
           state: 'stable'
         })
       ),
-      // 6 crashing active items
+      // 6 crashing active items (all meeting >= 100 sales/day)
       makeItem({
         itemID: 201,
         itemName: 'Righteous Orb',
         minPrice: 7.0025,
         historicPrice: 20.0,
-        salesPerDay: 1.5,
-        currentMarketValue: 10.5038,
-        historicMarketValue: 30.0,
+        salesPerDay: 105,
+        currentMarketValue: 735.2625,
+        historicMarketValue: 2100.0,
         percentChange: -64.99,
         state: 'crashing'
       }),
@@ -88,9 +88,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Black Dragonscale',
         minPrice: 0.36,
         historicPrice: 1.05,
-        salesPerDay: 10,
-        currentMarketValue: 3.6,
-        historicMarketValue: 10.5,
+        salesPerDay: 140,
+        currentMarketValue: 50.4,
+        historicMarketValue: 147.0,
         percentChange: -65.71,
         state: 'crashing'
       }),
@@ -99,9 +99,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Warbear Leather',
         minPrice: 0.45,
         historicPrice: 0.9,
-        salesPerDay: 12,
-        currentMarketValue: 5.4,
-        historicMarketValue: 10.8,
+        salesPerDay: 120,
+        currentMarketValue: 54.0,
+        historicMarketValue: 108.0,
         percentChange: -50,
         state: 'crashing'
       }),
@@ -110,9 +110,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Crash Item 4',
         minPrice: 0.6,
         historicPrice: 1.0,
-        salesPerDay: 5,
-        currentMarketValue: 3,
-        historicMarketValue: 5,
+        salesPerDay: 150,
+        currentMarketValue: 90,
+        historicMarketValue: 150,
         percentChange: -40,
         state: 'crashing'
       }),
@@ -121,9 +121,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Crash Item 5',
         minPrice: 0.7,
         historicPrice: 1.0,
-        salesPerDay: 5,
-        currentMarketValue: 3.5,
-        historicMarketValue: 5,
+        salesPerDay: 130,
+        currentMarketValue: 91,
+        historicMarketValue: 130,
         percentChange: -30,
         state: 'decreasing'
       }),
@@ -132,9 +132,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Crash Item 6',
         minPrice: 0.85,
         historicPrice: 1.0,
-        salesPerDay: 5,
-        currentMarketValue: 4.25,
-        historicMarketValue: 5,
+        salesPerDay: 110,
+        currentMarketValue: 93.5,
+        historicMarketValue: 110,
         percentChange: -15,
         state: 'decreasing'
       }),
@@ -144,9 +144,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Grave Moss',
         minPrice: 0.0925,
         historicPrice: 0.03,
-        salesPerDay: 80,
-        currentMarketValue: 7.4,
-        historicMarketValue: 2.4,
+        salesPerDay: 180,
+        currentMarketValue: 16.65,
+        historicMarketValue: 5.4,
         percentChange: 208.33,
         state: 'spiking'
       }),
@@ -155,9 +155,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Small Flame Sac',
         minPrice: 0.39,
         historicPrice: 0.14,
-        salesPerDay: 40,
-        currentMarketValue: 15.6,
-        historicMarketValue: 5.6,
+        salesPerDay: 160,
+        currentMarketValue: 62.4,
+        historicMarketValue: 22.4,
         percentChange: 178.57,
         state: 'spiking'
       }),
@@ -166,9 +166,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Elemental Fire',
         minPrice: 4.5,
         historicPrice: 2.25,
-        salesPerDay: 25,
-        currentMarketValue: 112.5,
-        historicMarketValue: 56.25,
+        salesPerDay: 125,
+        currentMarketValue: 562.5,
+        historicMarketValue: 281.25,
         percentChange: 100,
         state: 'spiking'
       }),
@@ -177,9 +177,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Dreamfoil',
         minPrice: 1.8,
         historicPrice: 0.95,
-        salesPerDay: 60,
-        currentMarketValue: 108,
-        historicMarketValue: 57,
+        salesPerDay: 200,
+        currentMarketValue: 360,
+        historicMarketValue: 190,
         percentChange: 89.47,
         state: 'spiking'
       }),
@@ -188,9 +188,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Gold Bar',
         minPrice: 0.25,
         historicPrice: 0.15,
-        salesPerDay: 30,
-        currentMarketValue: 7.5,
-        historicMarketValue: 4.5,
+        salesPerDay: 130,
+        currentMarketValue: 32.5,
+        historicMarketValue: 19.5,
         percentChange: 66.67,
         state: 'spiking'
       }),
@@ -199,9 +199,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Spike Item 6',
         minPrice: 1.4,
         historicPrice: 1.0,
-        salesPerDay: 10,
-        currentMarketValue: 14,
-        historicMarketValue: 10,
+        salesPerDay: 110,
+        currentMarketValue: 154,
+        historicMarketValue: 110,
         percentChange: 40,
         state: 'increasing'
       })
@@ -230,27 +230,27 @@ describe('WoW Forever economy reports helpers', () => {
     ])
   })
 
-  it('filters out 1-copper junk and illiquid outliers from movers while keeping genuine crashes', () => {
+  it('filters out 1-copper junk and below-threshold velocity outliers from movers while keeping genuine crashes', () => {
     const oneCopperJunk = makeItem({
       itemID: 901,
       itemName: 'One Copper Junk',
       minPrice: 0.05,
       historicPrice: 0.0001,
-      salesPerDay: 100,
-      currentMarketValue: 5,
-      historicMarketValue: 0.01,
+      salesPerDay: 200,
+      currentMarketValue: 10,
+      historicMarketValue: 0.02,
       percentChange: 49900,
       state: 'spiking'
     })
 
-    const deadBoe = makeItem({
+    const belowSalesThreshold = makeItem({
       itemID: 902,
-      itemName: 'Illiquid BoE',
+      itemName: 'Low Velocity BoE',
       minPrice: 500,
       historicPrice: 50,
-      salesPerDay: 0.05,
-      currentMarketValue: 25,
-      historicMarketValue: 2.5,
+      salesPerDay: 99,
+      currentMarketValue: 49500,
+      historicMarketValue: 4950,
       percentChange: 900,
       state: 'spiking'
     })
@@ -258,12 +258,12 @@ describe('WoW Forever economy reports helpers', () => {
     const tinyVolume = makeItem({
       itemID: 903,
       itemName: 'Tiny Volume Herb',
-      minPrice: 0.01,
-      historicPrice: 0.05,
-      salesPerDay: 2,
-      currentMarketValue: 0.02,
-      historicMarketValue: 0.1,
-      percentChange: -80,
+      minPrice: 0.005,
+      historicPrice: 0.01,
+      salesPerDay: 100,
+      currentMarketValue: 0.5,
+      historicMarketValue: 0.9,
+      percentChange: -50,
       state: 'crashing'
     })
 
@@ -272,21 +272,21 @@ describe('WoW Forever economy reports helpers', () => {
       itemName: 'Hard Crash Item',
       minPrice: 0.2,
       historicPrice: 4.0,
-      salesPerDay: 1,
-      currentMarketValue: 0.2,
-      historicMarketValue: 4.0,
+      salesPerDay: 100,
+      currentMarketValue: 20,
+      historicMarketValue: 400,
       percentChange: -95,
       state: 'crashing'
     })
 
     expect(isEligiblePriceMover(oneCopperJunk)).toBe(false)
-    expect(isEligiblePriceMover(deadBoe)).toBe(false)
+    expect(isEligiblePriceMover(belowSalesThreshold)).toBe(false)
     expect(isEligiblePriceMover(tinyVolume)).toBe(false)
     expect(isEligiblePriceMover(genuineHardCrash)).toBe(true)
 
     const report = buildForeverEconomyReport([
       oneCopperJunk,
-      deadBoe,
+      belowSalesThreshold,
       tinyVolume,
       genuineHardCrash
     ])
@@ -305,9 +305,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Grave Moss',
         minPrice: 0.0925,
         historicPrice: 0.0312,
-        salesPerDay: 80,
-        currentMarketValue: 7.4005,
-        historicMarketValue: 2.496,
+        salesPerDay: 180,
+        currentMarketValue: 16.6505,
+        historicMarketValue: 5.616,
         percentChange: 196.47,
         state: 'spiking'
       }),
@@ -316,9 +316,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Righteous Orb',
         minPrice: 7.0025,
         historicPrice: 20.0504,
-        salesPerDay: 1.5,
-        currentMarketValue: 10.5038,
-        historicMarketValue: 30.0756,
+        salesPerDay: 105,
+        currentMarketValue: 735.2625,
+        historicMarketValue: 2105.292,
         percentChange: -65.08,
         state: 'crashing'
       })
@@ -335,9 +335,10 @@ describe('WoW Forever economy reports helpers', () => {
     expect(summary).toContain(
       'WoW Forever Economy Report — EU Forever PvP Alliance'
     )
+    expect(summary).toContain('Minimum 100+ est. sales/day')
     expect(summary).toContain('Grave Moss: 0g 3s 12c -> 0g 9s 25c (+196.47%)')
     expect(summary).toContain('Righteous Orb: 20g 5s 4c -> 7g 0s 25c (-65.08%)')
-    expect(summary).toContain('10g 50s 38c/day')
+    expect(summary).toContain('735g 26s 25c/day')
     expect(summary).toContain(
       'https://saddlebagexchange.com/wow-forever/economy-reports?region=EU&auctionHouseId=110'
     )

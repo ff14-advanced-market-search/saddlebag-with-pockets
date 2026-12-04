@@ -17,13 +17,13 @@ import {
 } from '~/utils/WoWForever'
 import {
   buildForeverEconomyReportPath,
+  ECONOMY_REPORT_MIN_SALES_PER_DAY,
   formatForeverEconomyReportSummary,
   formatPercentChange,
   formatSalesPerDay,
   getForeverAuctionHouseId,
   MIN_MOVER_DAILY_VOLUME_GOLD,
   MIN_MOVER_HISTORIC_PRICE_GOLD,
-  MIN_MOVER_SALES_PER_DAY,
   parseForeverAuctionHouse,
   WOW_FOREVER_REPORT_FACTIONS,
   type ForeverEconomyReport,
@@ -184,7 +184,7 @@ const EconomyReportView = ({
     data.region,
     data.auctionHouseId
   )
-  const marketshareHref = `/wow-forever/marketshare?region=${data.region}&auctionHouseId=${data.auctionHouseId}`
+  const marketshareHref = `/wow-forever/marketshare?region=${data.region}&auctionHouseId=${data.auctionHouseId}&desiredSalesPerDay=${ECONOMY_REPORT_MIN_SALES_PER_DAY}`
 
   const getShareUrl = () => {
     const origin =
@@ -248,8 +248,8 @@ const EconomyReportView = ({
               Snapshot of the biggest gold markets and sharpest price moves for{' '}
               <span className="font-semibold text-amber-700 dark:text-amber-400">
                 {`${data.region} Forever — ${data.auctionHouseLabel}`}
-              </span>
-              .
+              </span>{' '}
+              {`(${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day).`}
             </p>
           </div>
 
@@ -376,21 +376,21 @@ const EconomyReportView = ({
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <MoverCard
               title="Top 5 Spiking"
-              subtitle="Active items rising the most vs regional TSM average sale price"
+              subtitle={`Active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs regional TSM average sale price`}
               items={data.report.topSpiking}
               variant="spiking"
               region={data.region}
               auctionHouseId={data.auctionHouseId}
-              emptyText="No active items are spiking in price on this auction house right now."
+              emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking in price on this auction house right now.`}
             />
             <MoverCard
               title="Top 5 Crashing"
-              subtitle="Active items dropping the most vs regional TSM average sale price"
+              subtitle={`Active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs regional TSM average sale price`}
               items={data.report.topCrashing}
               variant="crashing"
               region={data.region}
               auctionHouseId={data.auctionHouseId}
-              emptyText="No active items are crashing in price on this auction house right now."
+              emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing in price on this auction house right now.`}
             />
           </div>
 
@@ -400,8 +400,7 @@ const EconomyReportView = ({
                 Top 10 Biggest Markets
               </h2>
               <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-                Highest estimated daily gold earned (Current Min Price × Est.
-                Daily Sales) with price movement vs historic TSM average.
+                {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among items with ≥ ${ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day, with price movement vs historic TSM average.`}
               </p>
             </div>
 
@@ -493,14 +492,15 @@ const EconomyReportView = ({
 
           <footer className="mt-4 rounded-lg bg-gray-50 px-4 py-3 text-xs text-gray-600 dark:bg-slate-900/70 dark:text-gray-400">
             <p>
-              Computed from the top {data.totalItemsEvaluated ?? 0} markets on{' '}
-              {data.region} Forever ({data.auctionHouseLabel}) via live
-              commodity + single listings and regional TSM sale rates. Top 5
-              Crashing &amp; Spiking filter to active items with ≥{' '}
-              {Math.round(MIN_MOVER_HISTORIC_PRICE_GOLD * 100)}s historic price,
-              ≥ {MIN_MOVER_SALES_PER_DAY} est. sales/day, and ≥{' '}
-              {MIN_MOVER_DAILY_VOLUME_GOLD}g daily gold volume. All prices keep
-              full silver &amp; copper precision.
+              {`Computed from the top ${
+                data.totalItemsEvaluated ?? 0
+              } markets matching ≥ ${ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${
+                data.region
+              } Forever (${
+                data.auctionHouseLabel
+              }) via live commodity + single listings and regional TSM sale rates. Top 5 Crashing & Spiking also require ≥ ${Math.round(
+                MIN_MOVER_HISTORIC_PRICE_GOLD * 100
+              )}s historic price and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g daily gold volume. All prices keep full silver & copper precision.`}
             </p>
           </footer>
         </div>

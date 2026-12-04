@@ -14,6 +14,7 @@ import {
 } from '~/utils/WoWForever'
 import {
   buildForeverEconomyReport,
+  ECONOMY_REPORT_MIN_SALES_PER_DAY,
   ECONOMY_REPORTS_PATH,
   normalizeForeverRegion
 } from '~/utils/WoWForever/economyReports'
@@ -66,7 +67,7 @@ export const loader: LoaderFunction = async ({ request }) => {
       auctionHouseId,
       region,
       desiredAvgPrice: 0,
-      desiredSalesPerDay: 0,
+      desiredSalesPerDay: ECONOMY_REPORT_MIN_SALES_PER_DAY,
       itemQuality: 1,
       requiredLevel: -1,
       itemClass: -1,

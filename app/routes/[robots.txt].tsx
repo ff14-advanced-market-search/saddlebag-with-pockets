@@ -27,7 +27,6 @@ export const loader: LoaderFunction = () => {
   Allow: /wow/import-search
   Allow: /wow/upload-timers
   Allow: /wow-forever
-  Allow: /wow-forever/economy-reports
   Allow: /wow-forever/upload-timers
   Allow: /wow-forever/marketshare/recommended
   Allow: /wow/marketshare/recommended
@@ -64,6 +63,7 @@ export const loader: LoaderFunction = () => {
   Disallow: /wow/export-search
   Disallow: /wow/marketshare
   Disallow: /wow-forever/marketshare
+  Disallow: /wow-forever/economy-reports
   Disallow: /wow/shopping-list
   Disallow: /wow/out-of-stock
   Disallow: /queries/world-comparison

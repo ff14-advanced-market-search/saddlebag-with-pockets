@@ -76,10 +76,10 @@ const sampleItems = [
     minPrice: 7.0509,
     historicPrice: 20.1234,
     saleRate: 0.4,
-    salesPerDay: 4,
-    currentQuantity: 10,
-    currentMarketValue: 28.2036,
-    historicMarketValue: 80.4936,
+    salesPerDay: 104,
+    currentQuantity: 260,
+    currentMarketValue: 733.2936,
+    historicMarketValue: 2092.8336,
     percentChange: -64.96,
     state: 'crashing' as const,
     link: 'https://saddlebagexchange.com/wow-forever/item-data/12811',
@@ -134,7 +134,7 @@ test('loader defaults to Forever session house and posts to /api/wow/forever/mar
     auctionHouseId: 111,
     region: 'NA',
     desired_avg_price: 0,
-    desired_sales_per_day: 0,
+    desired_sales_per_day: 100,
     itemQuality: 1,
     required_level: -1,
     item_class: -1,
@@ -147,7 +147,7 @@ test('loader defaults to Forever session house and posts to /api/wow/forever/mar
   expect(payload.auctionHouseLabel).toBe('Normal Alliance (111)')
   expect(payload.totalItemsEvaluated).toBe(3)
   expect(payload.report?.topMarkets.map((item) => item.itemID)).toEqual([
-    13465, 12811, 2840
+    12811, 13465, 2840
   ])
   expect(payload.report?.topSpiking.map((item) => item.itemID)).toEqual([13465])
   expect(payload.report?.topCrashing.map((item) => item.itemID)).toEqual([
@@ -219,9 +219,14 @@ test('page renders all three report sections with full copper precision and swit
 
   expect(html).toContain('WoW Forever Economy Reports')
   expect(html).toContain('EU Forever — PvP Alliance (110)')
+  expect(html).toContain('(100+ est. sales/day).')
   expect(html).toContain('Top 5 Spiking')
   expect(html).toContain('Top 5 Crashing')
   expect(html).toContain('Top 10 Biggest Markets')
+  expect(html).toContain('≥ 100 est. sales/day')
+  expect(html).toContain(
+    '/wow-forever/marketshare?region=EU&amp;auctionHouseId=110&amp;desiredSalesPerDay=100'
+  )
 
   // Full copper precision prices preserved (e.g. 7.0509 -> 7g 5s 9c, 20.1234 -> 20g 12s 34c)
   expect(html).toContain('Mountain Silversage')
@@ -248,7 +253,7 @@ test('page renders all three report sections with full copper precision and swit
   expect(html).toContain('Copy Reddit Summary')
 })
 
-test('robots.txt allows and sitemap.xml lists /wow-forever/economy-reports', async () => {
+test('robots.txt disallows and sitemap.xml omits /wow-forever/economy-reports', async () => {
   const args = {
     request: new Request('https://saddlebagexchange.com/'),
     params: {},
@@ -256,10 +261,11 @@ test('robots.txt allows and sitemap.xml lists /wow-forever/economy-reports', asy
   }
 
   const robots = await ((await robotsLoader(args)) as Response).text()
-  expect(robots).toContain('Allow: /wow-forever/economy-reports')
+  expect(robots).toContain('Disallow: /wow-forever/economy-reports\n')
+  expect(robots).not.toContain('Allow: /wow-forever/economy-reports')
 
   const sitemap = await ((await sitemapLoader(args)) as Response).text()
-  expect(sitemap).toContain(
+  expect(sitemap).not.toContain(
     '<loc>https://saddlebagexchange.com/wow-forever/economy-reports</loc>'
   )
 })
