@@ -92,11 +92,6 @@ export default function Index() {
                 className="inline-block bg-amber-700 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-md shadow-md">
                 Marketshare Overview
               </a>
-              <a
-                href="/wow-forever/upload-timers"
-                className="inline-block bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-md shadow-md">
-                Upload Timers
-              </a>
             </div>
           </div>
         </section>

@@ -250,7 +250,8 @@ test('page renders all three report sections with full copper precision and swit
   expect(html).toContain(
     '/wow-forever/economy-reports?region=EU&amp;auctionHouseId=116'
   )
-  expect(html).toContain('Copy Reddit Summary')
+  expect(html).toContain('Copy Summary')
+  expect(html).not.toContain('Copy Reddit Summary')
 })
 
 test('robots.txt disallows and sitemap.xml omits /wow-forever/economy-reports', async () => {
