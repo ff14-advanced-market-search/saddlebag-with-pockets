@@ -304,16 +304,15 @@ describe('exportElementToPdf', () => {
       'F'
     )
     expect(pdf.addImage).toHaveBeenCalledTimes(1)
-    expect(pdf.addImage).toHaveBeenCalledWith(
-      'data:image/png;base64,full-report',
-      'PNG',
-      PDF_PAGE_MARGIN_MM,
-      PDF_PAGE_MARGIN_MM,
-      PDF_PAGE_WIDTH_MM - PDF_PAGE_MARGIN_MM * 2,
-      expect.any(Number),
-      undefined,
-      'FAST'
-    )
+    expect(pdf.addImage).toHaveBeenCalledWith({
+      imageData: 'data:image/png;base64,full-report',
+      format: 'PNG',
+      x: PDF_PAGE_MARGIN_MM,
+      y: PDF_PAGE_MARGIN_MM,
+      width: PDF_PAGE_WIDTH_MM - PDF_PAGE_MARGIN_MM * 2,
+      height: expect.any(Number),
+      compression: 'FAST'
+    })
     expect(pdf.save).toHaveBeenCalledWith(
       'wow-forever-economy-report-na-normal-alliance-2026-12-03.pdf'
     )

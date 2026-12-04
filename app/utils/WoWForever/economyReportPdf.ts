@@ -24,20 +24,21 @@ export interface PdfPageLayout {
   slices: Array<PdfPageSlice>
 }
 
+export interface PdfImageOptions {
+  imageData: string
+  format: string
+  x: number
+  y: number
+  width: number
+  height: number
+  compression?: 'NONE' | 'FAST' | 'MEDIUM' | 'SLOW'
+}
+
 export interface PdfDocumentLike {
   addPage: () => unknown
   setFillColor: (r: number, g: number, b: number) => unknown
   rect: (x: number, y: number, w: number, h: number, style?: string) => unknown
-  addImage: (
-    imageData: string,
-    format: string,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    alias?: string,
-    compression?: 'NONE' | 'FAST' | 'MEDIUM' | 'SLOW'
-  ) => unknown
+  addImage: (options: PdfImageOptions) => unknown
   save: (filename: string) => unknown
 }
 
@@ -275,7 +276,7 @@ export const exportElementToPdf = async ({
   pageHeightMm?: number
   marginMm?: number
 }): Promise<void> => {
-  if (!doc || !doc.body) {
+  if (!doc?.body) {
     throw new Error('PDF export is only available in the browser.')
   }
 
@@ -317,16 +318,15 @@ export const exportElementToPdf = async ({
     pdf.rect(0, 0, pageWidthMm, pageHeightMm, 'F')
 
     const sliceDataUrl = renderCanvasSliceToDataUrl(canvas, slice, doc)
-    pdf.addImage(
-      sliceDataUrl,
-      'PNG',
-      marginMm,
-      marginMm,
-      renderWidthMm,
-      slice.renderHeightMm,
-      undefined,
-      'FAST'
-    )
+    pdf.addImage({
+      imageData: sliceDataUrl,
+      format: 'PNG',
+      x: marginMm,
+      y: marginMm,
+      width: renderWidthMm,
+      height: slice.renderHeightMm,
+      compression: 'FAST'
+    })
   })
 
   pdf.save(filename)

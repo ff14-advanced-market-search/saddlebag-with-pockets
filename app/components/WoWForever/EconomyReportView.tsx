@@ -164,6 +164,69 @@ const MoverCard = ({
   )
 }
 
+const ReportHeaderActions = ({
+  copyFeedback,
+  hasReport,
+  isExportingPdf,
+  isLoading,
+  marketshareHref,
+  onCopyLink,
+  onCopySummary,
+  onDownloadPdf
+}: {
+  copyFeedback: 'link' | 'summary' | 'error' | null
+  hasReport: boolean
+  isExportingPdf: boolean
+  isLoading: boolean
+  marketshareHref: string
+  onCopyLink: () => void
+  onCopySummary: () => void
+  onDownloadPdf: () => void
+}) => (
+  <div data-pdf-exclude="true" className="flex flex-wrap items-center gap-2">
+    <button
+      type="button"
+      onClick={onCopyLink}
+      className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
+      <LinkIcon className="h-4 w-4" aria-hidden="true" />
+      {copyFeedback === 'link' ? 'Link Copied!' : 'Copy Link'}
+    </button>
+    {hasReport ? (
+      <>
+        <button
+          type="button"
+          onClick={onCopySummary}
+          className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-700">
+          {copyFeedback === 'summary' ? (
+            <ClipboardDocumentCheckIcon
+              className="h-4 w-4"
+              aria-hidden="true"
+            />
+          ) : (
+            <ClipboardDocumentIcon className="h-4 w-4" aria-hidden="true" />
+          )}
+          {copyFeedback === 'summary' ? 'Summary Copied!' : 'Copy Summary'}
+        </button>
+        <button
+          type="button"
+          onClick={onDownloadPdf}
+          disabled={isExportingPdf || isLoading}
+          aria-busy={isExportingPdf}
+          className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
+          <ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" />
+          {isExportingPdf ? 'Generating PDF...' : 'Download PDF'}
+        </button>
+      </>
+    ) : null}
+    <Link
+      to={marketshareHref}
+      className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
+      <ChartBarSquareIcon className="h-4 w-4" aria-hidden="true" />
+      Full Marketshare
+    </Link>
+  </div>
+)
+
 const EconomyReportView = ({
   data
 }: {
@@ -287,55 +350,16 @@ const EconomyReportView = ({
             </p>
           </div>
 
-          <div
-            data-pdf-exclude="true"
-            className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
-              <LinkIcon className="h-4 w-4" aria-hidden="true" />
-              {copyFeedback === 'link' ? 'Link Copied!' : 'Copy Link'}
-            </button>
-            {data.report ? (
-              <>
-                <button
-                  type="button"
-                  onClick={handleCopySummary}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-700">
-                  {copyFeedback === 'summary' ? (
-                    <ClipboardDocumentCheckIcon
-                      className="h-4 w-4"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <ClipboardDocumentIcon
-                      className="h-4 w-4"
-                      aria-hidden="true"
-                    />
-                  )}
-                  {copyFeedback === 'summary'
-                    ? 'Summary Copied!'
-                    : 'Copy Summary'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  disabled={isExportingPdf || isLoading}
-                  aria-busy={isExportingPdf}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
-                  <ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" />
-                  {isExportingPdf ? 'Generating PDF...' : 'Download PDF'}
-                </button>
-              </>
-            ) : null}
-            <Link
-              to={marketshareHref}
-              className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
-              <ChartBarSquareIcon className="h-4 w-4" aria-hidden="true" />
-              Full Marketshare
-            </Link>
-          </div>
+          <ReportHeaderActions
+            copyFeedback={copyFeedback}
+            hasReport={Boolean(data.report)}
+            isExportingPdf={isExportingPdf}
+            isLoading={isLoading}
+            marketshareHref={marketshareHref}
+            onCopyLink={handleCopyLink}
+            onCopySummary={handleCopySummary}
+            onDownloadPdf={handleDownloadPdf}
+          />
         </div>
 
         {copyFeedback === 'error' ? (
