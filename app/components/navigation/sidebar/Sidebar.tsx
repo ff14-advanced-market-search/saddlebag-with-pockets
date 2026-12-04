@@ -433,6 +433,11 @@ const navGroups: Array<{
         name: 'Marketshare Overview',
         href: '/wow-forever/marketshare/recommended',
         icon: ChartBarSquareIcon
+      },
+      {
+        name: 'Weekly Price Group Delta',
+        href: '/wow-forever/weekly-price-group-delta-recommended',
+        icon: ChartBarSquareIcon
       }
     ]
   },

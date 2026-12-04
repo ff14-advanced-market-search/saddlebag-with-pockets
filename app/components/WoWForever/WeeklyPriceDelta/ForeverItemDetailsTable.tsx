@@ -1,0 +1,364 @@
+import { useMemo, useState } from 'react'
+import type { ColumnList } from '~/components/types'
+import type { ColumnList as FullTableColumnList } from '~/components/Tables/FullTable'
+import FullTable from '~/components/Tables/FullTable'
+import MobileDeltaTable from '~/components/WoWResults/FullScan/MobileDeltaTable'
+import DebouncedInput from '~/components/Common/DebouncedInput'
+import GoldPrice from '~/components/WoW/GoldPrice'
+import CSVButton from '~/components/utilities/CSVButton'
+import ExternalLink from '~/components/utilities/ExternalLink'
+import JSONDownloadButton from '~/components/utilities/JSONDownloadButton'
+import {
+  foreverUndermineItemUrl,
+  foreverWowheadItemUrl,
+  type WoWForeverRegion
+} from '~/utils/WoWForever'
+import {
+  formatForeverCount,
+  formatForeverCsvGold,
+  formatForeverPercent,
+  formatForeverRate,
+  getForeverWeekDataForTimestamp,
+  type ForeverDeltaGroupData,
+  type ForeverDeltaItemData
+} from '~/utils/WoWForever/weeklyPriceGroupDelta'
+
+interface ForeverItemDetailsTableProps {
+  groupData: ForeverDeltaGroupData
+  selectedGroup: string
+  selectedDate: string
+  setSelectedDate: (date: string) => void
+  filteredTimestamps: string[]
+  formatTimestamp: (timestamp: string) => string
+  visibleItems: Record<string, boolean>
+  onToggleItemVisibility: (itemName: string) => void
+  onSelectItemForChart: (itemId: string) => void
+  region: WoWForeverRegion
+  homeAuctionHouseId: number
+}
+
+const renderGoldOrNA = (amount: number | null | undefined) => {
+  if (amount == null || !Number.isFinite(amount)) {
+    return <span>N/A</span>
+  }
+  return <GoldPrice amount={amount} />
+}
+
+export default function ForeverItemDetailsTable({
+  groupData,
+  selectedGroup,
+  selectedDate,
+  setSelectedDate,
+  filteredTimestamps,
+  formatTimestamp,
+  visibleItems,
+  onToggleItemVisibility,
+  onSelectItemForChart,
+  region,
+  homeAuctionHouseId
+}: ForeverItemDetailsTableProps) {
+  const [globalFilter, setGlobalFilter] = useState('')
+  const data = useMemo(
+    () => Object.values(groupData.item_data),
+    [groupData.item_data]
+  )
+
+  const formattedSelectedDate = formatTimestamp(selectedDate)
+  const dateSuffix = formattedSelectedDate ? ` (${formattedSelectedDate})` : ''
+
+  const columnList: Array<ColumnList<ForeverDeltaItemData>> = useMemo(
+    () => [
+      {
+        columnId: 'visibility',
+        header: 'Show in Chart',
+        accessor: ({ row }) => {
+          const itemName = groupData.item_names[row.itemID] ?? row.itemName
+          const hasWeeklyData = row.weekly_data.length > 0
+          return (
+            <input
+              type="checkbox"
+              checked={Boolean(visibleItems[itemName])}
+              disabled={!hasWeeklyData}
+              onChange={() => onToggleItemVisibility(itemName)}
+              className="form-checkbox h-4 w-4 text-blue-500 disabled:opacity-40"
+            />
+          )
+        }
+      },
+      { columnId: 'itemName', header: 'Item Name' },
+      {
+        columnId: 'price',
+        header: `Price${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverWeekDataForTimestamp(row, selectedDate)?.p ?? null,
+        accessor: ({ row }) =>
+          renderGoldOrNA(getForeverWeekDataForTimestamp(row, selectedDate)?.p),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'delta',
+        header: `Delta %${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverWeekDataForTimestamp(row, selectedDate)?.delta ?? null,
+        accessor: ({ row }) => (
+          <span>
+            {formatForeverPercent(
+              getForeverWeekDataForTimestamp(row, selectedDate)?.delta
+            )}
+          </span>
+        ),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'quantity',
+        header: `Quantity${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverWeekDataForTimestamp(row, selectedDate)?.q ?? null,
+        accessor: ({ row }) => (
+          <span>
+            {formatForeverCount(
+              getForeverWeekDataForTimestamp(row, selectedDate)?.q
+            )}
+          </span>
+        ),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'tsmP',
+        header: `TSM Price${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverWeekDataForTimestamp(row, selectedDate)?.tsmP ?? null,
+        accessor: ({ row }) =>
+          renderGoldOrNA(
+            getForeverWeekDataForTimestamp(row, selectedDate)?.tsmP
+          ),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'tsmQ',
+        header: `TSM Sales${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ ?? null,
+        accessor: ({ row }) => (
+          <span>
+            {formatForeverCount(
+              getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ
+            )}
+          </span>
+        ),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'priceQuantity',
+        header: 'Price V Quantity',
+        accessor: ({ row }) => {
+          const hasWeeklyData = row.weekly_data.length > 0
+          return (
+            <button
+              type="button"
+              disabled={!hasWeeklyData}
+              onClick={() => onSelectItemForChart(row.itemID.toString())}
+              className="bg-black hover:bg-gray-800 text-white px-3 py-1 rounded text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+              {hasWeeklyData ? 'Price V Quantity' : 'No weekly data'}
+            </button>
+          )
+        }
+      },
+      {
+        columnId: 'links',
+        header: 'Links',
+        accessor: ({ row }) => {
+          const undermineUrl = foreverUndermineItemUrl(
+            region,
+            homeAuctionHouseId,
+            row.itemID
+          )
+          return (
+            <div className="flex items-center space-x-2">
+              <ExternalLink
+                link={`/wow-forever/item-data/${row.itemID}?region=${region}&auctionHouseId=${homeAuctionHouseId}`}
+                text="Item-Data"
+                tooltip={`Forever item data for ${row.itemName}`}
+              />
+              {undermineUrl && (
+                <>
+                  <span className="text-gray-400">|</span>
+                  <ExternalLink
+                    link={undermineUrl}
+                    text="Undermine"
+                    tooltip={`Undermine Exchange Forever for ${row.itemName}`}
+                  />
+                </>
+              )}
+              <span className="text-gray-400">|</span>
+              <ExternalLink
+                link={foreverWowheadItemUrl(row.itemID)}
+                text="WoWHead"
+                tooltip={`Wowhead Forever for ${row.itemName}`}
+              />
+            </div>
+          )
+        }
+      },
+      {
+        columnId: 'marketshare',
+        header: 'Marketshare',
+        dataAccessor: (row) => row.marketshare ?? null,
+        accessor: ({ row }) => renderGoldOrNA(row.marketshare),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'marketValue',
+        header: 'Market Value',
+        dataAccessor: (row) => row.marketValue ?? null,
+        accessor: ({ row }) => renderGoldOrNA(row.marketValue),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'tsmMarketValue',
+        header: 'TSM Market Value',
+        dataAccessor: (row) => row.tsmMarketValue ?? null,
+        accessor: ({ row }) => renderGoldOrNA(row.tsmMarketValue),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'historicPrice',
+        header: 'TSM Avg Price',
+        dataAccessor: (row) => row.historicPrice ?? null,
+        accessor: ({ row }) => renderGoldOrNA(row.historicPrice),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'salesPerDay',
+        header: 'TSM Sales/Day',
+        dataAccessor: (row) => row.salesPerDay ?? null,
+        accessor: ({ row }) => (
+          <span>{formatForeverCount(row.salesPerDay)}</span>
+        ),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'saleRate',
+        header: 'Sale Rate',
+        dataAccessor: (row) => row.saleRate ?? null,
+        accessor: ({ row }) => <span>{formatForeverRate(row.saleRate)}</span>,
+        sortUndefined: 'last'
+      }
+    ],
+    [
+      groupData.item_names,
+      visibleItems,
+      dateSuffix,
+      selectedDate,
+      onToggleItemVisibility,
+      onSelectItemForChart,
+      region,
+      homeAuctionHouseId
+    ]
+  )
+
+  const csvData = useMemo(
+    () =>
+      data.map((item) => {
+        const weekData = getForeverWeekDataForTimestamp(item, selectedDate)
+        return {
+          itemName: item.itemName,
+          itemID: item.itemID,
+          price: formatForeverCsvGold(weekData?.p),
+          delta: weekData?.delta ?? '',
+          quantity: weekData?.q ?? '',
+          tsmP: formatForeverCsvGold(weekData?.tsmP),
+          tsmQ: weekData?.tsmQ ?? '',
+          marketshare: formatForeverCsvGold(item.marketshare),
+          marketValue: formatForeverCsvGold(item.marketValue),
+          tsmMarketValue: formatForeverCsvGold(item.tsmMarketValue),
+          historicPrice: formatForeverCsvGold(item.historicPrice),
+          salesPerDay: item.salesPerDay ?? '',
+          saleRate: item.saleRate ?? ''
+        }
+      }),
+    [data, selectedDate]
+  )
+
+  const csvFilenameDate = formattedSelectedDate || 'summary'
+
+  return (
+    <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+      <div className="flex flex-wrap gap-4 items-center mb-4">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">
+          Item Details ({data.length})
+        </h3>
+
+        <div className="flex gap-2">
+          <CSVButton
+            data={csvData}
+            columns={[
+              { title: 'Item Name', value: 'itemName' },
+              { title: 'Item ID', value: 'itemID' },
+              { title: `Price${dateSuffix}`, value: 'price' },
+              { title: `Delta %${dateSuffix}`, value: 'delta' },
+              { title: `Quantity${dateSuffix}`, value: 'quantity' },
+              { title: `TSM Price${dateSuffix}`, value: 'tsmP' },
+              { title: `TSM Sales${dateSuffix}`, value: 'tsmQ' },
+              { title: 'Marketshare', value: 'marketshare' },
+              { title: 'Market Value', value: 'marketValue' },
+              { title: 'TSM Market Value', value: 'tsmMarketValue' },
+              { title: 'TSM Avg Price', value: 'historicPrice' },
+              { title: 'TSM Sales/Day', value: 'salesPerDay' },
+              { title: 'Sale Rate', value: 'saleRate' }
+            ]}
+            filename={`${selectedGroup}_forever_items_${csvFilenameDate}.csv`}
+          />
+          <JSONDownloadButton
+            data={data}
+            filename={`${selectedGroup}_forever_items.json`}
+          />
+        </div>
+
+        <DebouncedInput
+          onDebouncedChange={setGlobalFilter}
+          className="p-2 border rounded min-w-[200px]"
+          placeholder="Search items..."
+        />
+
+        <div className="flex-1 min-w-[200px]">
+          {filteredTimestamps.length > 0 ? (
+            <select
+              aria-label="Select snapshot week"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="w-full p-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
+              {filteredTimestamps.map((timestamp) => (
+                <option key={timestamp} value={timestamp}>
+                  {formatTimestamp(timestamp)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="w-full p-2 border rounded text-sm text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600">
+              No weekly snapshots yet
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="hidden md:block">
+        <FullTable
+          data={data}
+          columnList={columnList as FullTableColumnList<ForeverDeltaItemData>[]}
+          globalFilter={globalFilter}
+          sortingOrder={[]}
+        />
+      </div>
+      <div className="md:hidden">
+        <MobileDeltaTable
+          data={data}
+          columnList={columnList}
+          sortingOrder={[{ id: 'itemName', desc: false }]}
+          title="Item Details"
+          columnSelectOptions={columnList.map((col) => col.columnId)}
+        />
+      </div>
+    </div>
+  )
+}
