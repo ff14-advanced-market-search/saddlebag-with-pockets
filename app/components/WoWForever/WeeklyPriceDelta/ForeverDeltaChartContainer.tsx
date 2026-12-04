@@ -58,6 +58,7 @@ interface ForeverDeltaChartContainerProps {
   onVisibilityFilterChange: (filter: string) => void
   filteredTimestamps: string[]
   formatTimestamp: (timestamp: string) => string
+  isDaily?: boolean
 }
 
 const DEFAULT_MAX_Y_PRESETS = [5000, 2000, 1000, 500, 200, 100, 50, 25]
@@ -86,7 +87,8 @@ export default function ForeverDeltaChartContainer({
   onVisibleItemsChange,
   onVisibilityFilterChange,
   filteredTimestamps,
-  formatTimestamp
+  formatTimestamp,
+  isDaily = false
 }: ForeverDeltaChartContainerProps) {
   const [isPeakDeltaFilterEnabled, setIsPeakDeltaFilterEnabled] =
     useState(false)
@@ -116,7 +118,7 @@ export default function ForeverDeltaChartContainer({
         borderColor: '#e2e8f0'
       }
 
-  const isSingleWeek = filteredTimestamps.length === 1
+  const isSingleSnapshot = filteredTimestamps.length === 1
 
   const seriesData = useMemo(() => {
     if (filteredTimestamps.length === 0) return []
@@ -244,18 +246,21 @@ export default function ForeverDeltaChartContainer({
     name.toLowerCase().includes(visibilityFilter.toLowerCase())
   )
 
+  const cadenceLabel = isDaily ? 'Daily' : 'Weekly'
+  const cadenceLower = isDaily ? 'daily' : 'weekly'
+
   if (filteredTimestamps.length === 0) {
     return (
       <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow text-center">
         <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
           {selectedGroup === null
-            ? 'All Groups - Weekly Price Deltas'
-            : `${selectedGroup} - Weekly Price Deltas`}
+            ? `All Groups - ${cadenceLabel} Price Deltas`
+            : `${selectedGroup} - ${cadenceLabel} Price Deltas`}
         </h3>
         <p className="text-sm text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-          No weekly price delta snapshots are available yet for this date range.
-          Select a specific group above to inspect matched items and their
-          current/historic copper-precision pricing.
+          No {cadenceLower} price delta snapshots are available yet for this
+          date range. Select a specific group above to inspect matched items and
+          their current/historic copper-precision pricing.
         </p>
       </div>
     )
@@ -278,8 +283,8 @@ export default function ForeverDeltaChartContainer({
     title: {
       text:
         selectedGroup === null
-          ? 'All Groups - Weekly Price Deltas'
-          : `${selectedGroup} - Weekly Price Deltas`,
+          ? `All Groups - ${cadenceLabel} Price Deltas`
+          : `${selectedGroup} - ${cadenceLabel} Price Deltas`,
       style: { color: styles.color, fontSize: '18px' }
     },
     xAxis: {
@@ -288,7 +293,10 @@ export default function ForeverDeltaChartContainer({
         style: { color: styles.labelColor },
         rotation: -45
       },
-      title: { text: 'Week (Sunday UTC)', style: { color: styles.color } },
+      title: {
+        text: isDaily ? 'Date (UTC)' : 'Week (Sunday UTC)',
+        style: { color: styles.color }
+      },
       lineColor: styles.borderColor,
       gridLineColor: styles.gridLineColor,
       tickColor: styles.borderColor
@@ -326,7 +334,7 @@ export default function ForeverDeltaChartContainer({
         connectNulls: true,
         marker: {
           enabled: true,
-          radius: isSingleWeek ? 5 : 3,
+          radius: isSingleSnapshot ? 5 : 3,
           lineWidth: 1,
           lineColor: styles.borderColor
         },
@@ -347,10 +355,11 @@ export default function ForeverDeltaChartContainer({
 
   return (
     <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-      {isSingleWeek && (
+      {isSingleSnapshot && (
         <div className="mb-3 rounded-md bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-          Only 1 weekly snapshot is available in this range. As more Sunday UTC
-          snapshots accumulate, multi-week delta trends will display here.
+          {isDaily
+            ? 'Only 1 daily snapshot is available in this range. As more daily UTC snapshots accumulate, multi-day delta trends will display here.'
+            : 'Only 1 weekly snapshot is available in this range. As more Sunday UTC snapshots accumulate, multi-week delta trends will display here.'}
         </div>
       )}
       <div className="flex flex-col md:flex-row gap-4">

@@ -66,6 +66,7 @@ export interface ForeverWeeklyPriceGroupDeltaRequest {
   end_year?: number
   end_month?: number
   end_day?: number
+  daily_data?: boolean
   price_groups: ForeverPriceGroup[]
 }
 
@@ -78,6 +79,7 @@ export interface ForeverWeeklyPriceGroupDeltaPayload {
   end_year: number
   end_month: number
   end_day: number
+  daily_data?: boolean
   price_groups: NormalizedForeverPriceGroup[]
 }
 
@@ -391,6 +393,7 @@ export const buildForeverDeltaRequestBody = (
   end_year: props.end_year ?? DEFAULT_FOREVER_END_YEAR,
   end_month: props.end_month ?? DEFAULT_FOREVER_END_MONTH,
   end_day: props.end_day ?? DEFAULT_FOREVER_END_DAY,
+  ...(props.daily_data ? { daily_data: true } : {}),
   price_groups: props.price_groups.map((group) => ({
     name: group.name.trim(),
     item_ids: [...group.item_ids],
@@ -398,7 +401,7 @@ export const buildForeverDeltaRequestBody = (
   }))
 })
 
-/** Format Sunday UTC timestamp `YYYYMMDD00` (or `YYYYMMDD`) as `YYYY-MM-DD`. */
+/** Format UTC snapshot timestamp `YYYYMMDD00` (or `YYYYMMDD`) as `YYYY-MM-DD`. */
 export const formatForeverTimestamp = (timestamp: string | number): string => {
   const raw = String(timestamp ?? '').trim()
   if (!raw || !/^\d{8,}$/.test(raw)) {

@@ -113,17 +113,21 @@ interface ForeverPriceQuantityChartProps {
   weeklyData: ForeverWeeklyDataPoint[]
   darkMode: boolean
   itemName: string
+  isDaily?: boolean
 }
 
 export default function ForeverPriceQuantityChart({
   weeklyData,
   darkMode,
-  itemName
+  itemName,
+  isDaily = false
 }: ForeverPriceQuantityChartProps) {
+  const cadenceLower = isDaily ? 'daily' : 'weekly'
+
   if (!weeklyData || weeklyData.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-6 text-center text-sm text-gray-600 dark:text-gray-300">
-        No weekly price or quantity snapshots are available yet for{' '}
+        No {cadenceLower} price or quantity snapshots are available yet for{' '}
         <span className="font-semibold">{itemName}</span>.
       </div>
     )
@@ -290,8 +294,9 @@ export default function ForeverPriceQuantityChart({
     <div>
       {isSinglePoint && (
         <p className="text-xs text-amber-700 dark:text-amber-300 mb-2">
-          Only 1 weekly snapshot is available for this item so far. Trend lines
-          will appear once additional weekly snapshots are recorded.
+          Only 1 {cadenceLower} snapshot is available for this item so far.
+          Trend lines will appear once additional {cadenceLower} snapshots are
+          recorded.
         </p>
       )}
       <HighchartsReact highcharts={Highcharts} options={options} />

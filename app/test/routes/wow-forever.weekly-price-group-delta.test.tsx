@@ -1,13 +1,17 @@
+import type { FormHTMLAttributes, ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { WOW_DISCORD_CONSENT } from '~/constants/wowDiscordConsent'
-import {
+import ForeverWeeklyPriceGroupDeltaRoute, {
   action,
   loader,
-  type ForeverDeltaActionData
+  type ForeverDeltaActionData,
+  type ForeverDeltaLoaderData
 } from '~/routes/wow-forever.weekly-price-group-delta'
-import { loader as recommendedLoader } from '~/routes/wow-forever.weekly-price-group-delta-recommended'
+import RecommendedForeverWeeklyPriceGroupDelta, {
+  loader as recommendedLoader
+} from '~/routes/wow-forever.weekly-price-group-delta-recommended'
 import ForeverDeltaChartContainer from '~/components/WoWForever/WeeklyPriceDelta/ForeverDeltaChartContainer'
 import ForeverItemDetailsTable from '~/components/WoWForever/WeeklyPriceDelta/ForeverItemDetailsTable'
 import ForeverPriceQuantityChart, {
@@ -17,6 +21,8 @@ import ForeverDeltaResults from '~/components/WoWForever/WeeklyPriceDelta/Foreve
 import PriceGroupsSection, {
   createForeverPriceGroupEntry
 } from '~/components/WoWForever/WeeklyPriceDelta/PriceGroupsSection'
+import RequestDataSection from '~/components/WoWForever/WeeklyPriceDelta/RequestDataSection'
+import RequestPreview from '~/components/WoWForever/WeeklyPriceDelta/RequestPreview'
 import { validateForeverImportJson } from '~/components/WoWForever/WeeklyPriceDelta/ImportSection'
 import { wowForeverItemsMap } from '~/utils/items/wowForeverItems'
 import {
@@ -39,6 +45,48 @@ import {
   foreverTradeGoodsPresets
 } from '~/utils/WoWForever/weeklyPriceGroupPresets'
 
+let mockedLoaderData: ForeverDeltaLoaderData | { region: 'NA' | 'EU' } = {
+  region: 'NA',
+  homeAuctionHouseId: 111,
+  dailyData: false
+}
+let mockedActionData: ForeverDeltaActionData | undefined
+
+vi.mock('@remix-run/react', async () => {
+  const actual = await vi.importActual('@remix-run/react')
+  return {
+    ...(actual as Record<string, unknown>),
+    useLoaderData: () => mockedLoaderData,
+    useActionData: () => mockedActionData,
+    useNavigation: () => ({ state: 'idle' }),
+    Link: ({
+      to,
+      children,
+      className,
+      'aria-label': ariaLabel
+    }: {
+      to: string
+      children: ReactNode
+      className?: string
+      'aria-label'?: string
+    }) => (
+      <a href={to} className={className} aria-label={ariaLabel}>
+        {children}
+      </a>
+    ),
+    Form: ({
+      children,
+      ...props
+    }: FormHTMLAttributes<HTMLFormElement> & { children: ReactNode }) => (
+      <form {...props}>{children}</form>
+    )
+  }
+})
+
+vi.mock('~/redux/useTypedSelector', () => ({
+  useTypedSelector: () => ({ darkmode: false })
+}))
+
 const DELTA_URL =
   'https://saddlebagexchange.com/wow-forever/weekly-price-group-delta'
 const RECOMMENDED_URL =
@@ -47,6 +95,12 @@ const originalFetch = global.fetch
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  mockedLoaderData = {
+    region: 'NA',
+    homeAuctionHouseId: 111,
+    dailyData: false
+  }
+  mockedActionData = undefined
 })
 
 afterEach(() => {
@@ -160,7 +214,7 @@ const postDelta = async (
 }
 
 describe('WoW Forever weekly price group delta loaders', () => {
-  test('loader returns Forever session defaults and honors region query override', async () => {
+  test('loader returns Forever session defaults and honors region and daily_data query overrides', async () => {
     const defaultRes = (await loader({
       request: new Request(DELTA_URL),
       params: {},
@@ -168,27 +222,30 @@ describe('WoW Forever weekly price group delta loaders', () => {
     })) as Response
     expect(await defaultRes.json()).toEqual({
       region: 'NA',
-      homeAuctionHouseId: 111
+      homeAuctionHouseId: 111,
+      dailyData: false
     })
 
     const euRes = (await loader({
-      request: new Request(`${DELTA_URL}?region=EU`),
+      request: new Request(`${DELTA_URL}?region=EU&daily_data=true`),
       params: {},
       context: {}
     })) as Response
     expect(await euRes.json()).toEqual({
       region: 'EU',
-      homeAuctionHouseId: 111
+      homeAuctionHouseId: 111,
+      dailyData: true
     })
 
     const usRes = (await loader({
-      request: new Request(`${DELTA_URL}?region=US`),
+      request: new Request(`${DELTA_URL}?region=US&daily_data=false`),
       params: {},
       context: {}
     })) as Response
     expect(await usRes.json()).toEqual({
       region: 'NA',
-      homeAuctionHouseId: 111
+      homeAuctionHouseId: 111,
+      dailyData: false
     })
   })
 
@@ -241,7 +298,58 @@ describe('WoW Forever weekly price group delta request building and validation',
     expect('data' in result && result.data).toEqual(sampleData)
   })
 
-  test('buildForeverDeltaRequestBody attaches discord_consent and defaults omitted end dates', () => {
+  test('action sends daily_data: true when checked and omits it when unchecked', async () => {
+    const sampleData = buildSampleResponse()
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => sampleData
+    })
+    global.fetch = fetchMock as typeof fetch
+
+    const dailyResult = await postDelta({
+      region: 'NA',
+      startYear: '2026',
+      startMonth: '11',
+      startDay: '1',
+      dailyData: 'true',
+      priceGroups: JSON.stringify(samplePriceGroups)
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [, dailyInit] = fetchMock.mock.calls[0]
+    expect(JSON.parse(String(dailyInit?.body))).toEqual({
+      discord_consent: WOW_DISCORD_CONSENT,
+      region: 'NA',
+      start_year: 2026,
+      start_month: 11,
+      start_day: 1,
+      end_year: DEFAULT_FOREVER_END_YEAR,
+      end_month: DEFAULT_FOREVER_END_MONTH,
+      end_day: DEFAULT_FOREVER_END_DAY,
+      daily_data: true,
+      price_groups: samplePriceGroups
+    })
+    expect('data' in dailyResult && dailyResult.request.daily_data).toBe(true)
+
+    const weeklyResult = await postDelta({
+      region: 'NA',
+      startYear: '2026',
+      startMonth: '11',
+      startDay: '1',
+      dailyData: 'false',
+      priceGroups: JSON.stringify(samplePriceGroups)
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const [, weeklyInit] = fetchMock.mock.calls[1]
+    const weeklyBody = JSON.parse(String(weeklyInit?.body))
+    expect(weeklyBody).not.toHaveProperty('daily_data')
+    expect('data' in weeklyResult && weeklyResult.request.daily_data).toBe(
+      false
+    )
+  })
+
+  test('buildForeverDeltaRequestBody attaches discord_consent, defaults omitted end dates, and includes daily_data only when true', () => {
     const body = buildForeverDeltaRequestBody({
       region: 'NA',
       start_year: 2026,
@@ -261,6 +369,26 @@ describe('WoW Forever weekly price group delta request building and validation',
       end_day: 1,
       price_groups: samplePriceGroups
     })
+
+    const dailyBody = buildForeverDeltaRequestBody({
+      region: 'EU',
+      start_year: 2026,
+      start_month: 11,
+      start_day: 1,
+      daily_data: true,
+      price_groups: samplePriceGroups
+    })
+    expect(dailyBody.daily_data).toBe(true)
+
+    const explicitWeeklyBody = buildForeverDeltaRequestBody({
+      region: 'EU',
+      start_year: 2026,
+      start_month: 11,
+      start_day: 1,
+      daily_data: false,
+      price_groups: samplePriceGroups
+    })
+    expect(explicitWeeklyBody).not.toHaveProperty('daily_data')
   })
 
   test('action rejects all--1 wildcard categories, duplicate names, invalid names, and start > end without calling API', async () => {
@@ -376,6 +504,34 @@ describe('WoW Forever weekly price group delta request building and validation',
     expect(invalidWildcard.valid).toBe(false)
     if (!invalidWildcard.valid) {
       expect(invalidWildcard.error).toContain('cannot match all items')
+    }
+
+    const validDaily = validateForeverImportJson(
+      JSON.stringify({
+        start_year: 2026,
+        start_month: 11,
+        start_day: 1,
+        daily_data: true,
+        price_groups: [{ name: 'Herbs', item_ids: [13468], categories: [] }]
+      })
+    )
+    expect(validDaily.valid).toBe(true)
+    if (validDaily.valid) {
+      expect(validDaily.data.daily_data).toBe(true)
+    }
+
+    const invalidDaily = validateForeverImportJson(
+      JSON.stringify({
+        start_year: 2026,
+        start_month: 11,
+        start_day: 1,
+        daily_data: 'true',
+        price_groups: [{ name: 'Herbs', item_ids: [13468], categories: [] }]
+      })
+    )
+    expect(invalidDaily.valid).toBe(false)
+    if (!invalidDaily.valid) {
+      expect(invalidDaily.error).toContain('daily_data must be a boolean')
     }
   })
 })
@@ -730,8 +886,261 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
   })
 })
 
+describe('Daily data interactive option and results rendering', () => {
+  test('interactive route renders Daily Data checkbox unchecked by default and checked when enabled', () => {
+    mockedLoaderData = {
+      region: 'NA',
+      homeAuctionHouseId: 111,
+      dailyData: false
+    }
+    const defaultHtml = renderToStaticMarkup(
+      <ForeverWeeklyPriceGroupDeltaRoute />
+    )
+    expect(defaultHtml).toContain('id="forever-daily-data"')
+    expect(defaultHtml).toContain('name="dailyData"')
+    expect(defaultHtml).toContain('Daily Data')
+    expect(defaultHtml).not.toMatch(/id="forever-daily-data"[^>]*checked/)
+    expect(defaultHtml).not.toContain('&quot;daily_data&quot;: true')
+
+    mockedLoaderData = {
+      region: 'EU',
+      homeAuctionHouseId: 111,
+      dailyData: true
+    }
+    const dailyHtml = renderToStaticMarkup(
+      <ForeverWeeklyPriceGroupDeltaRoute />
+    )
+    expect(dailyHtml).toMatch(/id="forever-daily-data"[^>]*checked/)
+    expect(dailyHtml).toContain('&quot;daily_data&quot;: true')
+  })
+
+  test('RequestPreview and RequestDataSection include daily_data only when daily mode is enabled', () => {
+    const weeklyPreviewHtml = renderToStaticMarkup(
+      <RequestPreview
+        region="NA"
+        startYear={2026}
+        startMonth={11}
+        startDay={1}
+        endYear={2100}
+        endMonth={1}
+        endDay={1}
+        dailyData={false}
+        priceGroups={samplePriceGroups}
+      />
+    )
+    expect(weeklyPreviewHtml).not.toContain('daily_data')
+
+    const dailyPreviewHtml = renderToStaticMarkup(
+      <RequestPreview
+        region="NA"
+        startYear={2026}
+        startMonth={11}
+        startDay={1}
+        endYear={2100}
+        endMonth={1}
+        endDay={1}
+        dailyData={true}
+        priceGroups={samplePriceGroups}
+      />
+    )
+    expect(dailyPreviewHtml).toContain('&quot;daily_data&quot;: true')
+
+    const sampleData = buildSampleResponse()
+    const dailyRequestHtml = renderToStaticMarkup(
+      <RequestDataSection
+        data={sampleData}
+        request={{
+          region: 'NA',
+          start_year: 2026,
+          start_month: 11,
+          start_day: 1,
+          end_year: 2100,
+          end_month: 1,
+          end_day: 1,
+          daily_data: true,
+          price_groups: samplePriceGroups
+        }}
+        darkMode={false}
+      />
+    )
+    expect(dailyRequestHtml).toContain('&quot;daily_data&quot;: true')
+  })
+
+  test('daily results render daily labels, dates, copper precision, and empty/single-day states without weekly mislabeling', () => {
+    const dailyDataResponse = buildSampleResponse({
+      deltas: {
+        '2026110100': 0,
+        '2026110200': 5.5,
+        '2026110300': 12.34
+      },
+      item_data: {
+        '2840': {
+          ...buildSampleResponse().Bars.item_data['2840'],
+          weekly_data: [
+            {
+              ...buildSampleResponse().Bars.item_data['2840'].weekly_data[0],
+              t: 2026110100,
+              p: 0.3825,
+              delta: 0
+            },
+            {
+              ...buildSampleResponse().Bars.item_data['2840'].weekly_data[1],
+              t: 2026110200,
+              p: 0.4035,
+              delta: 5.5
+            },
+            {
+              ...buildSampleResponse().Bars.item_data['2840'].weekly_data[1],
+              t: 2026110300,
+              p: 0.4297,
+              delta: 12.34
+            }
+          ]
+        }
+      }
+    })
+
+    const dailyRequest: ForeverWeeklyPriceGroupDeltaRequest = {
+      region: 'NA',
+      start_year: 2026,
+      start_month: 11,
+      start_day: 1,
+      end_year: 2100,
+      end_month: 1,
+      end_day: 1,
+      daily_data: true,
+      price_groups: samplePriceGroups
+    }
+
+    const dailyResultsHtml = renderToStaticMarkup(
+      <MemoryRouter>
+        <ForeverDeltaResults
+          data={dailyDataResponse}
+          request={dailyRequest}
+          pageTitle="WoW Forever Daily Price Group Delta"
+          darkMode={false}
+          homeAuctionHouseId={111}
+          onEditSearch={() => {}}
+        />
+      </MemoryRouter>
+    )
+    expect(dailyResultsHtml).toContain('WoW Forever Daily Price Group Delta')
+    expect(dailyResultsHtml).toContain('Daily Data')
+    expect(dailyResultsHtml).toContain('Start Date')
+    expect(dailyResultsHtml).toContain('End Date')
+    expect(dailyResultsHtml).not.toContain('Start Week')
+    expect(dailyResultsHtml).not.toContain('End Week')
+    expect(dailyResultsHtml).toContain('2026-11-01')
+    expect(dailyResultsHtml).toContain('2026-11-02')
+    expect(dailyResultsHtml).toContain('2026-11-03')
+    expect(dailyResultsHtml).toContain('&quot;daily_data&quot;: true')
+
+    const emptyDailyData = buildSampleResponse({
+      deltas: {},
+      item_data: {
+        '2840': {
+          ...buildSampleResponse().Bars.item_data['2840'],
+          weekly_data: []
+        }
+      }
+    })
+    const emptyDailyResultsHtml = renderToStaticMarkup(
+      <MemoryRouter>
+        <ForeverDeltaResults
+          data={emptyDailyData}
+          request={dailyRequest}
+          pageTitle="WoW Forever Daily Price Group Delta"
+          darkMode={false}
+          homeAuctionHouseId={111}
+          onEditSearch={() => {}}
+        />
+      </MemoryRouter>
+    )
+    expect(emptyDailyResultsHtml).toContain(
+      'Daily history is still populating for this date range'
+    )
+    expect(emptyDailyResultsHtml).toContain('daily UTC snapshots')
+    expect(emptyDailyResultsHtml).toContain('All Groups - Daily Price Deltas')
+
+    const singleDayChartHtml = renderToStaticMarkup(
+      <ForeverDeltaChartContainer
+        data={dailyDataResponse}
+        selectedGroup="Bars"
+        startDate="2026110300"
+        endDate="2026110300"
+        darkMode={false}
+        minYAxis={null}
+        maxYAxis={null}
+        onMinYAxisChange={() => {}}
+        onMaxYAxisChange={() => {}}
+        visibleItems={{ 'Bars (Average)': true, 'Copper Bar': true }}
+        visibilityFilter=""
+        onVisibilityFilterChange={() => {}}
+        onVisibleItemsChange={() => {}}
+        filteredTimestamps={['2026110300']}
+        formatTimestamp={formatForeverTimestamp}
+        isDaily={true}
+      />
+    )
+    expect(singleDayChartHtml).toContain(
+      'Only 1 daily snapshot is available in this range.'
+    )
+
+    const emptyDailyPqHtml = renderToStaticMarkup(
+      <ForeverPriceQuantityChart
+        weeklyData={[]}
+        itemName="Copper Bar"
+        darkMode={false}
+        isDaily={true}
+      />
+    )
+    expect(emptyDailyPqHtml).toContain(
+      'No daily price or quantity snapshots are available yet for'
+    )
+
+    const dailyTableHtml = renderToStaticMarkup(
+      <ForeverItemDetailsTable
+        groupData={dailyDataResponse.Bars}
+        selectedGroup="Bars"
+        selectedDate="2026110300"
+        setSelectedDate={() => {}}
+        filteredTimestamps={['2026110100', '2026110200', '2026110300']}
+        formatTimestamp={formatForeverTimestamp}
+        visibleItems={{ 'Copper Bar': true }}
+        onToggleItemVisibility={() => {}}
+        onSelectItemForChart={() => {}}
+        region="NA"
+        homeAuctionHouseId={111}
+        isDaily={true}
+      />
+    )
+    const dailyTableText = dailyTableHtml.replace(/<[^>]+>/g, '')
+    expect(dailyTableHtml).toContain('aria-label="Select snapshot date"')
+    expect(dailyTableText).toContain('0g42s97c')
+
+    const emptyDailyTableHtml = renderToStaticMarkup(
+      <ForeverItemDetailsTable
+        groupData={emptyDailyData.Bars}
+        selectedGroup="Bars"
+        selectedDate=""
+        setSelectedDate={() => {}}
+        filteredTimestamps={[]}
+        formatTimestamp={formatForeverTimestamp}
+        visibleItems={{ 'Copper Bar': true }}
+        onToggleItemVisibility={() => {}}
+        onSelectItemForChart={() => {}}
+        region="NA"
+        homeAuctionHouseId={111}
+        isDaily={true}
+      />
+    )
+    expect(emptyDailyTableHtml).toContain('No daily snapshots yet')
+    expect(emptyDailyTableHtml).toContain('No daily data')
+  })
+})
+
 describe('Classic WoW Forever recommended presets integrity', () => {
-  test('every preset validates cleanly and references only Classic Forever items', () => {
+  test('every preset validates cleanly, references only Classic Forever items, and remains strictly weekly', () => {
     const allPresets = [
       ...foreverTradeGoodsPresets,
       ...foreverRaidConsumablePresets
@@ -743,6 +1152,7 @@ describe('Classic WoW Forever recommended presets integrity', () => {
     for (const preset of allPresets) {
       expect(seenIds.has(preset.id)).toBe(false)
       seenIds.add(preset.id)
+      expect(preset.config).not.toHaveProperty('daily_data')
 
       const validationError = validateForeverPriceGroups(
         preset.config.price_groups
@@ -755,5 +1165,12 @@ describe('Classic WoW Forever recommended presets integrity', () => {
         }
       }
     }
+
+    mockedLoaderData = { region: 'NA' }
+    const recommendedHtml = renderToStaticMarkup(
+      <RecommendedForeverWeeklyPriceGroupDelta />
+    )
+    expect(recommendedHtml).not.toContain('name="dailyData"')
+    expect(recommendedHtml).not.toContain('daily_data')
   })
 })

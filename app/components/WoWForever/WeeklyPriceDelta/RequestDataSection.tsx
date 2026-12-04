@@ -27,6 +27,7 @@ export default function RequestDataSection({
     end_year: request.end_year ?? DEFAULT_FOREVER_END_YEAR,
     end_month: request.end_month ?? DEFAULT_FOREVER_END_MONTH,
     end_day: request.end_day ?? DEFAULT_FOREVER_END_DAY,
+    ...(request.daily_data ? { daily_data: true } : {}),
     price_groups:
       request.price_groups.length > 0
         ? request.price_groups.map((group) => ({

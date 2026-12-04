@@ -13,6 +13,7 @@ interface RequestPreviewProps {
   endYear: number
   endMonth: number
   endDay: number
+  dailyData?: boolean
   priceGroups: ForeverPriceGroup[]
 }
 
@@ -24,6 +25,7 @@ export default function RequestPreview({
   endYear,
   endMonth,
   endDay,
+  dailyData = false,
   priceGroups
 }: RequestPreviewProps) {
   const requestData = {
@@ -34,6 +36,7 @@ export default function RequestPreview({
     end_year: endYear,
     end_month: endMonth,
     end_day: endDay,
+    ...(dailyData ? { daily_data: true } : {}),
     price_groups: priceGroups.map((group) => ({
       name: group.name,
       item_ids: group.item_ids,
@@ -48,7 +51,11 @@ export default function RequestPreview({
       </h3>
       <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
         <CodeBlock
-          title="Input for WoW Forever weekly price group delta"
+          title={
+            dailyData
+              ? 'Input for WoW Forever daily price group delta'
+              : 'Input for WoW Forever weekly price group delta'
+          }
           buttonTitle="Copy"
           codeString={JSON.stringify(requestData, null, 2)}
           onClick={() => {

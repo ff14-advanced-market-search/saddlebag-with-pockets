@@ -137,6 +137,8 @@ export default function ForeverDeltaResults({
     [data]
   )
 
+  const isDaily = Boolean(request.daily_data)
+
   const requestedStartIso = formatDatePartsToIso({
     year: request.start_year,
     month: request.start_month,
@@ -163,11 +165,21 @@ export default function ForeverDeltaResults({
   return (
     <PageWrapper>
       <Title title={pageTitle} />
-      <p className="px-2 sm:px-4 mb-2 text-sm text-gray-600 dark:text-gray-300">
-        {wowForeverRegionShort(request.region)} · {requestedStartIso} →{' '}
-        {requestedEndLabel} · {groupNames.length} group
-        {groupNames.length === 1 ? '' : 's'} ({totalMatchedItems} matched item
-        {totalMatchedItems === 1 ? '' : 's'})
+      <p className="px-2 sm:px-4 mb-2 text-sm text-gray-600 dark:text-gray-300 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+            isDaily
+              ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200'
+              : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200'
+          }`}>
+          {isDaily ? 'Daily Data' : 'Weekly Data'}
+        </span>
+        <span>
+          {wowForeverRegionShort(request.region)} · {requestedStartIso} →{' '}
+          {requestedEndLabel} · {groupNames.length} group
+          {groupNames.length === 1 ? '' : 's'} ({totalMatchedItems} matched item
+          {totalMatchedItems === 1 ? '' : 's'})
+        </span>
       </p>
       <ContentContainer>
         <div className="space-y-4">
@@ -196,14 +208,18 @@ export default function ForeverDeltaResults({
           {allTimestamps.length === 0 && (
             <div className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 p-4 text-sm text-amber-900 dark:text-amber-100">
               <p className="font-semibold mb-1">
-                Weekly history is still populating for this date range
+                {isDaily
+                  ? 'Daily history is still populating for this date range'
+                  : 'Weekly history is still populating for this date range'}
               </p>
               <p>
-                Matched items were found ({totalMatchedItems} total), but no
-                Sunday UTC weekly snapshots exist yet between{' '}
-                {requestedStartIso} and {requestedEndLabel}. Click any group
-                below to view matched items, copper-precision historic prices,
-                and market values.
+                Matched items were found ({totalMatchedItems} total), but no{' '}
+                {isDaily
+                  ? 'daily UTC snapshots'
+                  : 'Sunday UTC weekly snapshots'}{' '}
+                exist yet between {requestedStartIso} and {requestedEndLabel}.
+                Click any group below to view matched items, copper-precision
+                historic prices, and market values.
               </p>
             </div>
           )}
@@ -215,7 +231,7 @@ export default function ForeverDeltaResults({
                   <label
                     htmlFor="foreverResultStartDate"
                     className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-                    Start Week
+                    {isDaily ? 'Start Date' : 'Start Week'}
                   </label>
                   <select
                     id="foreverResultStartDate"
@@ -239,7 +255,7 @@ export default function ForeverDeltaResults({
                   <label
                     htmlFor="foreverResultEndDate"
                     className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
-                    End Week
+                    {isDaily ? 'End Date' : 'End Week'}
                   </label>
                   <select
                     id="foreverResultEndDate"
@@ -320,6 +336,7 @@ export default function ForeverDeltaResults({
             onVisibilityFilterChange={setVisibilityFilter}
             filteredTimestamps={filteredTimestamps}
             formatTimestamp={formatForeverTimestamp}
+            isDaily={isDaily}
           />
 
           {showItemDetails && groupData && filteredTimestamps.length > 0 && (
@@ -360,6 +377,7 @@ export default function ForeverDeltaResults({
                             itemName={
                               groupData.item_names[itemId] ?? itemData.itemName
                             }
+                            isDaily={isDaily}
                           />
                         </div>
                       ))}
@@ -387,6 +405,7 @@ export default function ForeverDeltaResults({
               onSelectItemForChart={setSelectedItemForChart}
               region={request.region}
               homeAuctionHouseId={homeAuctionHouseId}
+              isDaily={isDaily}
             />
           )}
 
@@ -426,6 +445,7 @@ export default function ForeverDeltaResults({
                       groupData.item_names[selectedItemForChart] ??
                       groupData.item_data[selectedItemForChart].itemName
                     }
+                    isDaily={isDaily}
                   />
                 </div>
               </ForeverModal>

@@ -35,6 +35,7 @@ interface ForeverItemDetailsTableProps {
   onSelectItemForChart: (itemId: string) => void
   region: WoWForeverRegion
   homeAuctionHouseId: number
+  isDaily?: boolean
 }
 
 const renderGoldOrNA = (amount: number | null | undefined) => {
@@ -55,7 +56,8 @@ export default function ForeverItemDetailsTable({
   onToggleItemVisibility,
   onSelectItemForChart,
   region,
-  homeAuctionHouseId
+  homeAuctionHouseId,
+  isDaily = false
 }: ForeverItemDetailsTableProps) {
   const [globalFilter, setGlobalFilter] = useState('')
   const data = useMemo(
@@ -163,7 +165,11 @@ export default function ForeverItemDetailsTable({
                 onSelectItemForChart(row.itemID.toString())
               }}
               className="bg-black hover:bg-gray-800 text-white px-3 py-1 rounded text-sm disabled:opacity-40 disabled:cursor-not-allowed">
-              {hasWeeklyData ? 'Price V Quantity' : 'No weekly data'}
+              {hasWeeklyData
+                ? 'Price V Quantity'
+                : isDaily
+                ? 'No daily data'
+                : 'No weekly data'}
             </button>
           )
         }
@@ -257,7 +263,8 @@ export default function ForeverItemDetailsTable({
       onToggleItemVisibility,
       onSelectItemForChart,
       region,
-      homeAuctionHouseId
+      homeAuctionHouseId,
+      isDaily
     ]
   )
 
@@ -311,11 +318,15 @@ export default function ForeverItemDetailsTable({
               { title: 'TSM Sales/Day', value: 'salesPerDay' },
               { title: 'Sale Rate', value: 'saleRate' }
             ]}
-            filename={`${selectedGroup}_forever_items_${csvFilenameDate}.csv`}
+            filename={`${selectedGroup}_forever_${
+              isDaily ? 'daily_' : ''
+            }items_${csvFilenameDate}.csv`}
           />
           <JSONDownloadButton
             data={data}
-            filename={`${selectedGroup}_forever_items.json`}
+            filename={`${selectedGroup}_forever_${
+              isDaily ? 'daily_' : ''
+            }items.json`}
           />
         </div>
 
@@ -330,7 +341,9 @@ export default function ForeverItemDetailsTable({
         <div className="flex-1 min-w-[200px]">
           {filteredTimestamps.length > 0 ? (
             <select
-              aria-label="Select snapshot week"
+              aria-label={
+                isDaily ? 'Select snapshot date' : 'Select snapshot week'
+              }
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
               className="w-full p-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100">
@@ -342,7 +355,7 @@ export default function ForeverItemDetailsTable({
             </select>
           ) : (
             <div className="w-full p-2 border rounded text-sm text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600">
-              No weekly snapshots yet
+              {isDaily ? 'No daily snapshots yet' : 'No weekly snapshots yet'}
             </div>
           )}
         </div>

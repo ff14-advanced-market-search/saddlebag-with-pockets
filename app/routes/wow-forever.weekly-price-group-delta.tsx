@@ -54,6 +54,7 @@ const PAGE_TITLE = 'WoW Forever Weekly Price Group Delta'
 export interface ForeverDeltaLoaderData {
   region: WoWForeverRegion
   homeAuctionHouseId: number
+  dailyData: boolean
 }
 
 export type ForeverDeltaActionData =
@@ -74,6 +75,14 @@ const parseOptionalIntField = (
   if (!trimmed) return null
   if (!/^-?\d+$/.test(trimmed)) return Number.NaN
   return Number.parseInt(trimmed, 10)
+}
+
+const parseBooleanFlag = (
+  value: FormDataEntryValue | string | null
+): boolean => {
+  if (value === null) return false
+  const normalized = String(value).trim().toLowerCase()
+  return normalized === 'true' || normalized === 'on' || normalized === '1'
 }
 
 export const meta: MetaFunction = () => {
@@ -103,10 +112,14 @@ export const loader: LoaderFunction = async ({ request }) => {
   } = session.getWoWForeverSessionData()
   const params = new URL(request.url).searchParams
   const urlRegion = normalizeForeverRegion(params.get('region'))
+  const dailyData = parseBooleanFlag(
+    params.get('daily_data') ?? params.get('daily')
+  )
 
   return json<ForeverDeltaLoaderData>({
     region: urlRegion ?? sessionRegion,
-    homeAuctionHouseId: getHomeForeverAuctionHouseId(faction, ruleset)
+    homeAuctionHouseId: getHomeForeverAuctionHouseId(faction, ruleset),
+    dailyData
   })
 }
 
@@ -199,6 +212,10 @@ export const action: ActionFunction = async ({ request }) => {
     })
   }
 
+  const dailyData = parseBooleanFlag(
+    formData.get('dailyData') ?? formData.get('daily_data')
+  )
+
   const requestPayload: ForeverWeeklyPriceGroupDeltaRequest = {
     region,
     start_year: startYear,
@@ -207,6 +224,7 @@ export const action: ActionFunction = async ({ request }) => {
     end_year: endYear,
     end_month: endMonth,
     end_day: endDay,
+    daily_data: dailyData,
     price_groups: parsedPriceGroups as ForeverPriceGroup[]
   }
 
@@ -225,8 +243,9 @@ export const action: ActionFunction = async ({ request }) => {
     })
   } catch {
     return json<ForeverDeltaActionData>({
-      exception:
-        'Failed to load WoW Forever weekly price group delta data. Please try again shortly.',
+      exception: `Failed to load WoW Forever ${
+        dailyData ? 'daily' : 'weekly'
+      } price group delta data. Please try again shortly.`,
       request: requestPayload
     })
   }
@@ -241,6 +260,7 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
   const [region, setRegion] = useState<WoWForeverRegion>(loaderData.region)
   const [startDate, setStartDate] = useState(DEFAULT_FOREVER_START_DATE)
   const [endDate, setEndDate] = useState('')
+  const [dailyData, setDailyData] = useState<boolean>(loaderData.dailyData)
   const [groupEntries, setGroupEntries] = useState<ForeverPriceGroupEntry[]>([])
   const priceGroups = useMemo(
     () => groupEntries.map((entry) => entry.group),
@@ -267,6 +287,7 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
       day: req.end_day ?? DEFAULT_FOREVER_END_DAY
     }
     setEndDate(isDefaultEndDate(endParts) ? '' : formatDatePartsToIso(endParts))
+    setDailyData(Boolean(req.daily_data))
     setGroupEntries(req.price_groups.map(createForeverPriceGroupEntry))
   }
 
@@ -325,6 +346,7 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
     } else {
       setEndDate('')
     }
+    setDailyData(Boolean(data.daily_data))
     setGroupEntries(data.price_groups.map(createForeverPriceGroupEntry))
     setLocalError(undefined)
     setShowLocalErrorPopup(false)
@@ -348,11 +370,14 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
   const endDay = parsedEnd?.day ?? DEFAULT_FOREVER_END_DAY
 
   if (actionData && 'data' in actionData && !showForm) {
+    const resultsTitle = actionData.request.daily_data
+      ? 'WoW Forever Daily Price Group Delta'
+      : PAGE_TITLE
     return (
       <ForeverDeltaResults
         data={actionData.data}
         request={actionData.request}
-        pageTitle={PAGE_TITLE}
+        pageTitle={resultsTitle}
         darkMode={darkmode}
         homeAuctionHouseId={loaderData.homeAuctionHouseId}
         onEditSearch={handleEditSearch}
@@ -365,7 +390,7 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
       <SmallFormContainer
         hideSubmitButton={true}
         title={PAGE_TITLE}
-        description="Track weekly auction house price deltas and copper-precision prices across custom Classic WoW Forever item groups and categories."
+        description="Track weekly or daily auction house price deltas and copper-precision prices across custom Classic WoW Forever item groups and categories."
         loading={transition.state === 'submitting'}
         error={serverError ?? localError}
         onClick={(e) => e.preventDefault()}
@@ -414,9 +439,9 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
           </div>
 
           <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3 text-xs text-amber-900 dark:text-amber-100">
-            WoW Forever weekly price history uses copper-precision gold values
-            (4 decimal places) and Sunday 00:00 UTC weekly snapshots starting in
-            November 2026.
+            {dailyData
+              ? 'WoW Forever daily price history uses copper-precision gold values (4 decimal places) and daily UTC snapshots starting in November 2026.'
+              : 'WoW Forever weekly price history uses copper-precision gold values (4 decimal places) and Sunday 00:00 UTC weekly snapshots starting in November 2026.'}
           </div>
 
           <div>
@@ -459,7 +484,13 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
                   className="block text-sm font-medium text-gray-700 dark:text-gray-200">
                   Start Date (UTC)
                 </label>
-                <ToolTip data="First date to include in the weekly delta analysis." />
+                <ToolTip
+                  data={
+                    dailyData
+                      ? 'First date to include in the daily delta analysis.'
+                      : 'First date to include in the weekly delta analysis.'
+                  }
+                />
               </div>
               <input
                 id="forever-start-date"
@@ -478,7 +509,13 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
                     className="block text-sm font-medium text-gray-700 dark:text-gray-200">
                     End Date (Optional, UTC)
                   </label>
-                  <ToolTip data="Leave blank to include all data up to the latest available Sunday snapshot (defaults to 2100-01-01)." />
+                  <ToolTip
+                    data={
+                      dailyData
+                        ? 'Leave blank to include all data up to the latest available daily snapshot (defaults to 2100-01-01).'
+                        : 'Leave blank to include all data up to the latest available Sunday snapshot (defaults to 2100-01-01).'
+                    }
+                  />
                 </div>
                 {endDate && (
                   <button
@@ -502,6 +539,31 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
                 </p>
               )}
             </div>
+          </div>
+
+          <div className="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 p-3">
+            <label
+              htmlFor="forever-daily-data"
+              className="flex items-start gap-3 cursor-pointer">
+              <input
+                id="forever-daily-data"
+                type="checkbox"
+                name="dailyData"
+                value="true"
+                checked={dailyData}
+                onChange={(e) => setDailyData(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span className="text-sm">
+                <span className="font-medium text-gray-900 dark:text-gray-100 block">
+                  Daily Data
+                </span>
+                <span className="text-xs text-gray-600 dark:text-gray-300">
+                  Return daily UTC price points instead of weekly Sunday
+                  aggregates.
+                </span>
+              </span>
+            </label>
           </div>
 
           <input type="hidden" name="region" value={region} />
@@ -539,6 +601,7 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
             endYear={endYear}
             endMonth={endMonth}
             endDay={endDay}
+            dailyData={dailyData}
             priceGroups={priceGroups}
           />
         </div>

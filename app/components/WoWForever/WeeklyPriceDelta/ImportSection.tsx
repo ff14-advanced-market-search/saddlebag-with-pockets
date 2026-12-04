@@ -21,6 +21,7 @@ export interface ForeverImportData {
   end_year?: number
   end_month?: number
   end_day?: number
+  daily_data?: boolean
   price_groups: ForeverPriceGroup[]
 }
 
@@ -99,6 +100,13 @@ export const validateForeverImportJson = (
       endDay = endParts.day
     }
 
+    if (
+      record.daily_data !== undefined &&
+      typeof record.daily_data !== 'boolean'
+    ) {
+      return { valid: false, error: 'daily_data must be a boolean' }
+    }
+
     const groupsError = validateForeverPriceGroups(record.price_groups)
     if (groupsError) {
       return { valid: false, error: groupsError }
@@ -124,6 +132,10 @@ export const validateForeverImportJson = (
         end_year: endYear,
         end_month: endMonth,
         end_day: endDay,
+        daily_data:
+          typeof record.daily_data === 'boolean'
+            ? record.daily_data
+            : undefined,
         price_groups: normalizedGroups
       }
     }
