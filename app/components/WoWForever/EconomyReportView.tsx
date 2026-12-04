@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigation } from '@remix-run/react'
 import {
+  ArrowDownTrayIcon,
   ArrowTrendingDownIcon,
   ArrowTrendingUpIcon,
   ChartBarSquareIcon,
@@ -15,6 +16,7 @@ import {
   type WoWForeverRegion,
   type WoWForeverRuleset
 } from '~/utils/WoWForever'
+import { runEconomyReportPdfExport } from '~/utils/WoWForever/economyReportPdf'
 import {
   buildForeverEconomyReportPath,
   ECONOMY_REPORT_MIN_SALES_PER_DAY,
@@ -169,15 +171,23 @@ const EconomyReportView = ({
 }) => {
   const navigation = useNavigation()
   const isLoading = navigation.state === 'loading'
+  const reportRef = useRef<HTMLDivElement | null>(null)
+  const isExportingPdfRef = useRef(false)
   const [copyFeedback, setCopyFeedback] = useState<
     'link' | 'summary' | 'error' | null
   >(null)
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
+  const [pdfError, setPdfError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!copyFeedback) return
     const timer = setTimeout(() => setCopyFeedback(null), 2500)
     return () => clearTimeout(timer)
   }, [copyFeedback])
+
+  useEffect(() => {
+    setPdfError(null)
+  }, [data.region, data.auctionHouseId])
 
   const { ruleset, faction } = parseForeverAuctionHouse(data.auctionHouseId)
   const reportPath = buildForeverEconomyReportPath(
@@ -226,6 +236,30 @@ const EconomyReportView = ({
     void copyText(summary, 'summary')
   }
 
+  const handleDownloadPdf = () => {
+    void runEconomyReportPdfExport({
+      hasReport: Boolean(data.report) && !isLoading,
+      element: reportRef.current,
+      isExporting: isExportingPdf || isExportingPdfRef.current,
+      setIsExporting: (next) => {
+        isExportingPdfRef.current = next
+        setIsExportingPdf(next)
+      },
+      setPdfError,
+      exportPdf: async (element) => {
+        const { downloadForeverEconomyReportPdf } = await import(
+          '~/utils/WoWForever/economyReportPdf.client'
+        )
+        await downloadForeverEconomyReportPdf({
+          element,
+          region: data.region,
+          ruleset,
+          faction
+        })
+      }
+    })
+  }
+
   const buildHouseLink = (
     nextRegion: WoWForeverRegion,
     nextRuleset: WoWForeverRuleset,
@@ -237,7 +271,7 @@ const EconomyReportView = ({
     )
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-8">
+    <div ref={reportRef} className="mx-auto max-w-6xl space-y-6 pb-8">
       <header className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -253,7 +287,9 @@ const EconomyReportView = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            data-pdf-exclude="true"
+            className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleCopyLink}
@@ -262,25 +298,36 @@ const EconomyReportView = ({
               {copyFeedback === 'link' ? 'Link Copied!' : 'Copy Link'}
             </button>
             {data.report ? (
-              <button
-                type="button"
-                onClick={handleCopySummary}
-                className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-700">
-                {copyFeedback === 'summary' ? (
-                  <ClipboardDocumentCheckIcon
-                    className="h-4 w-4"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <ClipboardDocumentIcon
-                    className="h-4 w-4"
-                    aria-hidden="true"
-                  />
-                )}
-                {copyFeedback === 'summary'
-                  ? 'Summary Copied!'
-                  : 'Copy Summary'}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-700">
+                  {copyFeedback === 'summary' ? (
+                    <ClipboardDocumentCheckIcon
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ClipboardDocumentIcon
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {copyFeedback === 'summary'
+                    ? 'Summary Copied!'
+                    : 'Copy Summary'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={isExportingPdf || isLoading}
+                  aria-busy={isExportingPdf}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
+                  <ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" />
+                  {isExportingPdf ? 'Generating PDF...' : 'Download PDF'}
+                </button>
+              </>
             ) : null}
             <Link
               to={marketshareHref}
@@ -292,12 +339,24 @@ const EconomyReportView = ({
         </div>
 
         {copyFeedback === 'error' ? (
-          <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+          <p
+            data-pdf-exclude="true"
+            className="mt-2 text-xs text-red-600 dark:text-red-400">
             Could not access clipboard in this browser context.
           </p>
         ) : null}
 
+        {pdfError ? (
+          <p
+            role="alert"
+            data-pdf-exclude="true"
+            className="mt-2 text-xs text-red-600 dark:text-red-400">
+            {pdfError}
+          </p>
+        ) : null}
+
         <nav
+          data-pdf-exclude="true"
           aria-label="Auction house selector"
           className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-gray-100 pt-4 dark:border-slate-800">
           <div className="flex items-center gap-1.5">
