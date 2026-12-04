@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Options } from 'highcharts'
+import type { Options, TooltipFormatterContextObject } from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
 import {
@@ -7,6 +7,40 @@ import {
   getForeverWeekDataForTimestamp,
   type ForeverWeeklyPriceGroupDeltaData
 } from '~/utils/WoWForever/weeklyPriceGroupDelta'
+
+const escapeTooltipHtml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+
+const createDeltaTooltipFormatter = (textColor: string) =>
+  function (this: TooltipFormatterContextObject): string {
+    if (!this.points) return ''
+    const sortedPoints = this.points
+      .filter((point) => point.y != null)
+      .sort((a, b) => (b.y || 0) - (a.y || 0))
+
+    let html = `<div style="min-width: 150px; color: ${textColor}; font-size: 12px;">
+          <b style="font-size: 14px;">${escapeTooltipHtml(
+            String(this.x ?? '')
+          )}</b><br/>`
+
+    sortedPoints.forEach((point) => {
+      html += `<div style="display: flex; justify-content: space-between; margin: 4px 0;">
+            <span style="color:${point.color}">●</span>
+            <span style="margin-left: 4px; flex-grow: 1;">${escapeTooltipHtml(
+              point.series.name
+            )}:</span>
+            <b style="margin-left: 8px;">${formatForeverPercent(point.y)}</b>
+          </div>`
+    })
+
+    html += '</div>'
+    return html
+  }
 
 interface ForeverDeltaChartContainerProps {
   data: ForeverWeeklyPriceGroupDeltaData
@@ -263,9 +297,9 @@ export default function ForeverDeltaChartContainer({
         style: { color: styles.labelColor },
         format: '{value}%'
       },
-      min: minYAxis !== null ? minYAxis : undefined,
-      max: maxYAxis !== null ? maxYAxis : undefined,
-      softMin: minYAxis !== null ? minYAxis : undefined,
+      min: minYAxis ?? undefined,
+      max: maxYAxis ?? undefined,
+      softMin: minYAxis ?? undefined,
       gridLineColor: styles.gridLineColor,
       lineColor: styles.borderColor,
       tickColor: styles.borderColor
@@ -273,28 +307,7 @@ export default function ForeverDeltaChartContainer({
     tooltip: {
       shared: true,
       useHTML: true,
-      formatter() {
-        if (!this.points) return ''
-        const sortedPoints = this.points
-          .filter((point) => point.y != null)
-          .sort((a, b) => (b.y || 0) - (a.y || 0))
-
-        let html = `<div style="min-width: 150px; color: ${styles.color}; font-size: 12px;">
-          <b style="font-size: 14px;">${this.x}</b><br/>`
-
-        sortedPoints.forEach((point) => {
-          html += `<div style="display: flex; justify-content: space-between; margin: 4px 0;">
-            <span style="color:${point.color}">●</span>
-            <span style="margin-left: 4px; flex-grow: 1;">${
-              point.series.name
-            }:</span>
-            <b style="margin-left: 8px;">${formatForeverPercent(point.y)}</b>
-          </div>`
-        })
-
-        html += '</div>'
-        return html
-      },
+      formatter: createDeltaTooltipFormatter(styles.color),
       backgroundColor: darkMode ? '#1f2937' : '#ffffff',
       style: { color: styles.color },
       padding: 12,

@@ -457,7 +457,7 @@ export const extractSortedTimestamps = (
       })
     })
   })
-  return Array.from(timestampSet).sort()
+  return Array.from(timestampSet).sort((a, b) => a.localeCompare(b))
 }
 
 export const getForeverWeekDataForTimestamp = (

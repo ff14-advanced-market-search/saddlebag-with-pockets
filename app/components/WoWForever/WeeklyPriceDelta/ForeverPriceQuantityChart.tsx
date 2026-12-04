@@ -1,4 +1,8 @@
-import type { Options, TooltipFormatterContextObject } from 'highcharts'
+import type {
+  AxisLabelsFormatterContextObject,
+  Options,
+  TooltipFormatterContextObject
+} from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
 import {
@@ -8,6 +12,35 @@ import {
   formatForeverTimestamp,
   type ForeverWeeklyDataPoint
 } from '~/utils/WoWForever/weeklyPriceGroupDelta'
+
+function formatPriceAxisLabel(this: AxisLabelsFormatterContextObject): string {
+  return formatForeverMoneyText(this.value as number)
+}
+
+function formatQuantityAxisLabel(
+  this: AxisLabelsFormatterContextObject
+): string {
+  return formatForeverCount(this.value as number)
+}
+
+const createPriceQuantityTooltipFormatter = (
+  itemName: string,
+  weeklyData: ForeverWeeklyDataPoint[],
+  darkMode: boolean
+) =>
+  function (this: { points?: TooltipFormatterContextObject[] }): string {
+    const points = this.points
+    if (!points?.length) return ''
+    const index = points[0].point.index
+    if (index === undefined || index < 0 || index >= weeklyData.length) {
+      return ''
+    }
+    return buildForeverPriceQuantityTooltipHtml(
+      itemName,
+      weeklyData[index],
+      darkMode
+    )
+  }
 
 const escapeHtml = (value: string): string =>
   value
@@ -140,9 +173,7 @@ export default function ForeverPriceQuantityChart({
         },
         labels: {
           style: { color: styles.labelColor },
-          formatter: function () {
-            return formatForeverMoneyText(this.value as number)
-          }
+          formatter: formatPriceAxisLabel
         },
         lineColor: styles.labelColor,
         gridLineColor: styles.gridLineColor
@@ -154,9 +185,7 @@ export default function ForeverPriceQuantityChart({
         },
         labels: {
           style: { color: styles.labelColor },
-          formatter: function () {
-            return formatForeverCount(this.value as number)
-          }
+          formatter: formatQuantityAxisLabel
         },
         lineColor: styles.labelColor,
         gridLineColor: styles.gridLineColor,
@@ -180,19 +209,11 @@ export default function ForeverPriceQuantityChart({
       style: {
         color: darkMode ? '#f3f4f6' : '#000000'
       },
-      formatter: function (this: { points?: TooltipFormatterContextObject[] }) {
-        const points = this.points
-        if (!points?.length) return ''
-        const index = points[0].point.index
-        if (index === undefined || index < 0 || index >= weeklyData.length) {
-          return ''
-        }
-        return buildForeverPriceQuantityTooltipHtml(
-          itemName,
-          weeklyData[index],
-          darkMode
-        )
-      },
+      formatter: createPriceQuantityTooltipFormatter(
+        itemName,
+        weeklyData,
+        darkMode
+      ),
       padding: 8,
       shadow: true,
       borderWidth: 1,
