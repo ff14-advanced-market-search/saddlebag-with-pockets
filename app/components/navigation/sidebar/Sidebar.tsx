@@ -430,6 +430,11 @@ const navGroups: Array<{
         icon: ClockIcon
       },
       {
+        name: 'Economy Reports',
+        href: '/wow-forever/economy-reports',
+        icon: DocumentTextIcon
+      },
+      {
         name: 'Marketshare Overview',
         href: '/wow-forever/marketshare/recommended',
         icon: ChartBarSquareIcon

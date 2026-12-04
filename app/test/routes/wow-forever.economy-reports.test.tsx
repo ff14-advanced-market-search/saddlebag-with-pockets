@@ -1,0 +1,271 @@
+import type { ReactNode } from 'react'
+import { renderToString } from 'react-dom/server'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { ForeverEconomyReportLoaderData } from '~/components/WoWForever/EconomyReportView'
+import { WOW_DISCORD_CONSENT } from '~/constants/wowDiscordConsent'
+import { loader as robotsLoader } from '~/routes/[robots.txt]'
+import { loader as sitemapLoader } from '~/routes/[sitemap.xml]'
+import WoWForeverEconomyReports, {
+  loader
+} from '~/routes/wow-forever.economy-reports'
+import { buildForeverEconomyReport } from '~/utils/WoWForever/economyReports'
+
+const REPORT_URL = 'https://saddlebagexchange.com/wow-forever/economy-reports'
+const originalFetch = global.fetch
+
+let mockedLoaderData: ForeverEconomyReportLoaderData
+
+vi.mock('@remix-run/react', async () => {
+  const actual = await vi.importActual('@remix-run/react')
+  return {
+    ...(actual as Record<string, unknown>),
+    useLoaderData: () => mockedLoaderData,
+    useNavigation: () => ({ state: 'idle' }),
+    Link: ({
+      to,
+      children,
+      className
+    }: {
+      to: string
+      children: ReactNode
+      className?: string
+    }) => (
+      <a href={to} className={className}>
+        {children}
+      </a>
+    )
+  }
+})
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+})
+
+afterEach(() => {
+  global.fetch = originalFetch
+})
+
+const sampleItems = [
+  {
+    itemID: 13465,
+    itemName: 'Mountain Silversage',
+    item_type: 'commodity',
+    item_class: 7,
+    item_subclass: 9,
+    minPrice: 1.4525,
+    historicPrice: 0.725,
+    saleRate: 0.65,
+    salesPerDay: 120,
+    currentQuantity: 185,
+    currentMarketValue: 174.3,
+    historicMarketValue: 87.0,
+    percentChange: 100.34,
+    state: 'spiking' as const,
+    link: 'https://saddlebagexchange.com/wow-forever/item-data/13465',
+    auctionHouseId: 110,
+    auctionHouseName: 'PvP Alliance Auction House',
+    faction: 'alliance',
+    gameType: 'pvp'
+  },
+  {
+    itemID: 12811,
+    itemName: 'Righteous Orb',
+    item_type: 'single',
+    item_class: 7,
+    item_subclass: 12,
+    minPrice: 7.0509,
+    historicPrice: 20.1234,
+    saleRate: 0.4,
+    salesPerDay: 104,
+    currentQuantity: 260,
+    currentMarketValue: 733.2936,
+    historicMarketValue: 2092.8336,
+    percentChange: -64.96,
+    state: 'crashing' as const,
+    link: 'https://saddlebagexchange.com/wow-forever/item-data/12811',
+    auctionHouseId: 110,
+    auctionHouseName: 'PvP Alliance Auction House',
+    faction: 'alliance',
+    gameType: 'pvp'
+  },
+  {
+    itemID: 2840,
+    itemName: 'Copper Bar',
+    item_type: 'commodity',
+    item_class: 7,
+    item_subclass: 7,
+    minPrice: 0.005,
+    historicPrice: 0.0001,
+    saleRate: 0.8,
+    salesPerDay: 250,
+    currentQuantity: 312,
+    currentMarketValue: 1.25,
+    historicMarketValue: 0.025,
+    percentChange: 4900,
+    state: 'spiking' as const,
+    link: 'https://saddlebagexchange.com/wow-forever/item-data/2840',
+    auctionHouseId: 110,
+    auctionHouseName: 'PvP Alliance Auction House',
+    faction: 'alliance',
+    gameType: 'pvp'
+  }
+]
+
+test('loader defaults to Forever session house and posts to /api/wow/forever/marketshare', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ data: sampleItems })
+  })
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(REPORT_URL),
+    params: {},
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as ForeverEconomyReportLoaderData
+
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  const [url, init] = fetchMock.mock.calls[0]
+  expect(String(url)).toContain('/api/wow/forever/marketshare')
+  expect(init?.method).toBe('POST')
+  expect(JSON.parse(String(init?.body))).toEqual({
+    discord_consent: WOW_DISCORD_CONSENT,
+    auctionHouseId: 111,
+    region: 'NA',
+    desired_avg_price: 0,
+    desired_sales_per_day: 100,
+    itemQuality: 1,
+    required_level: -1,
+    item_class: -1,
+    item_subclass: -1,
+    ilvl: -1
+  })
+
+  expect(payload.region).toBe('NA')
+  expect(payload.auctionHouseId).toBe(111)
+  expect(payload.auctionHouseLabel).toBe('Normal Alliance (111)')
+  expect(payload.totalItemsEvaluated).toBe(3)
+  expect(payload.report?.topMarkets.map((item) => item.itemID)).toEqual([
+    12811, 13465, 2840
+  ])
+  expect(payload.report?.topSpiking.map((item) => item.itemID)).toEqual([13465])
+  expect(payload.report?.topCrashing.map((item) => item.itemID)).toEqual([
+    12811
+  ])
+})
+
+test('loader honors region and auctionHouseId params and ignores disabled house ids', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ data: sampleItems })
+  })
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(`${REPORT_URL}?region=EU&auctionHouseId=110`),
+    params: {},
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as ForeverEconomyReportLoaderData
+
+  expect(payload.region).toBe('EU')
+  expect(payload.auctionHouseId).toBe(110)
+  expect(payload.auctionHouseLabel).toBe('PvP Alliance (110)')
+
+  const fallbackResponse = (await loader({
+    request: new Request(`${REPORT_URL}?region=US&auctionHouseId=112`),
+    params: {},
+    context: {}
+  })) as Response
+  const fallbackPayload =
+    (await fallbackResponse.json()) as ForeverEconomyReportLoaderData
+
+  expect(fallbackPayload.region).toBe('NA')
+  expect(fallbackPayload.auctionHouseId).toBe(111)
+})
+
+test('loader surfaces API exceptions without losing region/house context', async () => {
+  global.fetch = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ exception: 'Marketshare data unavailable' })
+  }) as typeof fetch
+
+  const response = (await loader({
+    request: new Request(`${REPORT_URL}?region=EU&auctionHouseId=113`),
+    params: {},
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as ForeverEconomyReportLoaderData
+
+  expect(payload).toEqual({
+    region: 'EU',
+    auctionHouseId: 113,
+    auctionHouseLabel: 'PvP Horde (113)',
+    exception: 'Marketshare data unavailable'
+  })
+})
+
+test('page renders all three report sections with full copper precision and switcher links', async () => {
+  mockedLoaderData = {
+    region: 'EU',
+    auctionHouseId: 110,
+    auctionHouseLabel: 'PvP Alliance (110)',
+    report: buildForeverEconomyReport(sampleItems),
+    totalItemsEvaluated: sampleItems.length
+  }
+
+  const html = renderToString(<WoWForeverEconomyReports />)
+
+  expect(html).toContain('WoW Forever Economy Reports')
+  expect(html).toContain('EU Forever — PvP Alliance (110)')
+  expect(html).toContain('(100+ est. sales/day).')
+  expect(html).toContain('Top 5 Spiking')
+  expect(html).toContain('Top 5 Crashing')
+  expect(html).toContain('Top 10 Biggest Markets')
+  expect(html).toContain('≥ 100 est. sales/day')
+  expect(html).toContain(
+    '/wow-forever/marketshare?region=EU&amp;auctionHouseId=110&amp;desiredSalesPerDay=100'
+  )
+
+  // Full copper precision prices preserved (e.g. 7.0509 -> 7g 5s 9c, 20.1234 -> 20g 12s 34c)
+  expect(html).toContain('Mountain Silversage')
+  expect(html).toContain('Righteous Orb')
+  expect(html).toContain('25<span')
+  expect(html).toContain('34<span')
+  expect(html).toContain('+100.34%')
+  expect(html).toContain('-64.96%')
+
+  // Item links target Forever item-data with region + house
+  expect(html).toContain(
+    '/wow-forever/item-data/13465?region=EU&amp;auctionHouseId=110'
+  )
+  // Region / ruleset / faction switcher links
+  expect(html).toContain(
+    '/wow-forever/economy-reports?region=NA&amp;auctionHouseId=110'
+  )
+  expect(html).toContain(
+    '/wow-forever/economy-reports?region=EU&amp;auctionHouseId=113'
+  )
+  expect(html).toContain(
+    '/wow-forever/economy-reports?region=EU&amp;auctionHouseId=116'
+  )
+  expect(html).toContain('Copy Reddit Summary')
+})
+
+test('robots.txt disallows and sitemap.xml omits /wow-forever/economy-reports', async () => {
+  const args = {
+    request: new Request('https://saddlebagexchange.com/'),
+    params: {},
+    context: {}
+  }
+
+  const robots = await ((await robotsLoader(args)) as Response).text()
+  expect(robots).toContain('Disallow: /wow-forever/economy-reports\n')
+  expect(robots).not.toContain('Allow: /wow-forever/economy-reports')
+
+  const sitemap = await ((await sitemapLoader(args)) as Response).text()
+  expect(sitemap).not.toContain(
+    '<loc>https://saddlebagexchange.com/wow-forever/economy-reports</loc>'
+  )
+})
