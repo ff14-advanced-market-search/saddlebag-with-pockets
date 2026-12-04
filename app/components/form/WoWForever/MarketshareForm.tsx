@@ -28,6 +28,11 @@ const AUCTION_HOUSE_OPTIONS = WOW_FOREVER_MARKETS.map(({ id, label }) => ({
   value: String(id)
 }))
 
+const LEVEL_FIELDS: Array<{
+  name: 'iLvl' | 'requiredLevel'
+  max?: number
+}> = [{ name: 'iLvl' }, { name: 'requiredLevel', max: 70 }]
+
 const ForeverMarketshareForm = ({
   loaderData,
   handleFormChange,
@@ -97,25 +102,19 @@ const ForeverMarketshareForm = ({
         defaultValue={loaderData.itemQuality}
         onChange={(value) => handleFormChange('itemQuality', value)}
       />
-      <InputWithLabel
-        defaultValue={loaderData.iLvl}
-        labelTitle={inputMap.iLvl}
-        type="number"
-        inputTag="Level"
-        name="iLvl"
-        min={-1}
-        onChange={(e) => handleFormChange('iLvl', e.target.value)}
-      />
-      <InputWithLabel
-        defaultValue={loaderData.requiredLevel}
-        labelTitle={inputMap.requiredLevel}
-        type="number"
-        inputTag="Level"
-        name="requiredLevel"
-        min={-1}
-        max={70}
-        onChange={(e) => handleFormChange('requiredLevel', e.target.value)}
-      />
+      {LEVEL_FIELDS.map(({ name, max }) => (
+        <InputWithLabel
+          key={name}
+          defaultValue={loaderData[name]}
+          labelTitle={inputMap[name]}
+          type="number"
+          inputTag="Level"
+          name={name}
+          min={-1}
+          max={max}
+          onChange={(e) => handleFormChange(name, e.target.value)}
+        />
+      ))}
     </div>
   )
 }

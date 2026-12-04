@@ -4,8 +4,13 @@ import type {
   MetaFunction
 } from '@remix-run/cloudflare'
 import { json } from '@remix-run/cloudflare'
-import { useActionData, useLoaderData, useNavigation } from '@remix-run/react'
-import { useState } from 'react'
+import {
+  useActionData,
+  useLoaderData,
+  useLocation,
+  useNavigation
+} from '@remix-run/react'
+import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { PageWrapper } from '~/components/Common'
 import NoResults from '~/components/Common/NoResults'
@@ -233,12 +238,17 @@ export const action: ActionFunction = async ({ request }) => {
 
 const Index = () => {
   const transition = useNavigation()
+  const location = useLocation()
   const { darkmode } = useTypedSelector((state) => state.user)
   const loaderData = useLoaderData<ForeverMarketshareFormValues>()
   const [searchParams, setSearchParams] =
     useState<ForeverMarketshareFormValues>({
       ...loaderData
     })
+
+  useEffect(() => {
+    setSearchParams({ ...loaderData })
+  }, [loaderData, location.key])
 
   const results = useActionData<
     WoWForeverMarketshareActionResults | { exception: string } | {}
@@ -314,6 +324,7 @@ const Index = () => {
           </div>
         </div>
         <ForeverMarketshareForm
+          key={location.key}
           loaderData={loaderData}
           inputMap={inputMap}
           handleFormChange={handleFormChange}
