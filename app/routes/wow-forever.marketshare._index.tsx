@@ -279,8 +279,12 @@ const Index = () => {
       window.location.origin,
       searchParams
     )
-    await navigator.clipboard.writeText(shareUrl)
-    alert('Address copied to clipboard')
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      alert('Address copied to clipboard')
+    } catch {
+      alert('Failed to copy address to clipboard.')
+    }
   }
 
   const pageTitle = 'WoW Forever Auction House Marketshare Overview'
