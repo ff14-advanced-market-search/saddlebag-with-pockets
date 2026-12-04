@@ -120,6 +120,40 @@ export default function ForeverDeltaChartContainer({
 
   const isSingleSnapshot = filteredTimestamps.length === 1
 
+  const hasAvailableDeltaData = useMemo(() => {
+    if (filteredTimestamps.length === 0) return false
+
+    if (selectedGroup === null) {
+      return Object.values(data).some((groupData) =>
+        filteredTimestamps.some((timestamp) => {
+          const value = groupData.deltas?.[timestamp]
+          return value != null && Number.isFinite(value)
+        })
+      )
+    }
+
+    const groupData = Object.prototype.hasOwnProperty.call(data, selectedGroup)
+      ? data[selectedGroup]
+      : undefined
+    if (!groupData) return false
+
+    const hasGroupDelta = filteredTimestamps.some((timestamp) => {
+      const value = groupData.deltas?.[timestamp]
+      return value != null && Number.isFinite(value)
+    })
+    if (hasGroupDelta) return true
+
+    const filteredTimestampSet = new Set(filteredTimestamps)
+    return Object.values(groupData.item_data).some((itemData) =>
+      (itemData.weekly_data || []).some(
+        (point) =>
+          filteredTimestampSet.has(String(point.t)) &&
+          point.delta != null &&
+          Number.isFinite(point.delta)
+      )
+    )
+  }, [data, selectedGroup, filteredTimestamps])
+
   const seriesData = useMemo(() => {
     if (filteredTimestamps.length === 0) return []
 
@@ -262,6 +296,24 @@ export default function ForeverDeltaChartContainer({
           date range. Select a specific group above to inspect matched items and
           their current/historic copper-precision pricing.
         </p>
+      </div>
+    )
+  }
+
+  if (!hasAvailableDeltaData) {
+    return (
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow text-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+          {selectedGroup === null
+            ? `All Groups - ${cadenceLabel} Price Deltas`
+            : `${selectedGroup} - ${cadenceLabel} Price Deltas`}
+        </h3>
+        <div className="mt-3 rounded-md bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 px-4 py-3 text-sm text-amber-900 dark:text-amber-100 max-w-2xl mx-auto">
+          Listing min-price delta data is not available yet for this date range.{' '}
+          {selectedGroup === null
+            ? 'Select a group above to inspect TSM price and sale rate data in the item table below.'
+            : 'TSM price and sale rate data are shown in the item table below.'}
+        </div>
       </div>
     )
   }

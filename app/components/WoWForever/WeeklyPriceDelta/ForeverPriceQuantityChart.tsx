@@ -50,6 +50,9 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 
+const isFiniteNumber = (value: number | null | undefined): value is number =>
+  value != null && Number.isFinite(value)
+
 export const buildForeverPriceQuantityTooltipHtml = (
   itemName: string,
   data: ForeverWeeklyDataPoint,
@@ -60,48 +63,58 @@ export const buildForeverPriceQuantityTooltipHtml = (
   const dateLabel = formatForeverTimestamp(data.t) || String(data.t)
 
   const rows: string[] = [
-    `<span style="color: ${labelColor};">Date:</span> ${dateLabel}`,
-    `<span style="color: ${labelColor};">Min Price:</span> ${formatForeverMoneyText(
-      data.p
-    )}`,
-    `<span style="color: ${labelColor};">Quantity:</span> ${formatForeverCount(
-      data.q
-    )}`
+    `<span style="color: ${labelColor};">Date:</span> ${dateLabel}`
   ]
 
-  if (data.tsmP != null) {
+  if (isFiniteNumber(data.p)) {
+    rows.push(
+      `<span style="color: ${labelColor};">Min Price:</span> ${formatForeverMoneyText(
+        data.p
+      )}`
+    )
+  }
+  if (isFiniteNumber(data.q)) {
+    rows.push(
+      `<span style="color: ${labelColor};">Quantity:</span> ${formatForeverCount(
+        data.q
+      )}`
+    )
+  }
+  if (isFiniteNumber(data.tsmP)) {
     rows.push(
       `<span style="color: ${labelColor};">TSM Price:</span> ${formatForeverMoneyText(
         data.tsmP
       )}`
     )
   }
-  if (data.tsmQ != null) {
+  if (isFiniteNumber(data.tsmQ)) {
     rows.push(
       `<span style="color: ${labelColor};">TSM Sales:</span> ${formatForeverCount(
         data.tsmQ
       )}`
     )
   }
-  if (data.marketValue != null) {
+  if (isFiniteNumber(data.marketValue)) {
     rows.push(
       `<span style="color: ${labelColor};">Market Value:</span> ${formatForeverMoneyText(
         data.marketValue
       )}`
     )
   }
-  if (data.tsmMarketValue != null) {
+  if (isFiniteNumber(data.tsmMarketValue)) {
     rows.push(
       `<span style="color: ${labelColor};">TSM Market Value:</span> ${formatForeverMoneyText(
         data.tsmMarketValue
       )}`
     )
   }
-  rows.push(
-    `<span style="color: ${labelColor};">Delta:</span> ${formatForeverPercent(
-      data.delta
-    )}`
-  )
+  if (isFiniteNumber(data.delta)) {
+    rows.push(
+      `<span style="color: ${labelColor};">Delta:</span> ${formatForeverPercent(
+        data.delta
+      )}`
+    )
+  }
 
   return `<div style="min-width: 170px; color: ${textColor};">
     <b>${escapeHtml(itemName)}</b><br/>
@@ -109,30 +122,11 @@ export const buildForeverPriceQuantityTooltipHtml = (
   </div>`
 }
 
-interface ForeverPriceQuantityChartProps {
-  weeklyData: ForeverWeeklyDataPoint[]
+export const buildForeverPriceQuantityChartOptions = (
+  weeklyData: ForeverWeeklyDataPoint[],
+  itemName: string,
   darkMode: boolean
-  itemName: string
-  isDaily?: boolean
-}
-
-export default function ForeverPriceQuantityChart({
-  weeklyData,
-  darkMode,
-  itemName,
-  isDaily = false
-}: ForeverPriceQuantityChartProps) {
-  const cadenceLower = isDaily ? 'daily' : 'weekly'
-
-  if (!weeklyData || weeklyData.length === 0) {
-    return (
-      <div className="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-6 text-center text-sm text-gray-600 dark:text-gray-300">
-        No {cadenceLower} price or quantity snapshots are available yet for{' '}
-        <span className="font-semibold">{itemName}</span>.
-      </div>
-    )
-  }
-
+): Options => {
   const isSinglePoint = weeklyData.length === 1
 
   const styles = darkMode
@@ -151,10 +145,12 @@ export default function ForeverPriceQuantityChart({
         labelColor: '#666666'
       }
 
-  const hasTsmPrice = weeklyData.some((point) => point.tsmP != null)
-  const hasTsmSales = weeklyData.some((point) => point.tsmQ != null)
+  const hasMinPrice = weeklyData.some((point) => isFiniteNumber(point.p))
+  const hasQuantity = weeklyData.some((point) => isFiniteNumber(point.q))
+  const hasTsmPrice = weeklyData.some((point) => isFiniteNumber(point.tsmP))
+  const hasTsmSales = weeklyData.some((point) => isFiniteNumber(point.tsmQ))
 
-  const options: Options = {
+  return {
     chart: {
       type: 'line',
       backgroundColor: styles.backgroundColor,
@@ -180,7 +176,8 @@ export default function ForeverPriceQuantityChart({
           formatter: formatPriceAxisLabel
         },
         lineColor: styles.labelColor,
-        gridLineColor: styles.gridLineColor
+        gridLineColor: styles.gridLineColor,
+        visible: hasMinPrice || hasTsmPrice
       },
       {
         title: {
@@ -193,7 +190,8 @@ export default function ForeverPriceQuantityChart({
         },
         lineColor: styles.labelColor,
         gridLineColor: styles.gridLineColor,
-        opposite: true
+        opposite: true,
+        visible: hasQuantity || hasTsmSales
       }
     ],
     xAxis: {
@@ -232,30 +230,42 @@ export default function ForeverPriceQuantityChart({
       }
     },
     series: [
-      {
-        name: 'Minimum Price',
-        type: 'area',
-        data: weeklyData.map((point) => (point.p != null ? point.p : null)),
-        color: darkMode ? '#93c5fd' : '#3b82f6',
-        fillOpacity: 0.25,
-        yAxis: 0,
-        connectNulls: true
-      },
-      {
-        name: 'Total Quantity',
-        type: 'line',
-        data: weeklyData.map((point) => (point.q != null ? point.q : null)),
-        color: darkMode ? '#fca5a5' : '#ef4444',
-        yAxis: 1,
-        connectNulls: true
-      },
+      ...(hasMinPrice
+        ? [
+            {
+              name: 'Minimum Price',
+              type: 'area' as const,
+              data: weeklyData.map((point) =>
+                isFiniteNumber(point.p) ? point.p : null
+              ),
+              color: darkMode ? '#93c5fd' : '#3b82f6',
+              fillOpacity: 0.25,
+              yAxis: 0,
+              connectNulls: true
+            }
+          ]
+        : []),
+      ...(hasQuantity
+        ? [
+            {
+              name: 'Total Quantity',
+              type: 'line' as const,
+              data: weeklyData.map((point) =>
+                isFiniteNumber(point.q) ? point.q : null
+              ),
+              color: darkMode ? '#fca5a5' : '#ef4444',
+              yAxis: 1,
+              connectNulls: true
+            }
+          ]
+        : []),
       ...(hasTsmPrice
         ? [
             {
               name: 'TSM Price',
               type: 'line' as const,
               data: weeklyData.map((point) =>
-                point.tsmP != null ? point.tsmP : null
+                isFiniteNumber(point.tsmP) ? point.tsmP : null
               ),
               color: '#22c55e',
               dashStyle: 'ShortDash' as const,
@@ -270,7 +280,7 @@ export default function ForeverPriceQuantityChart({
               name: 'TSM Sales',
               type: 'line' as const,
               data: weeklyData.map((point) =>
-                point.tsmQ != null ? point.tsmQ : null
+                isFiniteNumber(point.tsmQ) ? point.tsmQ : null
               ),
               color: '#a855f7',
               dashStyle: 'ShortDot' as const,
@@ -289,9 +299,56 @@ export default function ForeverPriceQuantityChart({
       enabled: false
     }
   }
+}
+
+interface ForeverPriceQuantityChartProps {
+  weeklyData: ForeverWeeklyDataPoint[]
+  darkMode: boolean
+  itemName: string
+  isDaily?: boolean
+}
+
+export default function ForeverPriceQuantityChart({
+  weeklyData,
+  darkMode,
+  itemName,
+  isDaily = false
+}: ForeverPriceQuantityChartProps) {
+  const cadenceLower = isDaily ? 'daily' : 'weekly'
+
+  const hasMinPrice = weeklyData?.some((point) => isFiniteNumber(point.p))
+  const hasQuantity = weeklyData?.some((point) => isFiniteNumber(point.q))
+  const hasTsmPrice = weeklyData?.some((point) => isFiniteNumber(point.tsmP))
+  const hasTsmSales = weeklyData?.some((point) => isFiniteNumber(point.tsmQ))
+  const hasListingData = Boolean(hasMinPrice || hasQuantity)
+  const hasAnyPlottableData = Boolean(
+    hasMinPrice || hasQuantity || hasTsmPrice || hasTsmSales
+  )
+
+  if (!weeklyData || weeklyData.length === 0 || !hasAnyPlottableData) {
+    return (
+      <div className="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-6 text-center text-sm text-gray-600 dark:text-gray-300">
+        No {cadenceLower} price or quantity snapshots are available yet for{' '}
+        <span className="font-semibold">{itemName}</span>.
+      </div>
+    )
+  }
+
+  const isSinglePoint = weeklyData.length === 1
+  const options = buildForeverPriceQuantityChartOptions(
+    weeklyData,
+    itemName,
+    darkMode
+  )
 
   return (
     <div>
+      {!hasListingData && (hasTsmPrice || hasTsmSales) && (
+        <p className="text-xs text-amber-700 dark:text-amber-300 mb-2">
+          Listing min-price and quantity snapshots are not populated yet for
+          this range. Showing available TSM data.
+        </p>
+      )}
       {isSinglePoint && (
         <p className="text-xs text-amber-700 dark:text-amber-300 mb-2">
           Only 1 {cadenceLower} snapshot is available for this item so far.

@@ -40,10 +40,19 @@ interface ForeverItemDetailsTableProps {
 
 const renderGoldOrNA = (amount: number | null | undefined) => {
   if (amount == null || !Number.isFinite(amount)) {
-    return <span>N/A</span>
+    return <span className="text-gray-400 dark:text-gray-500">N/A</span>
   }
   return <GoldPrice amount={amount} />
 }
+
+const renderFormattedOrNA = (formatted: string) => (
+  <span
+    className={
+      formatted === 'N/A' ? 'text-gray-400 dark:text-gray-500' : undefined
+    }>
+    {formatted}
+  </span>
+)
 
 export default function ForeverItemDetailsTable({
   groupData,
@@ -91,7 +100,7 @@ export default function ForeverItemDetailsTable({
       { columnId: 'itemName', header: 'Item Name' },
       {
         columnId: 'price',
-        header: `Price${dateSuffix}`,
+        header: `Min Price${dateSuffix}`,
         dataAccessor: (row) =>
           getForeverWeekDataForTimestamp(row, selectedDate)?.p ?? null,
         accessor: ({ row }) =>
@@ -103,13 +112,12 @@ export default function ForeverItemDetailsTable({
         header: `Delta %${dateSuffix}`,
         dataAccessor: (row) =>
           getForeverWeekDataForTimestamp(row, selectedDate)?.delta ?? null,
-        accessor: ({ row }) => (
-          <span>
-            {formatForeverPercent(
+        accessor: ({ row }) =>
+          renderFormattedOrNA(
+            formatForeverPercent(
               getForeverWeekDataForTimestamp(row, selectedDate)?.delta
-            )}
-          </span>
-        ),
+            )
+          ),
         sortUndefined: 'last'
       },
       {
@@ -117,13 +125,12 @@ export default function ForeverItemDetailsTable({
         header: `Quantity${dateSuffix}`,
         dataAccessor: (row) =>
           getForeverWeekDataForTimestamp(row, selectedDate)?.q ?? null,
-        accessor: ({ row }) => (
-          <span>
-            {formatForeverCount(
+        accessor: ({ row }) =>
+          renderFormattedOrNA(
+            formatForeverCount(
               getForeverWeekDataForTimestamp(row, selectedDate)?.q
-            )}
-          </span>
-        ),
+            )
+          ),
         sortUndefined: 'last'
       },
       {
@@ -142,13 +149,12 @@ export default function ForeverItemDetailsTable({
         header: `TSM Sales${dateSuffix}`,
         dataAccessor: (row) =>
           getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ ?? null,
-        accessor: ({ row }) => (
-          <span>
-            {formatForeverCount(
+        accessor: ({ row }) =>
+          renderFormattedOrNA(
+            formatForeverCount(
               getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ
-            )}
-          </span>
-        ),
+            )
+          ),
         sortUndefined: 'last'
       },
       {
@@ -242,16 +248,16 @@ export default function ForeverItemDetailsTable({
         columnId: 'salesPerDay',
         header: 'TSM Sales/Day',
         dataAccessor: (row) => row.salesPerDay ?? null,
-        accessor: ({ row }) => (
-          <span>{formatForeverCount(row.salesPerDay)}</span>
-        ),
+        accessor: ({ row }) =>
+          renderFormattedOrNA(formatForeverCount(row.salesPerDay)),
         sortUndefined: 'last'
       },
       {
         columnId: 'saleRate',
         header: 'Sale Rate',
         dataAccessor: (row) => row.saleRate ?? null,
-        accessor: ({ row }) => <span>{formatForeverRate(row.saleRate)}</span>,
+        accessor: ({ row }) =>
+          renderFormattedOrNA(formatForeverRate(row.saleRate)),
         sortUndefined: 'last'
       }
     ],
@@ -291,6 +297,34 @@ export default function ForeverItemDetailsTable({
     [data, selectedDate]
   )
 
+  const hasListingDataForSelectedDate = useMemo(
+    () =>
+      data.some((item) => {
+        const point = getForeverWeekDataForTimestamp(item, selectedDate)
+        return (
+          (point?.p != null && Number.isFinite(point.p)) ||
+          (point?.q != null && Number.isFinite(point.q)) ||
+          (point?.delta != null && Number.isFinite(point.delta))
+        )
+      }),
+    [data, selectedDate]
+  )
+
+  const hasTsmData = useMemo(
+    () =>
+      data.some((item) => {
+        const point = getForeverWeekDataForTimestamp(item, selectedDate)
+        return (
+          (point?.tsmP != null && Number.isFinite(point.tsmP)) ||
+          (item.historicPrice != null &&
+            Number.isFinite(item.historicPrice) &&
+            item.historicPrice > 0) ||
+          (item.saleRate != null && Number.isFinite(item.saleRate))
+        )
+      }),
+    [data, selectedDate]
+  )
+
   const csvFilenameDate = formattedSelectedDate || 'summary'
 
   return (
@@ -306,7 +340,7 @@ export default function ForeverItemDetailsTable({
             columns={[
               { title: 'Item Name', value: 'itemName' },
               { title: 'Item ID', value: 'itemID' },
-              { title: `Price${dateSuffix}`, value: 'price' },
+              { title: `Min Price${dateSuffix}`, value: 'price' },
               { title: `Delta %${dateSuffix}`, value: 'delta' },
               { title: `Quantity${dateSuffix}`, value: 'quantity' },
               { title: `TSM Price${dateSuffix}`, value: 'tsmP' },
@@ -360,6 +394,14 @@ export default function ForeverItemDetailsTable({
           )}
         </div>
       </div>
+
+      {data.length > 0 && !hasListingDataForSelectedDate && hasTsmData && (
+        <div className="mb-4 rounded-md bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 px-3 py-2 text-xs text-amber-900 dark:text-amber-100">
+          Listing min-price and quantity snapshots are not available yet for
+          this {isDaily ? 'date' : 'week'}. TSM Price, TSM Avg Price, and Sale
+          Rate columns are shown where available.
+        </div>
+      )}
 
       <div className="hidden sm:block">
         <FullTable

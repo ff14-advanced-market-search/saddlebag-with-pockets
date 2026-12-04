@@ -15,6 +15,7 @@ import RecommendedForeverWeeklyPriceGroupDelta, {
 import ForeverDeltaChartContainer from '~/components/WoWForever/WeeklyPriceDelta/ForeverDeltaChartContainer'
 import ForeverItemDetailsTable from '~/components/WoWForever/WeeklyPriceDelta/ForeverItemDetailsTable'
 import ForeverPriceQuantityChart, {
+  buildForeverPriceQuantityChartOptions,
   buildForeverPriceQuantityTooltipHtml
 } from '~/components/WoWForever/WeeklyPriceDelta/ForeverPriceQuantityChart'
 import ForeverDeltaResults from '~/components/WoWForever/WeeklyPriceDelta/ForeverDeltaResults'
@@ -757,15 +758,294 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       />
     )
     const tableText = tableHtml.replace(/<[^>]+>/g, '')
+    expect(tableText).toContain('Min Price (2026-11-08)')
+    expect(tableText).toContain('TSM Price (2026-11-08)')
     expect(tableText).toContain('Copper Bar')
     expect(tableText).toContain('0g42s97c')
     expect(tableText).toContain('19g12s75c')
     expect(tableText).toContain('20g75s25c')
     expect(tableText).toContain('21g10s50c')
     expect(tableText).toContain('0g41s50c')
+    expect(tableHtml).not.toContain(
+      'Listing min-price and quantity snapshots are not available yet'
+    )
     expect(tableHtml).toContain('/wow-forever/item-data/2840')
     expect(tableHtml).toContain('hidden sm:block')
     expect(tableHtml).toContain('sm:hidden')
+  })
+
+  test('renders TSM-only responses cleanly across delta chart, item table, and price-quantity chart', () => {
+    const tsmOnlyData = buildSampleResponse({
+      deltas: {},
+      item_data: {
+        '2840': {
+          ...buildSampleResponse().Bars.item_data['2840'],
+          historicPrice: 0.405,
+          salesPerDay: 0,
+          saleRate: 0.42,
+          marketValue: null,
+          tsmMarketValue: null,
+          marketshare: 0,
+          weekly_data: [
+            {
+              t: 2026110100,
+              p: null,
+              q: null,
+              delta: null,
+              tsmP: 0.405,
+              tsmQ: null,
+              saleRate: 0.42,
+              marketValue: null,
+              tsmMarketValue: null,
+              priceDeltaPct: null,
+              tsmPriceDeltaPct: 0,
+              quantityDeltaPct: null,
+              salesDeltaPct: null,
+              marketValueDeltaPct: null,
+              quantityDays: 0,
+              tsmDays: 4
+            },
+            {
+              t: 2026110800,
+              p: null,
+              q: null,
+              delta: null,
+              tsmP: 0.4425,
+              tsmQ: null,
+              saleRate: 0.45,
+              marketValue: null,
+              tsmMarketValue: null,
+              priceDeltaPct: null,
+              tsmPriceDeltaPct: 9.26,
+              quantityDeltaPct: null,
+              salesDeltaPct: null,
+              marketValueDeltaPct: null,
+              quantityDays: 0,
+              tsmDays: 3
+            }
+          ]
+        }
+      }
+    })
+
+    const allGroupsHtml = renderToStaticMarkup(
+      <ForeverDeltaChartContainer
+        data={tsmOnlyData}
+        selectedGroup={null}
+        startDate="2026110100"
+        endDate="2026110800"
+        darkMode={false}
+        minYAxis={null}
+        maxYAxis={null}
+        onMinYAxisChange={() => {}}
+        onMaxYAxisChange={() => {}}
+        visibleItems={{ Bars: true }}
+        visibilityFilter=""
+        onVisibilityFilterChange={() => {}}
+        onVisibleItemsChange={() => {}}
+        filteredTimestamps={['2026110100', '2026110800']}
+        formatTimestamp={formatForeverTimestamp}
+      />
+    )
+    expect(allGroupsHtml).toContain(
+      'Listing min-price delta data is not available yet for this date range.'
+    )
+    expect(allGroupsHtml).toContain(
+      'Select a group above to inspect TSM price and sale rate data in the item table below.'
+    )
+    expect(allGroupsHtml).not.toContain('Zoom in Y-Axis Range:')
+
+    const groupHtml = renderToStaticMarkup(
+      <ForeverDeltaChartContainer
+        data={tsmOnlyData}
+        selectedGroup="Bars"
+        startDate="2026110100"
+        endDate="2026110800"
+        darkMode={false}
+        minYAxis={null}
+        maxYAxis={null}
+        onMinYAxisChange={() => {}}
+        onMaxYAxisChange={() => {}}
+        visibleItems={{ 'Bars (Average)': true, 'Copper Bar': true }}
+        visibilityFilter=""
+        onVisibilityFilterChange={() => {}}
+        onVisibleItemsChange={() => {}}
+        filteredTimestamps={['2026110100', '2026110800']}
+        formatTimestamp={formatForeverTimestamp}
+        isDaily={true}
+      />
+    )
+    expect(groupHtml).toContain('Bars - Daily Price Deltas')
+    expect(groupHtml).toContain(
+      'Listing min-price delta data is not available yet for this date range.'
+    )
+    expect(groupHtml).toContain(
+      'TSM price and sale rate data are shown in the item table below.'
+    )
+
+    const tsmOnlyTableHtml = renderToStaticMarkup(
+      <ForeverItemDetailsTable
+        groupData={tsmOnlyData.Bars}
+        selectedGroup="Bars"
+        selectedDate="2026110800"
+        setSelectedDate={() => {}}
+        filteredTimestamps={['2026110100', '2026110800']}
+        formatTimestamp={formatForeverTimestamp}
+        visibleItems={{ 'Copper Bar': true }}
+        onToggleItemVisibility={() => {}}
+        onSelectItemForChart={() => {}}
+        region="NA"
+        homeAuctionHouseId={111}
+      />
+    )
+    const tsmOnlyTableText = tsmOnlyTableHtml.replace(/<[^>]+>/g, '')
+    expect(tsmOnlyTableText).toContain('Min Price (2026-11-08)')
+    expect(tsmOnlyTableText).toContain('TSM Price (2026-11-08)')
+    expect(tsmOnlyTableText).toContain('TSM Avg Price')
+    expect(tsmOnlyTableText).toContain('Sale Rate')
+    expect(tsmOnlyTableText).toContain('0g44s25c')
+    expect(tsmOnlyTableText).toContain('0g40s50c')
+    expect(tsmOnlyTableText).toContain('0.42')
+    expect(tsmOnlyTableText).toContain('N/A')
+    expect(tsmOnlyTableHtml).toContain(
+      'Listing min-price and quantity snapshots are not available yet for this week.'
+    )
+
+    const tsmOnlyPoints = tsmOnlyData.Bars.item_data['2840'].weekly_data
+    const tsmOnlyOptions = buildForeverPriceQuantityChartOptions(
+      tsmOnlyPoints,
+      'Copper Bar',
+      false
+    )
+    const tsmOnlySeriesNames = (tsmOnlyOptions.series || []).map((s) => s.name)
+    expect(tsmOnlySeriesNames).toEqual(['TSM Price'])
+    const tsmOnlyAxes = tsmOnlyOptions.yAxis as Array<{ visible?: boolean }>
+    expect(tsmOnlyAxes[0].visible).toBe(true)
+    expect(tsmOnlyAxes[1].visible).toBe(false)
+
+    const tsmOnlyChartHtml = renderToStaticMarkup(
+      <ForeverPriceQuantityChart
+        weeklyData={tsmOnlyPoints}
+        itemName="Copper Bar"
+        darkMode={false}
+      />
+    )
+    expect(tsmOnlyChartHtml).toContain(
+      'Listing min-price and quantity snapshots are not populated yet for this range. Showing available TSM data.'
+    )
+
+    const tsmOnlyTooltipHtml = buildForeverPriceQuantityTooltipHtml(
+      'Copper Bar',
+      tsmOnlyPoints[0],
+      false
+    )
+    expect(tsmOnlyTooltipHtml).toContain('2026-11-01')
+    expect(tsmOnlyTooltipHtml).toContain('TSM Price:')
+    expect(tsmOnlyTooltipHtml).toContain('0g 40s 50c')
+    expect(tsmOnlyTooltipHtml).not.toContain('Min Price:')
+    expect(tsmOnlyTooltipHtml).not.toContain('Quantity:')
+    expect(tsmOnlyTooltipHtml).not.toContain('Delta:')
+
+    const allNullChartHtml = renderToStaticMarkup(
+      <ForeverPriceQuantityChart
+        weeklyData={[
+          {
+            t: 2026110100,
+            p: null,
+            q: null,
+            delta: null,
+            tsmP: null,
+            tsmQ: null
+          }
+        ]}
+        itemName="Copper Bar"
+        darkMode={false}
+      />
+    )
+    expect(allNullChartHtml).toContain(
+      'No weekly price or quantity snapshots are available yet for'
+    )
+  })
+
+  test('plots partial-week (< 7 days) listing deltas and full listings + TSM series with 4dp precision', () => {
+    const partialWeekData = buildSampleResponse({
+      deltas: { '2026110800': 0 },
+      item_data: {
+        '2840': {
+          ...buildSampleResponse().Bars.item_data['2840'],
+          weekly_data: [
+            {
+              t: 2026110800,
+              p: 0.4297,
+              q: 95,
+              delta: 0,
+              tsmP: 0.405,
+              tsmQ: 45,
+              saleRate: 0.42,
+              marketValue: 21.485,
+              tsmMarketValue: 18.225,
+              priceDeltaPct: null,
+              tsmPriceDeltaPct: null,
+              quantityDeltaPct: null,
+              salesDeltaPct: null,
+              marketValueDeltaPct: null,
+              quantityDays: 3,
+              tsmDays: 3
+            }
+          ]
+        }
+      }
+    })
+
+    const partialDeltaHtml = renderToStaticMarkup(
+      <ForeverDeltaChartContainer
+        data={partialWeekData}
+        selectedGroup="Bars"
+        startDate="2026110800"
+        endDate="2026110800"
+        darkMode={false}
+        minYAxis={null}
+        maxYAxis={null}
+        onMinYAxisChange={() => {}}
+        onMaxYAxisChange={() => {}}
+        visibleItems={{ 'Bars (Average)': true, 'Copper Bar': true }}
+        visibilityFilter=""
+        onVisibilityFilterChange={() => {}}
+        onVisibleItemsChange={() => {}}
+        filteredTimestamps={['2026110800']}
+        formatTimestamp={formatForeverTimestamp}
+      />
+    )
+    expect(partialDeltaHtml).not.toContain(
+      'Listing min-price delta data is not available yet for this date range.'
+    )
+    expect(partialDeltaHtml).toContain(
+      'Only 1 weekly snapshot is available in this range.'
+    )
+    expect(partialDeltaHtml).toContain('Zoom in Y-Axis Range:')
+
+    const fullSeriesOptions = buildForeverPriceQuantityChartOptions(
+      buildSampleResponse().Bars.item_data['2840'].weekly_data,
+      'Copper Bar',
+      false
+    )
+    const seriesList = fullSeriesOptions.series as Array<{
+      name: string
+      data: Array<number | null>
+    }>
+    expect(seriesList.map((s) => s.name)).toEqual([
+      'Minimum Price',
+      'Total Quantity',
+      'TSM Price',
+      'TSM Sales'
+    ])
+    expect(seriesList[0].data).toEqual([0.3825, 0.4297])
+    expect(seriesList[1].data).toEqual([120, 95])
+    expect(seriesList[2].data).toEqual([0.405, null])
+    expect(seriesList[3].data).toEqual([45, null])
+    const fullAxes = fullSeriesOptions.yAxis as Array<{ visible?: boolean }>
+    expect(fullAxes[0].visible).toBe(true)
+    expect(fullAxes[1].visible).toBe(true)
   })
 
   test('supports a custom group named exception and a custom group named All', async () => {
