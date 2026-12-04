@@ -1,57 +1,58 @@
-import { useState } from 'react'
-import ErrorPopup from '~/components/Common/ErrorPopup'
 import { wowForeverItems } from '~/utils/items/id_to_item'
 import { resolveItemIDBySearch } from '~/utils/items'
 import {
   MAX_FOREVER_PRICE_GROUPS,
-  validateForeverPriceGroups,
   type ForeverPriceGroup,
   type ForeverPriceGroupCategory
 } from '~/utils/WoWForever/weeklyPriceGroupDelta'
 import PriceGroupForm from './PriceGroupForm'
 
+export interface ForeverPriceGroupEntry {
+  id: string
+  group: ForeverPriceGroup
+}
+
+let nextForeverGroupId = 1
+
+export const createForeverPriceGroupEntry = (
+  group: ForeverPriceGroup
+): ForeverPriceGroupEntry => ({
+  id: `forever-group-${nextForeverGroupId++}`,
+  group
+})
+
 interface PriceGroupsSectionProps {
-  priceGroups: ForeverPriceGroup[]
-  onPriceGroupsChange: (groups: ForeverPriceGroup[]) => void
+  groupEntries: ForeverPriceGroupEntry[]
+  onGroupEntriesChange: (entries: ForeverPriceGroupEntry[]) => void
   onError: (error: string | undefined) => void
   isSubmitting: boolean
-  onBeforeSubmit?: () => string | null
 }
 
 export default function PriceGroupsSection({
-  priceGroups,
-  onPriceGroupsChange,
+  groupEntries,
+  onGroupEntriesChange,
   onError,
-  isSubmitting,
-  onBeforeSubmit
+  isSubmitting
 }: PriceGroupsSectionProps) {
-  const [validationError, setValidationError] = useState<string | undefined>(
-    undefined
-  )
-  const [showErrorPopup, setShowErrorPopup] = useState(false)
-  const [currentItemNames, setCurrentItemNames] = useState<
-    Record<number, string>
-  >({})
-
   const handleAddPriceGroup = () => {
-    if (priceGroups.length >= MAX_FOREVER_PRICE_GROUPS) {
+    if (groupEntries.length >= MAX_FOREVER_PRICE_GROUPS) {
       onError(`Maximum of ${MAX_FOREVER_PRICE_GROUPS} price groups allowed`)
       return
     }
 
-    onPriceGroupsChange([
-      ...priceGroups,
-      {
+    onGroupEntriesChange([
+      ...groupEntries,
+      createForeverPriceGroupEntry({
         name: '',
         item_ids: [],
         categories: []
-      }
+      })
     ])
   }
 
-  const handleItemSelect = (value: string, groupIndex: number) => {
+  const handleItemSelect = (value: string, groupId: string): boolean => {
     const trimmed = value.trim()
-    if (!trimmed) return
+    if (!trimmed) return false
 
     let resolvedId = resolveItemIDBySearch(trimmed, wowForeverItems)
     if (!resolvedId && /^\d+$/.test(trimmed)) {
@@ -61,111 +62,79 @@ export default function PriceGroupsSection({
       }
     }
 
-    if (resolvedId) {
-      const numericItemId = Number.parseInt(resolvedId, 10)
-      const newGroups = priceGroups.map((group, idx) =>
-        idx === groupIndex && !group.item_ids.includes(numericItemId)
-          ? { ...group, item_ids: [...group.item_ids, numericItemId] }
-          : group
-      )
-      onPriceGroupsChange(newGroups)
-      setCurrentItemNames((prev) => ({ ...prev, [groupIndex]: '' }))
-      onError(undefined)
+    if (!resolvedId) {
+      return false
     }
-  }
 
-  const handleRemoveItem = (groupIndex: number, itemId: number) => {
-    const newGroups = priceGroups.map((group, idx) =>
-      idx === groupIndex
+    const numericItemId = Number.parseInt(resolvedId, 10)
+    const newEntries = groupEntries.map((entry) =>
+      entry.id === groupId && !entry.group.item_ids.includes(numericItemId)
         ? {
-            ...group,
-            item_ids: group.item_ids.filter((id) => id !== itemId)
+            ...entry,
+            group: {
+              ...entry.group,
+              item_ids: [...entry.group.item_ids, numericItemId]
+            }
           }
-        : group
+        : entry
     )
-    onPriceGroupsChange(newGroups)
+    onGroupEntriesChange(newEntries)
+    onError(undefined)
+    return true
   }
 
-  const handleRemoveGroup = (index: number) => {
-    const newGroups = priceGroups.filter((_, i) => i !== index)
-    onPriceGroupsChange(newGroups)
-    setCurrentItemNames((prev) => {
-      const next: Record<number, string> = {}
-      Object.entries(prev).forEach(([key, val]) => {
-        const idx = Number.parseInt(key, 10)
-        if (idx < index) next[idx] = val
-        else if (idx > index) next[idx - 1] = val
-      })
-      return next
-    })
+  const handleRemoveItem = (groupId: string, itemId: number) => {
+    const newEntries = groupEntries.map((entry) =>
+      entry.id === groupId
+        ? {
+            ...entry,
+            group: {
+              ...entry.group,
+              item_ids: entry.group.item_ids.filter((id) => id !== itemId)
+            }
+          }
+        : entry
+    )
+    onGroupEntriesChange(newEntries)
   }
 
-  const handleGroupNameChange = (index: number, newName: string) => {
-    const newGroups = priceGroups.map((group, idx) =>
-      idx === index ? { ...group, name: newName } : group
+  const handleRemoveGroup = (groupId: string) => {
+    onGroupEntriesChange(groupEntries.filter((entry) => entry.id !== groupId))
+  }
+
+  const handleGroupNameChange = (groupId: string, newName: string) => {
+    const newEntries = groupEntries.map((entry) =>
+      entry.id === groupId
+        ? { ...entry, group: { ...entry.group, name: newName } }
+        : entry
     )
-    onPriceGroupsChange(newGroups)
+    onGroupEntriesChange(newEntries)
     onError(undefined)
   }
 
   const handleCategoriesChange = (
-    index: number,
+    groupId: string,
     newCategories: ForeverPriceGroupCategory[]
   ) => {
-    const newGroups = priceGroups.map((group, idx) =>
-      idx === index ? { ...group, categories: newCategories } : group
+    const newEntries = groupEntries.map((entry) =>
+      entry.id === groupId
+        ? { ...entry, group: { ...entry.group, categories: newCategories } }
+        : entry
     )
-    onPriceGroupsChange(newGroups)
-    onError(undefined)
-  }
-
-  const handleSubmit = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (isSubmitting) {
-      e.preventDefault()
-      return
-    }
-
-    const extraError = onBeforeSubmit?.()
-    if (extraError) {
-      e.preventDefault()
-      setValidationError(extraError)
-      setShowErrorPopup(true)
-      onError(extraError)
-      return
-    }
-
-    const groupError = validateForeverPriceGroups(priceGroups)
-    if (groupError) {
-      e.preventDefault()
-      setValidationError(groupError)
-      setShowErrorPopup(true)
-      onError(groupError)
-      return
-    }
-
-    setValidationError(undefined)
-    setShowErrorPopup(false)
+    onGroupEntriesChange(newEntries)
     onError(undefined)
   }
 
   return (
     <div className="space-y-4">
-      {validationError && showErrorPopup && (
-        <ErrorPopup
-          error={validationError}
-          onClose={() => setShowErrorPopup(false)}
-        />
-      )}
-
       <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">
         Price Groups
       </h3>
 
-      {priceGroups.length > 0 ? (
+      {groupEntries.length > 0 ? (
         <div className="flex justify-center my-6">
           <button
             type="submit"
-            onClick={handleSubmit}
             disabled={isSubmitting}
             className="bg-blue-500 hover:bg-blue-600 text-white text-lg font-semibold px-8 py-4 rounded-lg shadow-lg transform transition-all duration-200 hover:scale-105 pulse disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100">
             {isSubmitting ? 'Searching...' : 'Search Price Groups'}
@@ -186,27 +155,29 @@ export default function PriceGroupsSection({
         </div>
       )}
 
-      {priceGroups.map((group, index) => (
+      {groupEntries.map((entry, index) => (
         <PriceGroupForm
-          key={index}
-          group={group}
+          key={entry.id}
+          groupId={entry.id}
+          group={entry.group}
           groupIndex={index}
-          currentItemName={currentItemNames[index] || ''}
-          onGroupNameChange={(newName) => handleGroupNameChange(index, newName)}
-          onItemSelect={(value) => handleItemSelect(value, index)}
-          onRemoveItem={(itemId) => handleRemoveItem(index, itemId)}
-          onCategoriesChange={(newCategories) =>
-            handleCategoriesChange(index, newCategories)
+          onGroupNameChange={(newName) =>
+            handleGroupNameChange(entry.id, newName)
           }
-          onRemoveGroup={() => handleRemoveGroup(index)}
-          canRemove={priceGroups.length > 1}
+          onItemSelect={(value) => handleItemSelect(value, entry.id)}
+          onRemoveItem={(itemId) => handleRemoveItem(entry.id, itemId)}
+          onCategoriesChange={(newCategories) =>
+            handleCategoriesChange(entry.id, newCategories)
+          }
+          onRemoveGroup={() => handleRemoveGroup(entry.id)}
+          canRemove={groupEntries.length > 1}
         />
       ))}
 
       <button
         type="button"
         onClick={handleAddPriceGroup}
-        disabled={priceGroups.length >= MAX_FOREVER_PRICE_GROUPS}
+        disabled={groupEntries.length >= MAX_FOREVER_PRICE_GROUPS}
         className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed">
         Add Price Group
       </button>

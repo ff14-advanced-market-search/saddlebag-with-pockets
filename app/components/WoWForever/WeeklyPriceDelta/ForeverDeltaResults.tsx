@@ -4,6 +4,7 @@ import { ContentContainer, PageWrapper, Title } from '~/components/Common'
 import { wowForeverRegionShort } from '~/utils/WoWForever'
 import {
   extractSortedTimestamps,
+  filterForeverWeeklyDataByRange,
   formatDatePartsToIso,
   formatForeverTimestamp,
   isDefaultEndDate,
@@ -15,6 +16,7 @@ import {
 } from '~/utils/WoWForever/weeklyPriceGroupDelta'
 import ForeverDeltaChartContainer from './ForeverDeltaChartContainer'
 import ForeverItemDetailsTable from './ForeverItemDetailsTable'
+import ForeverModal from './ForeverModal'
 import ForeverPriceQuantityChart from './ForeverPriceQuantityChart'
 import RequestDataSection from './RequestDataSection'
 
@@ -38,7 +40,7 @@ export default function ForeverDeltaResults({
   const groupNames = useMemo(() => Object.keys(data), [data])
   const allTimestamps = useMemo(() => extractSortedTimestamps(data), [data])
 
-  const [selectedGroup, setSelectedGroup] = useState<string>('All')
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [startDate, setStartDate] = useState<string>('')
   const [endDate, setEndDate] = useState<string>('')
@@ -64,8 +66,11 @@ export default function ForeverDeltaResults({
   }, [allTimestamps])
 
   useEffect(() => {
-    if (selectedGroup !== 'All' && !data[selectedGroup]) {
-      setSelectedGroup('All')
+    if (
+      selectedGroup !== null &&
+      !Object.prototype.hasOwnProperty.call(data, selectedGroup)
+    ) {
+      setSelectedGroup(null)
     }
   }, [data, selectedGroup])
 
@@ -87,7 +92,7 @@ export default function ForeverDeltaResults({
   }, [filteredTimestamps, selectedDate])
 
   useEffect(() => {
-    if (selectedGroup === 'All') {
+    if (selectedGroup === null) {
       const nextVisible: Record<string, boolean> = {}
       Object.keys(data).forEach((groupName) => {
         nextVisible[groupName] = true
@@ -96,7 +101,9 @@ export default function ForeverDeltaResults({
       return
     }
 
-    const groupData = data[selectedGroup]
+    const groupData = Object.prototype.hasOwnProperty.call(data, selectedGroup)
+      ? data[selectedGroup]
+      : undefined
     if (!groupData) {
       setVisibleItems({})
       return
@@ -115,20 +122,11 @@ export default function ForeverDeltaResults({
     setVisibleItems(nextVisible)
   }, [selectedGroup, data])
 
-  useEffect(() => {
-    if (!selectedItemForChart) return
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSelectedItemForChart(null)
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [selectedItemForChart])
-
   const showItemDetails =
-    selectedGroup !== 'All' && Boolean(data[selectedGroup])
-  const groupData = showItemDetails ? data[selectedGroup] : null
+    selectedGroup !== null &&
+    Object.prototype.hasOwnProperty.call(data, selectedGroup)
+  const groupData =
+    showItemDetails && selectedGroup !== null ? data[selectedGroup] : null
 
   const totalMatchedItems = useMemo(
     () =>
@@ -286,8 +284,9 @@ export default function ForeverDeltaResults({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setSelectedGroup('All')}
-              className={getGroupButtonClass(selectedGroup === 'All')}>
+              onClick={() => setSelectedGroup(null)}
+              aria-current={selectedGroup === null ? 'true' : 'false'}
+              className={getGroupButtonClass(selectedGroup === null)}>
               All Groups
             </button>
             {groupNames.map((group) => {
@@ -351,7 +350,12 @@ export default function ForeverDeltaResults({
                           key={itemId}
                           className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
                           <ForeverPriceQuantityChart
-                            weeklyData={itemData.weekly_data}
+                            weeklyData={filterForeverWeeklyDataByRange(
+                              itemData.weekly_data,
+                              startDate,
+                              endDate,
+                              allTimestamps
+                            )}
                             darkMode={darkMode}
                             itemName={
                               groupData.item_names[itemId] ?? itemData.itemName
@@ -365,7 +369,7 @@ export default function ForeverDeltaResults({
             </>
           )}
 
-          {showItemDetails && groupData && (
+          {showItemDetails && groupData && selectedGroup !== null && (
             <ForeverItemDetailsTable
               groupData={groupData}
               selectedGroup={selectedGroup}
@@ -389,42 +393,42 @@ export default function ForeverDeltaResults({
           {selectedItemForChart &&
             groupData &&
             groupData.item_data[selectedItemForChart] && (
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="forever-pq-modal-title"
-                className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-                  <div className="flex justify-between items-center mb-4">
-                    <h3
-                      id="forever-pq-modal-title"
-                      className={`text-lg font-medium ${
-                        darkMode ? 'text-gray-300' : 'text-gray-900'
-                      }`}>
-                      Price & Quantity Analysis
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedItemForChart(null)}
-                      aria-label="Close price and quantity analysis"
-                      className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
-                      ✕
-                    </button>
-                  </div>
-                  <div className="mt-4">
-                    <ForeverPriceQuantityChart
-                      weeklyData={
-                        groupData.item_data[selectedItemForChart].weekly_data
-                      }
-                      darkMode={darkMode}
-                      itemName={
-                        groupData.item_names[selectedItemForChart] ??
-                        groupData.item_data[selectedItemForChart].itemName
-                      }
-                    />
-                  </div>
+              <ForeverModal
+                titleId="forever-pq-modal-title"
+                maxWidthClass="max-w-4xl"
+                onClose={() => setSelectedItemForChart(null)}>
+                <div className="flex justify-between items-center mb-4">
+                  <h3
+                    id="forever-pq-modal-title"
+                    className={`text-lg font-medium ${
+                      darkMode ? 'text-gray-300' : 'text-gray-900'
+                    }`}>
+                    Price & Quantity Analysis
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedItemForChart(null)}
+                    aria-label="Close price and quantity analysis"
+                    className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                    ✕
+                  </button>
                 </div>
-              </div>
+                <div className="mt-4">
+                  <ForeverPriceQuantityChart
+                    weeklyData={filterForeverWeeklyDataByRange(
+                      groupData.item_data[selectedItemForChart].weekly_data,
+                      startDate,
+                      endDate,
+                      allTimestamps
+                    )}
+                    darkMode={darkMode}
+                    itemName={
+                      groupData.item_names[selectedItemForChart] ??
+                      groupData.item_data[selectedItemForChart].itemName
+                    }
+                  />
+                </div>
+              </ForeverModal>
             )}
 
           <RequestDataSection

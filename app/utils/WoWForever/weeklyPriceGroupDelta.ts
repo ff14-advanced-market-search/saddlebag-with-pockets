@@ -460,6 +460,26 @@ export const extractSortedTimestamps = (
   return Array.from(timestampSet).sort((a, b) => a.localeCompare(b))
 }
 
+export const filterForeverWeeklyDataByRange = (
+  weeklyData: ForeverWeeklyDataPoint[],
+  startDate: string,
+  endDate: string,
+  allTimestamps: string[]
+): ForeverWeeklyDataPoint[] => {
+  if (
+    allTimestamps.length === 0 ||
+    (!startDate && !endDate) ||
+    (startDate === allTimestamps[0] &&
+      endDate === allTimestamps[allTimestamps.length - 1])
+  ) {
+    return weeklyData
+  }
+  return weeklyData.filter((point) => {
+    const ts = String(point.t)
+    return ts >= startDate && ts <= endDate
+  })
+}
+
 export const getForeverWeekDataForTimestamp = (
   item: ForeverDeltaItemData,
   timestamp: string
@@ -533,10 +553,15 @@ export const isForeverWeeklyPriceGroupDeltaResponse = (
   body: unknown
 ): body is ForeverWeeklyPriceGroupDeltaResponse => {
   if (!isRecord(body)) return false
-  if ('exception' in body) {
-    return typeof body.exception === 'string'
+  if (typeof body.exception === 'string') {
+    return true
   }
   const entries = Object.values(body)
   if (entries.length === 0) return false
   return entries.every(isForeverDeltaGroupData)
 }
+
+export const isForeverDeltaExceptionResponse = (
+  response: ForeverWeeklyPriceGroupDeltaResponse
+): response is { exception: string } =>
+  typeof (response as Record<string, unknown>).exception === 'string'

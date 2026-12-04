@@ -44,7 +44,7 @@ const createDeltaTooltipFormatter = (textColor: string) =>
 
 interface ForeverDeltaChartContainerProps {
   data: ForeverWeeklyPriceGroupDeltaData
-  selectedGroup: string
+  selectedGroup: string | null
   startDate: string
   endDate: string
   darkMode: boolean
@@ -121,7 +121,7 @@ export default function ForeverDeltaChartContainer({
   const seriesData = useMemo(() => {
     if (filteredTimestamps.length === 0) return []
 
-    if (selectedGroup === 'All') {
+    if (selectedGroup === null) {
       return Object.entries(data)
         .filter(([groupName]) => visibleItems[groupName])
         .map(([groupName, groupData]) => ({
@@ -134,7 +134,9 @@ export default function ForeverDeltaChartContainer({
         }))
     }
 
-    const groupData = data[selectedGroup]
+    const groupData = Object.prototype.hasOwnProperty.call(data, selectedGroup)
+      ? data[selectedGroup]
+      : undefined
     if (!groupData) return []
 
     const series: Array<{
@@ -183,7 +185,10 @@ export default function ForeverDeltaChartContainer({
   }, [data, selectedGroup, visibleItems, filteredTimestamps])
 
   const handleApplyPeakDeltaFilter = () => {
-    if (!selectedGroup || selectedGroup === 'All' || !data[selectedGroup]) {
+    if (
+      selectedGroup === null ||
+      !Object.prototype.hasOwnProperty.call(data, selectedGroup)
+    ) {
       return
     }
     const groupData = data[selectedGroup]
@@ -243,7 +248,7 @@ export default function ForeverDeltaChartContainer({
     return (
       <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow text-center">
         <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-          {selectedGroup === 'All'
+          {selectedGroup === null
             ? 'All Groups - Weekly Price Deltas'
             : `${selectedGroup} - Weekly Price Deltas`}
         </h3>
@@ -272,7 +277,7 @@ export default function ForeverDeltaChartContainer({
     },
     title: {
       text:
-        selectedGroup === 'All'
+        selectedGroup === null
           ? 'All Groups - Weekly Price Deltas'
           : `${selectedGroup} - Weekly Price Deltas`,
       style: { color: styles.color, fontSize: '18px' }
@@ -478,139 +483,144 @@ export default function ForeverDeltaChartContainer({
             />
           </div>
 
-          {selectedGroup !== 'All' && data[selectedGroup] && (
-            <div className="px-4 mb-2 space-y-2 border-t border-b border-gray-300 dark:border-gray-600 py-2">
-              <label className="flex items-center space-x-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isPeakDeltaFilterEnabled}
-                  onChange={(e) =>
-                    setIsPeakDeltaFilterEnabled(e.target.checked)
-                  }
-                  className="form-checkbox h-4 w-4 text-blue-500"
-                />
-                <span className="text-xs font-medium text-gray-900 dark:text-gray-100">
-                  Filter Items by Price Change %
-                </span>
-              </label>
+          {selectedGroup !== null &&
+            Object.prototype.hasOwnProperty.call(data, selectedGroup) && (
+              <div className="px-4 mb-2 space-y-2 border-t border-b border-gray-300 dark:border-gray-600 py-2">
+                <label className="flex items-center space-x-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isPeakDeltaFilterEnabled}
+                    onChange={(e) =>
+                      setIsPeakDeltaFilterEnabled(e.target.checked)
+                    }
+                    className="form-checkbox h-4 w-4 text-blue-500"
+                  />
+                  <span className="text-xs font-medium text-gray-900 dark:text-gray-100">
+                    Filter Items by Price Change %
+                  </span>
+                </label>
 
-              {isPeakDeltaFilterEnabled && (
-                <div className="space-y-2 pl-2">
-                  <div className="flex items-center space-x-2">
+                {isPeakDeltaFilterEnabled && (
+                  <div className="space-y-2 pl-2">
+                    <div className="flex items-center space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilterMode('exclusive')
+                          setPendingMinPeakDelta(null)
+                          setPendingMaxPeakDelta(null)
+                        }}
+                        className={`text-xs px-2 py-1 rounded ${
+                          filterMode === 'exclusive'
+                            ? 'bg-blue-500 text-white'
+                            : 'bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-gray-100'
+                        }`}>
+                        Exclude Outside
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilterMode('inclusive')
+                          setPendingMinPeakDelta(null)
+                          setPendingMaxPeakDelta(null)
+                        }}
+                        className={`text-xs px-2 py-1 rounded ${
+                          filterMode === 'inclusive'
+                            ? 'bg-blue-500 text-white'
+                            : 'bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-gray-100'
+                        }`}>
+                        Include Inside
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <label
+                        htmlFor="foreverMaxPeakDelta"
+                        className="text-xs w-10 text-gray-900 dark:text-gray-100">
+                        Max:
+                      </label>
+                      <input
+                        type="number"
+                        id="foreverMaxPeakDelta"
+                        value={pendingMaxPeakDelta ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setPendingMaxPeakDelta(
+                            val === '' ? null : Number(val)
+                          )
+                        }}
+                        placeholder="Any"
+                        className="flex-1 min-w-0 text-xs p-1 rounded border text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                      />
+                      <select
+                        aria-label="Max delta presets"
+                        value=""
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setPendingMaxPeakDelta(
+                            val === '' || val === 'any' ? null : Number(val)
+                          )
+                        }}
+                        className="text-xs p-1 rounded border text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600">
+                        <option value="">Presets</option>
+                        <option value="any">Any</option>
+                        {DEFAULT_MAX_FILTER_PRESETS.map((value) => (
+                          <option key={value} value={value}>
+                            {value}%
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <label
+                        htmlFor="foreverMinPeakDelta"
+                        className="text-xs w-10 text-gray-900 dark:text-gray-100">
+                        Min:
+                      </label>
+                      <input
+                        type="number"
+                        id="foreverMinPeakDelta"
+                        value={pendingMinPeakDelta ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setPendingMinPeakDelta(
+                            val === '' ? null : Number(val)
+                          )
+                        }}
+                        placeholder="Any"
+                        className="flex-1 min-w-0 text-xs p-1 rounded border text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                      />
+                      <select
+                        aria-label="Min delta presets"
+                        value=""
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setPendingMinPeakDelta(
+                            val === '' || val === 'any' ? null : Number(val)
+                          )
+                        }}
+                        className="text-xs p-1 rounded border text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600">
+                        <option value="">Presets</option>
+                        <option value="any">Any</option>
+                        {DEFAULT_MIN_FILTER_PRESETS.map((value) => (
+                          <option key={value} value={value}>
+                            {value}%
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => {
-                        setFilterMode('exclusive')
-                        setPendingMinPeakDelta(null)
-                        setPendingMaxPeakDelta(null)
-                      }}
-                      className={`text-xs px-2 py-1 rounded ${
-                        filterMode === 'exclusive'
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-gray-100'
-                      }`}>
-                      Exclude Outside
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFilterMode('inclusive')
-                        setPendingMinPeakDelta(null)
-                        setPendingMaxPeakDelta(null)
-                      }}
-                      className={`text-xs px-2 py-1 rounded ${
-                        filterMode === 'inclusive'
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-gray-100'
-                      }`}>
-                      Include Inside
+                      onClick={handleApplyPeakDeltaFilter}
+                      className="w-full bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium py-1 px-2 rounded transition-colors">
+                      Apply Filter
                     </button>
                   </div>
-
-                  <div className="flex items-center gap-1">
-                    <label
-                      htmlFor="foreverMaxPeakDelta"
-                      className="text-xs w-10 text-gray-900 dark:text-gray-100">
-                      Max:
-                    </label>
-                    <input
-                      type="number"
-                      id="foreverMaxPeakDelta"
-                      value={pendingMaxPeakDelta ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setPendingMaxPeakDelta(val === '' ? null : Number(val))
-                      }}
-                      placeholder="Any"
-                      className="flex-1 min-w-0 text-xs p-1 rounded border text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
-                    />
-                    <select
-                      aria-label="Max delta presets"
-                      value=""
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setPendingMaxPeakDelta(
-                          val === '' || val === 'any' ? null : Number(val)
-                        )
-                      }}
-                      className="text-xs p-1 rounded border text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600">
-                      <option value="">Presets</option>
-                      <option value="any">Any</option>
-                      {DEFAULT_MAX_FILTER_PRESETS.map((value) => (
-                        <option key={value} value={value}>
-                          {value}%
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <label
-                      htmlFor="foreverMinPeakDelta"
-                      className="text-xs w-10 text-gray-900 dark:text-gray-100">
-                      Min:
-                    </label>
-                    <input
-                      type="number"
-                      id="foreverMinPeakDelta"
-                      value={pendingMinPeakDelta ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setPendingMinPeakDelta(val === '' ? null : Number(val))
-                      }}
-                      placeholder="Any"
-                      className="flex-1 min-w-0 text-xs p-1 rounded border text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
-                    />
-                    <select
-                      aria-label="Min delta presets"
-                      value=""
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setPendingMinPeakDelta(
-                          val === '' || val === 'any' ? null : Number(val)
-                        )
-                      }}
-                      className="text-xs p-1 rounded border text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600">
-                      <option value="">Presets</option>
-                      <option value="any">Any</option>
-                      {DEFAULT_MIN_FILTER_PRESETS.map((value) => (
-                        <option key={value} value={value}>
-                          {value}%
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleApplyPeakDeltaFilter}
-                    className="w-full bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium py-1 px-2 rounded transition-colors">
-                    Apply Filter
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
 
           <div className="overflow-auto desktop-scrollbar px-4 pb-4 flex-grow">
             <div className="space-y-1">

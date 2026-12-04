@@ -11,6 +11,7 @@ import {
   validateForeverPriceGroups,
   type ForeverPriceGroup
 } from '~/utils/WoWForever/weeklyPriceGroupDelta'
+import ForeverModal from './ForeverModal'
 
 export interface ForeverImportData {
   region?: WoWForeverRegion
@@ -175,69 +176,65 @@ export default function ImportSection({ onImport }: ImportSectionProps) {
       </div>
 
       {showImport && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="forever-import-modal-title"
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4">
-            <div className="flex justify-between items-center mb-4">
-              <h3
-                id="forever-import-modal-title"
-                className="text-lg font-medium text-gray-900 dark:text-gray-100">
-                Import WoW Forever Configuration
-              </h3>
+        <ForeverModal
+          titleId="forever-import-modal-title"
+          onClose={() => setShowImport(false)}>
+          <div className="flex justify-between items-center mb-4">
+            <h3
+              id="forever-import-modal-title"
+              className="text-lg font-medium text-gray-900 dark:text-gray-100">
+              Import WoW Forever Configuration
+            </h3>
+            <button
+              onClick={() => setShowImport(false)}
+              type="button"
+              aria-label="Close import modal"
+              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+              ✕
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label
+                htmlFor="foreverJsonConfig"
+                className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
+                Paste your WoW Forever JSON configuration:
+              </label>
+              <textarea
+                id="foreverJsonConfig"
+                className="w-full h-64 p-2 border rounded font-mono text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
+                value={jsonInput}
+                onChange={(e) => {
+                  setJsonInput(e.target.value)
+                  setError(undefined)
+                }}
+                placeholder="Paste your JSON here..."
+              />
+            </div>
+
+            {error && (
+              <div className="text-red-500 dark:text-red-400 text-sm">
+                {error}
+              </div>
+            )}
+
+            <div className="flex justify-end space-x-3">
               <button
-                onClick={() => setShowImport(false)}
                 type="button"
-                aria-label="Close import modal"
-                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
-                ✕
+                onClick={() => setShowImport(false)}
+                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-200">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleImport}
+                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 dark:hover:bg-blue-700">
+                Import
               </button>
             </div>
-
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor="foreverJsonConfig"
-                  className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
-                  Paste your WoW Forever JSON configuration:
-                </label>
-                <textarea
-                  id="foreverJsonConfig"
-                  className="w-full h-64 p-2 border rounded font-mono text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600"
-                  value={jsonInput}
-                  onChange={(e) => {
-                    setJsonInput(e.target.value)
-                    setError(undefined)
-                  }}
-                  placeholder="Paste your JSON here..."
-                />
-              </div>
-
-              {error && (
-                <div className="text-red-500 dark:text-red-400 text-sm">
-                  {error}
-                </div>
-              )}
-
-              <div className="flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setShowImport(false)}
-                  className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-200">
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleImport}
-                  className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 dark:hover:bg-blue-700">
-                  Import
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
+        </ForeverModal>
       )}
     </>
   )

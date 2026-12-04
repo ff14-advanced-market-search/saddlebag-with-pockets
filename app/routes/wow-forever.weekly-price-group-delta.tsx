@@ -10,7 +10,7 @@ import {
   useLoaderData,
   useNavigation
 } from '@remix-run/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PageWrapper } from '~/components/Common'
 import ErrorPopup from '~/components/Common/ErrorPopup'
 import { ToolTip } from '~/components/Common/InfoToolTip'
@@ -19,7 +19,10 @@ import ForeverDeltaResults from '~/components/WoWForever/WeeklyPriceDelta/Foreve
 import ImportSection, {
   type ForeverImportData
 } from '~/components/WoWForever/WeeklyPriceDelta/ImportSection'
-import PriceGroupsSection from '~/components/WoWForever/WeeklyPriceDelta/PriceGroupsSection'
+import PriceGroupsSection, {
+  createForeverPriceGroupEntry,
+  type ForeverPriceGroupEntry
+} from '~/components/WoWForever/WeeklyPriceDelta/PriceGroupsSection'
 import RequestPreview from '~/components/WoWForever/WeeklyPriceDelta/RequestPreview'
 import { useTypedSelector } from '~/redux/useTypedSelector'
 import WoWForeverWeeklyPriceGroupDelta from '~/requests/WoWForever/WeeklyPriceGroupDelta'
@@ -35,6 +38,7 @@ import {
   DEFAULT_FOREVER_START_DATE,
   formatDatePartsToIso,
   isDefaultEndDate,
+  isForeverDeltaExceptionResponse,
   isStartAfterEnd,
   isValidDateParts,
   normalizeForeverRegion,
@@ -208,7 +212,7 @@ export const action: ActionFunction = async ({ request }) => {
 
   try {
     const response = await WoWForeverWeeklyPriceGroupDelta(requestPayload)
-    if ('exception' in response && typeof response.exception === 'string') {
+    if (isForeverDeltaExceptionResponse(response)) {
       return json<ForeverDeltaActionData>({
         exception: response.exception,
         request: requestPayload
@@ -216,7 +220,7 @@ export const action: ActionFunction = async ({ request }) => {
     }
 
     return json<ForeverDeltaActionData>({
-      data: response as ForeverWeeklyPriceGroupDeltaData,
+      data: response,
       request: requestPayload
     })
   } catch {
@@ -237,7 +241,11 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
   const [region, setRegion] = useState<WoWForeverRegion>(loaderData.region)
   const [startDate, setStartDate] = useState(DEFAULT_FOREVER_START_DATE)
   const [endDate, setEndDate] = useState('')
-  const [priceGroups, setPriceGroups] = useState<ForeverPriceGroup[]>([])
+  const [groupEntries, setGroupEntries] = useState<ForeverPriceGroupEntry[]>([])
+  const priceGroups = useMemo(
+    () => groupEntries.map((entry) => entry.group),
+    [groupEntries]
+  )
   const [showForm, setShowForm] = useState(true)
   const [localError, setLocalError] = useState<string | undefined>(undefined)
   const [showLocalErrorPopup, setShowLocalErrorPopup] = useState(false)
@@ -259,7 +267,7 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
       day: req.end_day ?? DEFAULT_FOREVER_END_DAY
     }
     setEndDate(isDefaultEndDate(endParts) ? '' : formatDatePartsToIso(endParts))
-    setPriceGroups(req.price_groups)
+    setGroupEntries(req.price_groups.map(createForeverPriceGroupEntry))
   }
 
   useEffect(() => {
@@ -317,7 +325,7 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
     } else {
       setEndDate('')
     }
-    setPriceGroups(data.price_groups)
+    setGroupEntries(data.price_groups.map(createForeverPriceGroupEntry))
     setLocalError(undefined)
     setShowLocalErrorPopup(false)
   }
@@ -514,31 +522,13 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
           />
 
           <PriceGroupsSection
-            priceGroups={priceGroups}
-            onPriceGroupsChange={setPriceGroups}
+            groupEntries={groupEntries}
+            onGroupEntriesChange={setGroupEntries}
             onError={(err) => {
               setLocalError(err)
               setShowLocalErrorPopup(Boolean(err))
             }}
             isSubmitting={transition.state === 'submitting'}
-            onBeforeSubmit={() => {
-              if (!parsedStart) {
-                return 'Start date must be a valid calendar date.'
-              }
-              if (endDate && !parsedEnd) {
-                return 'End date must be a valid calendar date.'
-              }
-              if (
-                isStartAfterEnd(parsedStart, {
-                  year: endYear,
-                  month: endMonth,
-                  day: endDay
-                })
-              ) {
-                return 'Start date must be on or before end date.'
-              }
-              return null
-            }}
           />
 
           <RequestPreview

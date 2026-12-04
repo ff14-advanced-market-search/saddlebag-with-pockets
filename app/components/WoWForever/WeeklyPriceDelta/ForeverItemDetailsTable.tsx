@@ -79,6 +79,7 @@ export default function ForeverItemDetailsTable({
               type="checkbox"
               checked={Boolean(visibleItems[itemName])}
               disabled={!hasWeeklyData}
+              onClick={(event) => event.stopPropagation()}
               onChange={() => onToggleItemVisibility(itemName)}
               className="form-checkbox h-4 w-4 text-blue-500 disabled:opacity-40"
             />
@@ -157,7 +158,10 @@ export default function ForeverItemDetailsTable({
             <button
               type="button"
               disabled={!hasWeeklyData}
-              onClick={() => onSelectItemForChart(row.itemID.toString())}
+              onClick={(event) => {
+                event.stopPropagation()
+                onSelectItemForChart(row.itemID.toString())
+              }}
               className="bg-black hover:bg-gray-800 text-white px-3 py-1 rounded text-sm disabled:opacity-40 disabled:cursor-not-allowed">
               {hasWeeklyData ? 'Price V Quantity' : 'No weekly data'}
             </button>
@@ -315,11 +319,13 @@ export default function ForeverItemDetailsTable({
           />
         </div>
 
-        <DebouncedInput
-          onDebouncedChange={setGlobalFilter}
-          className="p-2 border rounded min-w-[200px]"
-          placeholder="Search items..."
-        />
+        <div className="hidden sm:block">
+          <DebouncedInput
+            onDebouncedChange={setGlobalFilter}
+            className="p-2 border rounded min-w-[200px]"
+            placeholder="Search items..."
+          />
+        </div>
 
         <div className="flex-1 min-w-[200px]">
           {filteredTimestamps.length > 0 ? (
@@ -342,7 +348,7 @@ export default function ForeverItemDetailsTable({
         </div>
       </div>
 
-      <div className="hidden md:block">
+      <div className="hidden sm:block">
         <FullTable
           data={data}
           columnList={columnList as FullTableColumnList<ForeverDeltaItemData>[]}
@@ -350,7 +356,7 @@ export default function ForeverItemDetailsTable({
           sortingOrder={[]}
         />
       </div>
-      <div className="md:hidden">
+      <div className="sm:hidden">
         <MobileDeltaTable
           data={data}
           columnList={columnList}

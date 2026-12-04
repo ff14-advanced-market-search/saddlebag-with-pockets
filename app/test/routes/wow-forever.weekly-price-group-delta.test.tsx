@@ -14,6 +14,9 @@ import ForeverPriceQuantityChart, {
   buildForeverPriceQuantityTooltipHtml
 } from '~/components/WoWForever/WeeklyPriceDelta/ForeverPriceQuantityChart'
 import ForeverDeltaResults from '~/components/WoWForever/WeeklyPriceDelta/ForeverDeltaResults'
+import PriceGroupsSection, {
+  createForeverPriceGroupEntry
+} from '~/components/WoWForever/WeeklyPriceDelta/PriceGroupsSection'
 import { validateForeverImportJson } from '~/components/WoWForever/WeeklyPriceDelta/ImportSection'
 import { wowForeverItemsMap } from '~/utils/items/wowForeverItems'
 import {
@@ -21,9 +24,11 @@ import {
   DEFAULT_FOREVER_END_DAY,
   DEFAULT_FOREVER_END_MONTH,
   DEFAULT_FOREVER_END_YEAR,
+  filterForeverWeeklyDataByRange,
   formatForeverCsvGold,
   formatForeverMoneyText,
   formatForeverTimestamp,
+  isForeverWeeklyPriceGroupDeltaResponse,
   validateForeverPriceGroups,
   type ForeverDeltaGroupData,
   type ForeverWeeklyPriceGroupDeltaData,
@@ -560,7 +565,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     const singleWeekDeltaHtml = renderToStaticMarkup(
       <ForeverDeltaChartContainer
         data={singleWeekData}
-        selectedGroup="All"
+        selectedGroup={null}
         startDate="2026110800"
         endDate="2026110800"
         darkMode={false}
@@ -603,6 +608,125 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(tableText).toContain('21g10s50c')
     expect(tableText).toContain('0g41s50c')
     expect(tableHtml).toContain('/wow-forever/item-data/2840')
+    expect(tableHtml).toContain('hidden sm:block')
+    expect(tableHtml).toContain('sm:hidden')
+  })
+
+  test('supports a custom group named exception and a custom group named All', async () => {
+    const sampleGroup = buildSampleResponse().Bars
+    const exceptionNamedPayload = { exception: sampleGroup }
+
+    expect(isForeverWeeklyPriceGroupDeltaResponse(exceptionNamedPayload)).toBe(
+      true
+    )
+    expect(
+      isForeverWeeklyPriceGroupDeltaResponse({ exception: 'Server error' })
+    ).toBe(true)
+
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => exceptionNamedPayload
+    })
+
+    const result = await postDelta({
+      region: 'NA',
+      startYear: '2026',
+      startMonth: '11',
+      startDay: '1',
+      priceGroups: JSON.stringify([
+        {
+          name: 'exception',
+          item_ids: [2840],
+          categories: []
+        }
+      ])
+    })
+    expect('data' in result).toBe(true)
+    if ('data' in result) {
+      expect(result.data.exception.item_names['2840']).toBe('Copper Bar')
+    }
+
+    const customAllData: ForeverWeeklyPriceGroupDeltaData = {
+      All: sampleGroup
+    }
+    const aggregateHtml = renderToStaticMarkup(
+      <ForeverDeltaChartContainer
+        data={customAllData}
+        selectedGroup={null}
+        startDate="2026110100"
+        endDate="2026110800"
+        darkMode={false}
+        minYAxis={null}
+        maxYAxis={null}
+        onMinYAxisChange={() => {}}
+        onMaxYAxisChange={() => {}}
+        visibleItems={{ All: true }}
+        visibilityFilter=""
+        onVisibilityFilterChange={() => {}}
+        onVisibleItemsChange={() => {}}
+        filteredTimestamps={[]}
+        formatTimestamp={formatForeverTimestamp}
+      />
+    )
+    expect(aggregateHtml).toContain('All Groups - Weekly Price Deltas')
+
+    const customAllHtml = renderToStaticMarkup(
+      <ForeverDeltaChartContainer
+        data={customAllData}
+        selectedGroup="All"
+        startDate="2026110100"
+        endDate="2026110800"
+        darkMode={false}
+        minYAxis={null}
+        maxYAxis={null}
+        onMinYAxisChange={() => {}}
+        onMaxYAxisChange={() => {}}
+        visibleItems={{ 'All (Average)': true, 'Copper Bar': true }}
+        visibilityFilter=""
+        onVisibilityFilterChange={() => {}}
+        onVisibleItemsChange={() => {}}
+        filteredTimestamps={[]}
+        formatTimestamp={formatForeverTimestamp}
+      />
+    )
+    expect(customAllHtml).toContain('All - Weekly Price Deltas')
+  })
+
+  test('filterForeverWeeklyDataByRange filters narrowed ranges and preserves full array', () => {
+    const weeklyData = buildSampleResponse().Bars.item_data['2840'].weekly_data
+    const allTimestamps = ['2026110100', '2026110800']
+
+    const fullRange = filterForeverWeeklyDataByRange(
+      weeklyData,
+      '2026110100',
+      '2026110800',
+      allTimestamps
+    )
+    expect(fullRange).toBe(weeklyData)
+
+    const narrowed = filterForeverWeeklyDataByRange(
+      weeklyData,
+      '2026110800',
+      '2026110800',
+      allTimestamps
+    )
+    expect(narrowed).toHaveLength(1)
+    expect(narrowed[0].t).toBe(2026110800)
+  })
+
+  test('PriceGroupsSection renders explicit Add Item button and stable group entries', () => {
+    const entries = samplePriceGroups.map(createForeverPriceGroupEntry)
+    const html = renderToStaticMarkup(
+      <PriceGroupsSection
+        groupEntries={entries}
+        onGroupEntriesChange={() => {}}
+        onError={() => {}}
+        isSubmitting={false}
+      />
+    )
+    expect(html).toContain('Add Item')
+    expect(html).toContain('Search Price Groups')
+    expect(html).toContain(`forever-item-select-${entries[0].id}`)
   })
 })
 

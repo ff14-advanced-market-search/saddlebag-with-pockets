@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { InputWithLabel } from '~/components/form/InputWithLabel'
 import DebouncedSelectInput from '~/components/Common/DebouncedSelectInput'
 import { wowForeverItemsList } from '~/utils/items/id_to_item'
@@ -12,11 +12,11 @@ import {
 import CategorySelectionPopup from './CategorySelectionPopup'
 
 interface PriceGroupFormProps {
+  groupId: string
   group: ForeverPriceGroup
   groupIndex: number
-  currentItemName: string
   onGroupNameChange: (newName: string) => void
-  onItemSelect: (value: string) => void
+  onItemSelect: (value: string) => boolean
   onRemoveItem: (itemId: number) => void
   onCategoriesChange: (newCategories: ForeverPriceGroupCategory[]) => void
   onRemoveGroup: () => void
@@ -52,9 +52,9 @@ const getClassAndSubclassNames = (itemClass: number, itemSubclass: number) => {
 }
 
 const PriceGroupForm = ({
+  groupId,
   group,
   groupIndex,
-  currentItemName,
   onGroupNameChange,
   onItemSelect,
   onRemoveItem,
@@ -63,6 +63,42 @@ const PriceGroupForm = ({
   canRemove
 }: PriceGroupFormProps) => {
   const [showCategoryPopup, setShowCategoryPopup] = useState(false)
+  const [itemSearchError, setItemSearchError] = useState<string | null>(null)
+  const itemInputRef = useRef<HTMLInputElement>(null)
+
+  const commitItem = () => {
+    const input = itemInputRef.current
+    const rawValue = input?.value.trim() ?? ''
+    if (!rawValue) return
+
+    const resolved = onItemSelect(rawValue)
+    if (resolved) {
+      if (input) {
+        input.value = ''
+      }
+      setItemSearchError(null)
+    } else {
+      setItemSearchError(
+        'Item not found. Select a Classic item name or enter a positive numeric item ID.'
+      )
+    }
+  }
+
+  const commitItemRef = useRef(commitItem)
+  commitItemRef.current = commitItem
+
+  useEffect(() => {
+    const input = itemInputRef.current
+    if (!input) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        commitItemRef.current()
+      }
+    }
+    input.addEventListener('keydown', handleKeyDown)
+    return () => input.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   return (
     <div className="border rounded-md p-4 mb-4 dark:border-gray-600">
@@ -82,7 +118,7 @@ const PriceGroupForm = ({
 
       <InputWithLabel
         labelTitle="Group Name"
-        name={`groupName-${groupIndex}`}
+        name={`groupName-${groupId}`}
         type="text"
         value={group.name}
         onChange={(e) => onGroupNameChange(e.target.value)}
@@ -91,15 +127,34 @@ const PriceGroupForm = ({
       />
 
       <div className="mt-4">
-        <DebouncedSelectInput
-          title="Add WoW Forever item by name or numeric item ID"
-          label="Item"
-          id={`forever-item-select-${groupIndex}`}
-          selectOptions={wowForeverItemsList}
-          onSelect={onItemSelect}
-          displayValue={currentItemName}
-          placeholder="Search WoW Forever items (e.g., Copper Bar, Black Lotus)..."
-        />
+        <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+          <div className="flex-1">
+            <DebouncedSelectInput
+              ref={itemInputRef}
+              title="Add WoW Forever item by name or numeric item ID"
+              label="Item"
+              id={`forever-item-select-${groupId}`}
+              selectOptions={wowForeverItemsList}
+              onSelect={() => {
+                if (itemSearchError) {
+                  setItemSearchError(null)
+                }
+              }}
+              placeholder="Search WoW Forever items (e.g., Copper Bar, Black Lotus)..."
+            />
+          </div>
+          <button
+            type="button"
+            onClick={commitItem}
+            className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-md whitespace-nowrap">
+            Add Item
+          </button>
+        </div>
+        {itemSearchError && (
+          <p className="mt-1 text-xs text-red-500 dark:text-red-400">
+            {itemSearchError}
+          </p>
+        )}
       </div>
 
       {group.item_ids.length > 0 && (
