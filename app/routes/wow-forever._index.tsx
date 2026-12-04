@@ -1,7 +1,8 @@
 import {
   ChartBarSquareIcon,
   ClockIcon,
-  DocumentMagnifyingGlassIcon
+  DocumentMagnifyingGlassIcon,
+  DocumentTextIcon
 } from '@heroicons/react/24/outline'
 import Banner from '~/components/Common/Banner'
 import type { MetaFunction } from '@remix-run/cloudflare'
@@ -28,6 +29,13 @@ export const meta: MetaFunction = () => {
 }
 
 const recommendedQueries = [
+  {
+    name: 'Economy Reports',
+    description:
+      'Quick, shareable snapshots of the Top 10 biggest gold markets, Top 5 spiking items, and Top 5 crashing items across every WoW Forever region, ruleset, and faction.',
+    Icon: DocumentTextIcon,
+    href: '/wow-forever/economy-reports'
+  },
   {
     name: 'Marketshare Overview',
     description:
@@ -80,16 +88,16 @@ export default function Index() {
               Markets for World of Warcraft: Forever. Pick your region and
               faction. Neutral auction houses are handled by each tool.
             </p>
-            <div className="mt-8 flex justify-center space-x-4">
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
               <a
-                href="/wow-forever/marketshare/recommended"
+                href="/wow-forever/economy-reports"
                 className="inline-block bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 px-6 rounded-md shadow-md">
-                Marketshare Overview
+                Economy Reports
               </a>
               <a
-                href="/wow-forever/upload-timers"
-                className="inline-block bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-md shadow-md">
-                Upload Timers
+                href="/wow-forever/marketshare/recommended"
+                className="inline-block bg-amber-700 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-md shadow-md">
+                Marketshare Overview
               </a>
             </div>
           </div>
@@ -108,7 +116,7 @@ export default function Index() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               {recommendedQueries.map((query) => (
                 <a key={query.name} href={query.href} className="block">
                   <div className="h-full p-6 bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 hover:bg-amber-50 dark:hover:bg-amber-900/50">

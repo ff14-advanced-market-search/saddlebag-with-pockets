@@ -64,6 +64,7 @@ export const loader: LoaderFunction = () => {
   Disallow: /wow/export-search
   Disallow: /wow/marketshare
   Disallow: /wow-forever/marketshare
+  Disallow: /wow-forever/economy-reports
   Disallow: /wow-forever/weekly-price-group-delta
   Disallow: /wow/shopping-list
   Disallow: /wow/out-of-stock
