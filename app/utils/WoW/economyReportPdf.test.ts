@@ -12,8 +12,12 @@ import { downloadRetailEconomyReportPdf } from './economyReportPdf.client'
 const mockToCanvas = vi.fn()
 const mockAddPage = vi.fn()
 const mockSetFillColor = vi.fn()
+const mockSetTextColor = vi.fn()
+const mockSetFontSize = vi.fn()
 const mockRect = vi.fn()
 const mockAddImage = vi.fn()
+const mockText = vi.fn()
+const mockTextWithLink = vi.fn()
 const mockSave = vi.fn()
 
 vi.mock('html-to-image', () => ({
@@ -24,8 +28,12 @@ vi.mock('jspdf', () => ({
   jsPDF: vi.fn().mockImplementation(() => ({
     addPage: mockAddPage,
     setFillColor: mockSetFillColor,
+    setTextColor: mockSetTextColor,
+    setFontSize: mockSetFontSize,
     rect: mockRect,
     addImage: mockAddImage,
+    text: mockText,
+    textWithLink: mockTextWithLink,
     save: mockSave
   }))
 }))
@@ -34,8 +42,12 @@ beforeEach(() => {
   mockToCanvas.mockReset()
   mockAddPage.mockReset()
   mockSetFillColor.mockReset()
+  mockSetTextColor.mockReset()
+  mockSetFontSize.mockReset()
   mockRect.mockReset()
   mockAddImage.mockReset()
+  mockText.mockReset()
+  mockTextWithLink.mockReset()
   mockSave.mockReset()
 })
 
@@ -44,11 +56,30 @@ afterEach(() => {
 })
 
 describe('Retail WoW page-styled economy report PDF export', () => {
-  it('captures styled DOM in light mode, excludes interactive controls, expands wide tables, and uses Retail filename convention', async () => {
+  it('captures styled DOM in light mode, preserves searchable text and canonical source URL, excludes interactive controls, expands wide tables, and uses Retail filename convention', async () => {
     const mockDom = createMockPdfDom({
       dark: false,
       elementClientWidth: 720,
-      tableScrollWidth: 860
+      tableScrollWidth: 860,
+      surfaceRect: { left: 0, top: 0, width: 924, height: 693 },
+      textNodes: [
+        {
+          text: 'Storm Silver Ore',
+          left: 32,
+          top: 120,
+          width: 140,
+          height: 18,
+          fontSize: '14px'
+        },
+        {
+          text: '14.45g',
+          left: 420,
+          top: 120,
+          width: 60,
+          height: 18,
+          fontSize: '14px'
+        }
+      ]
     })
     const capturedCanvas = {
       width: 1600,
@@ -72,6 +103,9 @@ describe('Retail WoW page-styled economy report PDF export', () => {
       'house-selector-nav'
     ])
     expect(mockDom.overflowNode.style.overflowX).toBe('visible')
+    expect(mockDom.appendedWrapperSnapshots).toEqual([
+      { ariaHidden: 'true', inert: '' }
+    ])
     expect(mockDom.appendedToBody).toHaveLength(0)
 
     expect(mockToCanvas).toHaveBeenCalledTimes(1)
@@ -98,6 +132,32 @@ describe('Retail WoW page-styled economy report PDF export', () => {
       expect.any(Number),
       undefined,
       'FAST'
+    )
+    expect(mockText).toHaveBeenCalledWith(
+      'Storm Silver Ore',
+      expect.any(Number),
+      expect.any(Number),
+      expect.objectContaining({
+        baseline: 'top',
+        renderingMode: 'invisible'
+      })
+    )
+    expect(mockText).toHaveBeenCalledWith(
+      '14.45g',
+      expect.any(Number),
+      expect.any(Number),
+      expect.objectContaining({
+        baseline: 'top',
+        renderingMode: 'invisible'
+      })
+    )
+    expect(mockTextWithLink).toHaveBeenCalledWith(
+      'Source: https://saddlebagexchange.com/wow/economy-reports?region=EU',
+      PDF_PAGE_MARGIN_MM,
+      PDF_PAGE_HEIGHT_MM - PDF_PAGE_MARGIN_MM - 1.5,
+      {
+        url: 'https://saddlebagexchange.com/wow/economy-reports?region=EU'
+      }
     )
     expect(mockSave).toHaveBeenCalledWith(filename)
   })

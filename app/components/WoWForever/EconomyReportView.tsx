@@ -299,6 +299,7 @@ const EconomyReportView = ({
 
   const handleDownloadPdf = () => {
     const capturedRegion = data.region
+    const capturedSourceUrl = getShareUrl()
     triggerPdfExport(async (element, shouldCancel) => {
       const { downloadForeverEconomyReportPdf } = await import(
         '~/utils/WoWForever/economyReportPdf.client'
@@ -311,6 +312,7 @@ const EconomyReportView = ({
         region: capturedRegion,
         ruleset,
         faction,
+        sourceUrl: capturedSourceUrl,
         shouldCancel
       })
     })

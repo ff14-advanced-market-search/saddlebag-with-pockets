@@ -161,6 +161,9 @@ describe('exportElementToPdf', () => {
       'house-selector-nav'
     ])
     expect(mockDom.overflowNode.style.overflowX).toBe('visible')
+    expect(mockDom.appendedWrapperSnapshots).toEqual([
+      { ariaHidden: 'true', inert: '' }
+    ])
     expect(mockDom.appendedToBody).toHaveLength(0)
 
     expect(toCanvas).toHaveBeenCalledTimes(1)
@@ -322,6 +325,127 @@ describe('exportElementToPdf', () => {
     expect(toCanvas).toHaveBeenCalledTimes(1)
     expect(mockDom.appendedToBody).toHaveLength(0)
     expect(pdf.save).not.toHaveBeenCalled()
+  })
+
+  test('times out a stalled toCanvas capture, cleans up wrapper, and lets caller report failure', async () => {
+    vi.useFakeTimers()
+    try {
+      const mockDom = createMockDom({ dark: false })
+      const pdf = createMockPdf()
+      const stalledCapture = new Promise<HTMLCanvasElement>(() => undefined)
+
+      const exportPromise = exportElementToPdf({
+        element: mockDom.sourceElement,
+        filename: 'stalled.pdf',
+        doc: mockDom.doc,
+        captureTimeoutMs: 500,
+        loadLibraries: async () => ({
+          toCanvas: () => stalledCapture,
+          createPdf: () => pdf
+        })
+      })
+
+      const assertion = expect(exportPromise).rejects.toThrow(
+        'PDF capture timed out.'
+      )
+      await vi.advanceTimersByTimeAsync(500)
+      await assertion
+
+      expect(mockDom.appendedWrapperSnapshots).toEqual([
+        { ariaHidden: 'true', inert: '' }
+      ])
+      expect(mockDom.appendedToBody).toHaveLength(0)
+      expect(pdf.save).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('writes positioned invisible text layer across pages and clickable source URL footer', async () => {
+    const mockDom = createMockDom({
+      dark: false,
+      elementClientWidth: 800,
+      surfaceRect: { left: 0, top: 0, width: 800, height: 2000 },
+      textNodes: [
+        {
+          text: 'Mountain Silversage',
+          left: 40,
+          top: 100,
+          width: 180,
+          height: 20,
+          fontSize: '14px'
+        },
+        {
+          text: '1g 45s 25c',
+          left: 400,
+          top: 1600,
+          width: 90,
+          height: 18,
+          fontSize: '12px'
+        },
+        {
+          text: 'ignored script body',
+          left: 0,
+          top: 50,
+          width: 100,
+          height: 14,
+          parentTag: 'SCRIPT'
+        }
+      ]
+    })
+    const pdf = createMockPdf()
+    const capturedCanvas = {
+      width: 1600,
+      height: 4000,
+      toDataURL: () => 'data:image/png;base64,unused'
+    } as unknown as HTMLCanvasElement
+
+    await exportElementToPdf({
+      element: mockDom.sourceElement,
+      filename: 'forever-with-text-layer.pdf',
+      sourceUrl:
+        'https://saddlebagexchange.com/wow-forever/economy-reports?region=EU&auctionHouseId=110',
+      doc: mockDom.doc,
+      loadLibraries: async () => ({
+        toCanvas: async () => capturedCanvas,
+        createPdf: () => pdf
+      })
+    })
+
+    expect(pdf.addPage).toHaveBeenCalledTimes(1)
+    expect(pdf.text).toHaveBeenCalledWith(
+      'Mountain Silversage',
+      expect.any(Number),
+      expect.any(Number),
+      expect.objectContaining({
+        baseline: 'top',
+        renderingMode: 'invisible'
+      })
+    )
+    expect(pdf.text).toHaveBeenCalledWith(
+      '1g 45s 25c',
+      expect.any(Number),
+      expect.any(Number),
+      expect.objectContaining({
+        baseline: 'top',
+        renderingMode: 'invisible'
+      })
+    )
+    expect(pdf.text).not.toHaveBeenCalledWith(
+      'ignored script body',
+      expect.anything(),
+      expect.anything(),
+      expect.anything()
+    )
+    expect(pdf.textWithLink).toHaveBeenCalledTimes(2)
+    expect(pdf.textWithLink).toHaveBeenCalledWith(
+      'Source: https://saddlebagexchange.com/wow-forever/economy-reports?region=EU&auctionHouseId=110',
+      PDF_PAGE_MARGIN_MM,
+      PDF_PAGE_HEIGHT_MM - PDF_PAGE_MARGIN_MM - 1.5,
+      {
+        url: 'https://saddlebagexchange.com/wow-forever/economy-reports?region=EU&auctionHouseId=110'
+      }
+    )
   })
 })
 

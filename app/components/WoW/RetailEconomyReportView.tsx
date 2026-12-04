@@ -390,6 +390,7 @@ const RetailEconomyReportView = ({
 
   const onExportPdf = () => {
     const capturedRegion = data.region
+    const capturedSourceUrl = resolveShareUrl()
     triggerPdfExport(async (element, shouldCancel) => {
       const { downloadRetailEconomyReportPdf } = await import(
         '~/utils/WoW/economyReportPdf.client'
@@ -400,6 +401,7 @@ const RetailEconomyReportView = ({
       await downloadRetailEconomyReportPdf({
         element,
         region: capturedRegion,
+        sourceUrl: capturedSourceUrl,
         shouldCancel
       })
     })

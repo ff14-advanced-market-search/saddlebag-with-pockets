@@ -8,6 +8,7 @@ export const downloadForeverEconomyReportPdf = async ({
   region,
   ruleset,
   faction,
+  sourceUrl,
   date,
   shouldCancel,
   doc
@@ -16,6 +17,7 @@ export const downloadForeverEconomyReportPdf = async ({
   region: WoWForeverRegion
   ruleset: WoWForeverRuleset
   faction: WoWForeverMarketFaction
+  sourceUrl?: string
   date?: Date
   shouldCancel?: () => boolean
   doc?: Document
@@ -30,6 +32,7 @@ export const downloadForeverEconomyReportPdf = async ({
   return downloadPageStyledPdf({
     element,
     filename,
+    sourceUrl,
     shouldCancel,
     doc
   })

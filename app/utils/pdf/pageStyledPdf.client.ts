@@ -21,6 +21,8 @@ export const loadPdfExportLibraries = async (): Promise<PdfExportLibraries> => {
       return {
         addPage: () => doc.addPage(),
         setFillColor: (r, g, b) => doc.setFillColor(r, g, b),
+        setTextColor: (r, g, b) => doc.setTextColor(r, g, b),
+        setFontSize: (size) => doc.setFontSize(size),
         rect: (x, y, w, h, style) => doc.rect(x, y, w, h, style),
         addImage: ({ imageData, format, x, y, width, height, compression }) =>
           doc.addImage(
@@ -33,6 +35,9 @@ export const loadPdfExportLibraries = async (): Promise<PdfExportLibraries> => {
             undefined,
             compression
           ),
+        text: (text, x, y, options) => doc.text(text, x, y, options),
+        textWithLink: (text, x, y, options) =>
+          doc.textWithLink(text, x, y, options),
         save: (filename) => doc.save(filename)
       }
     }
@@ -42,11 +47,15 @@ export const loadPdfExportLibraries = async (): Promise<PdfExportLibraries> => {
 export const downloadPageStyledPdf = async ({
   element,
   filename,
+  sourceUrl,
+  captureTimeoutMs,
   shouldCancel,
   doc
 }: {
   element: HTMLElement
   filename: string
+  sourceUrl?: string
+  captureTimeoutMs?: number
   shouldCancel?: () => boolean
   doc?: Document
 }): Promise<string | null> => {
@@ -54,6 +63,8 @@ export const downloadPageStyledPdf = async ({
     element,
     filename,
     loadLibraries: loadPdfExportLibraries,
+    sourceUrl,
+    captureTimeoutMs,
     shouldCancel,
     doc
   })

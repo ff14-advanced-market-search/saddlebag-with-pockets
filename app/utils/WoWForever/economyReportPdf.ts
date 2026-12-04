@@ -4,23 +4,30 @@ import type { WoWForeverMarketFaction } from '~/utils/WoWForever/economyReports'
 export {
   computePdfPageSlices,
   exportElementToPdf,
+  extractPdfTextLayer,
   getCaptureBackgroundColor,
+  PDF_CAPTURE_TIMEOUT_MS,
   PDF_DARK_BACKGROUND,
   PDF_EXCLUDE_ATTRIBUTE,
   PDF_EXPORT_ERROR_MESSAGE,
+  PDF_FOOTER_HEIGHT_MM,
   PDF_LIGHT_BACKGROUND,
   PDF_PAGE_HEIGHT_MM,
   PDF_PAGE_MARGIN_MM,
   PDF_PAGE_WIDTH_MM,
   prepareOffscreenCaptureSurface,
   runEconomyReportPdfExport,
+  sanitizePdfText,
   shouldIncludeNodeInPdfCapture,
+  type PdfCapturedTextLayer,
   type PdfCaptureOptions,
   type PdfDocumentLike,
   type PdfExportLibraries,
   type PdfImageOptions,
   type PdfPageLayout,
-  type PdfPageSlice
+  type PdfPageSlice,
+  type PdfTextFragment,
+  type PdfTextOptions
 } from '~/utils/pdf/pageStyledPdf'
 
 export const buildForeverEconomyReportPdfFilename = ({
