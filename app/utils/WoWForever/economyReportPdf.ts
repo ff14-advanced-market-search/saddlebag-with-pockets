@@ -261,6 +261,7 @@ export const exportElementToPdf = async ({
   element,
   filename,
   loadLibraries,
+  shouldCancel,
   doc = typeof document !== 'undefined' ? document : undefined,
   pixelRatio = 2,
   pageWidthMm = PDF_PAGE_WIDTH_MM,
@@ -270,17 +271,26 @@ export const exportElementToPdf = async ({
   element: HTMLElement
   filename: string
   loadLibraries: () => Promise<PdfExportLibraries>
+  shouldCancel?: () => boolean
   doc?: Document
   pixelRatio?: number
   pageWidthMm?: number
   pageHeightMm?: number
   marginMm?: number
-}): Promise<void> => {
+}): Promise<boolean> => {
   if (!doc?.body) {
     throw new Error('PDF export is only available in the browser.')
   }
 
+  if (shouldCancel?.()) {
+    return false
+  }
+
   const { toCanvas, createPdf } = await loadLibraries()
+  if (shouldCancel?.()) {
+    return false
+  }
+
   const themeBg = getCaptureBackgroundColor(doc)
   const { surface, cleanup } = prepareOffscreenCaptureSurface(
     element,
@@ -299,6 +309,10 @@ export const exportElementToPdf = async ({
     })
   } finally {
     cleanup()
+  }
+
+  if (shouldCancel?.()) {
+    return false
   }
 
   const { renderWidthMm, slices } = computePdfPageSlices({
@@ -330,6 +344,7 @@ export const exportElementToPdf = async ({
   })
 
   pdf.save(filename)
+  return true
 }
 
 export const runEconomyReportPdfExport = async ({
@@ -338,7 +353,8 @@ export const runEconomyReportPdfExport = async ({
   isExporting,
   setIsExporting,
   setPdfError,
-  exportPdf
+  exportPdf,
+  isCurrent = () => true
 }: {
   hasReport: boolean
   element: HTMLElement | null
@@ -346,6 +362,7 @@ export const runEconomyReportPdfExport = async ({
   setIsExporting: (next: boolean) => void
   setPdfError: (message: string | null) => void
   exportPdf: (element: HTMLElement) => Promise<unknown>
+  isCurrent?: () => boolean
 }): Promise<boolean> => {
   if (!hasReport || !element || isExporting) {
     return false
@@ -356,11 +373,15 @@ export const runEconomyReportPdfExport = async ({
 
   try {
     await exportPdf(element)
-    return true
+    return isCurrent()
   } catch {
-    setPdfError(PDF_EXPORT_ERROR_MESSAGE)
+    if (isCurrent()) {
+      setPdfError(PDF_EXPORT_ERROR_MESSAGE)
+    }
     return false
   } finally {
-    setIsExporting(false)
+    if (isCurrent()) {
+      setIsExporting(false)
+    }
   }
 }

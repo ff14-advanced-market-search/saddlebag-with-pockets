@@ -47,14 +47,16 @@ export const downloadForeverEconomyReportPdf = async ({
   region,
   ruleset,
   faction,
-  date
+  date,
+  shouldCancel
 }: {
   element: HTMLElement
   region: WoWForeverRegion
   ruleset: WoWForeverRuleset
   faction: WoWForeverMarketFaction
   date?: Date
-}): Promise<string> => {
+  shouldCancel?: () => boolean
+}): Promise<string | null> => {
   const filename = buildForeverEconomyReportPdfFilename({
     region,
     ruleset,
@@ -62,11 +64,12 @@ export const downloadForeverEconomyReportPdf = async ({
     date
   })
 
-  await exportElementToPdf({
+  const exported = await exportElementToPdf({
     element,
     filename,
-    loadLibraries: loadPdfExportLibraries
+    loadLibraries: loadPdfExportLibraries,
+    shouldCancel
   })
 
-  return filename
+  return exported ? filename : null
 }

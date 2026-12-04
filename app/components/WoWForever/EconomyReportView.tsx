@@ -236,11 +236,30 @@ const EconomyReportView = ({
   const isLoading = navigation.state === 'loading'
   const reportRef = useRef<HTMLDivElement | null>(null)
   const isExportingPdfRef = useRef(false)
+  const isMountedRef = useRef(true)
+  const exportOperationIdRef = useRef(0)
+  const activeReportRef = useRef({
+    region: data.region,
+    auctionHouseId: data.auctionHouseId,
+    report: data.report
+  })
+  activeReportRef.current = {
+    region: data.region,
+    auctionHouseId: data.auctionHouseId,
+    report: data.report
+  }
   const [copyFeedback, setCopyFeedback] = useState<
     'link' | 'summary' | 'error' | null
   >(null)
   const [isExportingPdf, setIsExportingPdf] = useState(false)
   const [pdfError, setPdfError] = useState<string | null>(null)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!copyFeedback) return
@@ -249,8 +268,11 @@ const EconomyReportView = ({
   }, [copyFeedback])
 
   useEffect(() => {
+    exportOperationIdRef.current += 1
+    isExportingPdfRef.current = false
+    setIsExportingPdf(false)
     setPdfError(null)
-  }, [data.region, data.auctionHouseId])
+  }, [data.region, data.auctionHouseId, data.report])
 
   const { ruleset, faction } = parseForeverAuctionHouse(data.auctionHouseId)
   const reportPath = buildForeverEconomyReportPath(
@@ -300,24 +322,43 @@ const EconomyReportView = ({
   }
 
   const handleDownloadPdf = () => {
+    const operationId = exportOperationIdRef.current + 1
+    const capturedRegion = data.region
+    const capturedAuctionHouseId = data.auctionHouseId
+    const capturedReport = data.report
+    const isCurrentExport = () =>
+      isMountedRef.current &&
+      exportOperationIdRef.current === operationId &&
+      activeReportRef.current.region === capturedRegion &&
+      activeReportRef.current.auctionHouseId === capturedAuctionHouseId &&
+      activeReportRef.current.report === capturedReport
+
     void runEconomyReportPdfExport({
-      hasReport: Boolean(data.report) && !isLoading,
+      hasReport: Boolean(capturedReport) && !isLoading,
       element: reportRef.current,
       isExporting: isExportingPdf || isExportingPdfRef.current,
       setIsExporting: (next) => {
+        if (next) {
+          exportOperationIdRef.current = operationId
+        }
         isExportingPdfRef.current = next
         setIsExportingPdf(next)
       },
       setPdfError,
+      isCurrent: isCurrentExport,
       exportPdf: async (element) => {
         const { downloadForeverEconomyReportPdf } = await import(
           '~/utils/WoWForever/economyReportPdf.client'
         )
+        if (!isCurrentExport()) {
+          return
+        }
         await downloadForeverEconomyReportPdf({
           element,
-          region: data.region,
+          region: capturedRegion,
           ruleset,
-          faction
+          faction,
+          shouldCancel: () => !isCurrentExport()
         })
       }
     })

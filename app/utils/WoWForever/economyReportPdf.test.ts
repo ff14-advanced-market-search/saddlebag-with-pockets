@@ -382,6 +382,69 @@ describe('exportElementToPdf', () => {
     expect(mockDom.appendedToBody).toHaveLength(0)
     expect(pdf.save).not.toHaveBeenCalled()
   })
+
+  test('cancels before DOM capture when shouldCancel flips while loading libraries', async () => {
+    const mockDom = createMockDom({ dark: false })
+    const pdf = createMockPdf()
+    let canceled = false
+    const toCanvas = vi.fn<PdfExportLibraries['toCanvas']>(
+      async () =>
+        ({
+          width: 1000,
+          height: 800,
+          toDataURL: () => 'data:image/png;base64,unused'
+        } as unknown as HTMLCanvasElement)
+    )
+
+    const exported = await exportElementToPdf({
+      element: mockDom.sourceElement,
+      filename: 'wow-forever-economy-report-na-normal-alliance-2026-12-03.pdf',
+      doc: mockDom.doc,
+      shouldCancel: () => canceled,
+      loadLibraries: async () => {
+        canceled = true
+        return {
+          toCanvas,
+          createPdf: () => pdf
+        }
+      }
+    })
+
+    expect(exported).toBe(false)
+    expect(toCanvas).not.toHaveBeenCalled()
+    expect(mockDom.appendedToBody).toHaveLength(0)
+    expect(pdf.save).not.toHaveBeenCalled()
+  })
+
+  test('cancels before saving and cleans up when shouldCancel flips during capture', async () => {
+    const mockDom = createMockDom({ dark: false })
+    const pdf = createMockPdf()
+    let canceled = false
+    const toCanvas = vi.fn<PdfExportLibraries['toCanvas']>(async () => {
+      canceled = true
+      return {
+        width: 1000,
+        height: 800,
+        toDataURL: () => 'data:image/png;base64,stale'
+      } as unknown as HTMLCanvasElement
+    })
+
+    const exported = await exportElementToPdf({
+      element: mockDom.sourceElement,
+      filename: 'wow-forever-economy-report-na-normal-alliance-2026-12-03.pdf',
+      doc: mockDom.doc,
+      shouldCancel: () => canceled,
+      loadLibraries: async () => ({
+        toCanvas,
+        createPdf: () => pdf
+      })
+    })
+
+    expect(exported).toBe(false)
+    expect(toCanvas).toHaveBeenCalledTimes(1)
+    expect(mockDom.appendedToBody).toHaveLength(0)
+    expect(pdf.save).not.toHaveBeenCalled()
+  })
 })
 
 describe('runEconomyReportPdfExport', () => {
@@ -468,5 +531,50 @@ describe('runEconomyReportPdfExport', () => {
     expect(exportPdf).not.toHaveBeenCalled()
     expect(setIsExporting).not.toHaveBeenCalled()
     expect(setPdfError).not.toHaveBeenCalled()
+  })
+
+  test('ignores stale export errors and state resets after report identity changes', async () => {
+    const exportingStates: Array<boolean> = []
+    const errorStates: Array<string | null> = []
+    let current = true
+
+    const result = await runEconomyReportPdfExport({
+      hasReport: true,
+      element: {} as HTMLElement,
+      isExporting: false,
+      setIsExporting: (next) => exportingStates.push(next),
+      setPdfError: (message) => errorStates.push(message),
+      isCurrent: () => current,
+      exportPdf: async () => {
+        current = false
+        throw new Error('previous report capture failed')
+      }
+    })
+
+    expect(result).toBe(false)
+    expect(exportingStates).toEqual([true])
+    expect(errorStates).toEqual([null])
+  })
+
+  test('returns false without resetting exporting state if report changes before export resolves', async () => {
+    const exportingStates: Array<boolean> = []
+    const errorStates: Array<string | null> = []
+    let current = true
+
+    const result = await runEconomyReportPdfExport({
+      hasReport: true,
+      element: {} as HTMLElement,
+      isExporting: false,
+      setIsExporting: (next) => exportingStates.push(next),
+      setPdfError: (message) => errorStates.push(message),
+      isCurrent: () => current,
+      exportPdf: async () => {
+        current = false
+      }
+    })
+
+    expect(result).toBe(false)
+    expect(exportingStates).toEqual([true])
+    expect(errorStates).toEqual([null])
   })
 })
