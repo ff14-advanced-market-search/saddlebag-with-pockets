@@ -61,8 +61,8 @@ export default function AAAListButton<DataType extends { itemID: number }>({
   pricePrecision = 2
 }: AAAListProps<DataType>) {
   const [isOpen, setIsOpen] = useState(false)
-  const [minValue, setMinValue] = useState('10000')
-  const [minPrice, setMinPrice] = useState('1000')
+  const [minValue, setMinValue] = useState('100')
+  const [minPrice, setMinPrice] = useState('10')
   const [discount, setDiscount] = useState('30')
 
   const handleCopy = () => {
