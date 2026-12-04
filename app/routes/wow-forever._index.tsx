@@ -1,4 +1,5 @@
 import {
+  ChartBarSquareIcon,
   ClockIcon,
   DocumentMagnifyingGlassIcon
 } from '@heroicons/react/24/outline'
@@ -27,6 +28,13 @@ export const meta: MetaFunction = () => {
 }
 
 const recommendedQueries = [
+  {
+    name: 'Marketshare Overview',
+    description:
+      'Find the top gold-making items and materials on your WoW Forever auction house with treemap charts, copper-precision prices, and ad-hoc daily sales.',
+    Icon: ChartBarSquareIcon,
+    href: '/wow-forever/marketshare/recommended'
+  },
   {
     name: 'Upload Timers',
     description:
@@ -67,8 +75,13 @@ export default function Index() {
             </p>
             <div className="mt-8 flex justify-center space-x-4">
               <a
-                href="/wow-forever/upload-timers"
+                href="/wow-forever/marketshare/recommended"
                 className="inline-block bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 px-6 rounded-md shadow-md">
+                Marketshare Overview
+              </a>
+              <a
+                href="/wow-forever/upload-timers"
+                className="inline-block bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-md shadow-md">
                 Upload Timers
               </a>
             </div>

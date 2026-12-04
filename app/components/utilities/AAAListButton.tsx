@@ -4,6 +4,7 @@ import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react'
 
 export interface AAAListProps<DataType> {
   data: Array<DataType>
+  pricePrecision?: number
 }
 
 /**
@@ -19,59 +20,59 @@ export interface AAAListProps<DataType> {
  *   - Writes a JSON string of filtered and processed data to the clipboard.
  *   - Uses state to manage the dialog visibility and stores user input values.
  */
+export const formatAAAListData = <DataType extends { itemID: number }>(
+  data: Array<DataType>,
+  minValue: string,
+  minPrice: string,
+  discount: string,
+  pricePrecision = 2
+): Record<number, number> => {
+  const minMarketValue = parseFloat(minValue) || 0
+  const minPriceValue = parseFloat(minPrice) || 0
+  const discountPercent = parseFloat(discount) || 0
+  const precisionScale = 10 ** pricePrecision
+
+  return data.reduce((acc, item) => {
+    const marketValue =
+      'estimatedRegionMarketValue' in item
+        ? (item as any).estimatedRegionMarketValue
+        : (item as any).historicMarketValue
+
+    const price =
+      'avgTSMPrice' in item
+        ? (item as any).avgTSMPrice
+        : (item as any).historicPrice
+
+    if (marketValue < minMarketValue || price < minPriceValue) return acc
+
+    const discountedPrice =
+      Math.round(price * (discountPercent / 100) * precisionScale) /
+      precisionScale
+
+    return {
+      ...acc,
+      [item.itemID]: discountedPrice
+    }
+  }, {} as Record<number, number>)
+}
+
 export default function AAAListButton<DataType extends { itemID: number }>({
-  data
+  data,
+  pricePrecision = 2
 }: AAAListProps<DataType>) {
   const [isOpen, setIsOpen] = useState(false)
-  const [minValue, setMinValue] = useState('10000')
-  const [minPrice, setMinPrice] = useState('1000')
+  const [minValue, setMinValue] = useState('100')
+  const [minPrice, setMinPrice] = useState('10')
   const [discount, setDiscount] = useState('30')
 
-  /**
-   * Formats data and writes it to the clipboard after applying discount and filtering conditions.
-   * @example
-   * formatDataAndCopyToClipboard(data, minValue, minPrice, discount)
-   * // Sample return value depends on the data processed.
-   * @param {Array} data - Array of objects where each object represents an item with pricing and value information.
-   * @param {string|number} minValue - Minimum market value for filtering items.
-   * @param {string|number} minPrice - Minimum price value for filtering items.
-   * @param {string|number} discount - Discount percentage to apply to the filtered items.
-   * @returns {void} This function does not return any value.
-   * @description
-   *   - Parses string inputs into integers to allow tolerant numeric filtering.
-   *   - Uses either 'estimatedRegionMarketValue' or 'historicMarketValue' for evaluating market value.
-   *   - Uses either 'avgTSMPrice' or 'historicPrice' for evaluating price.
-   *   - The processed data is copied to the clipboard in JSON format.
-   */
   const handleCopy = () => {
-    const minMarketValue = parseInt(minValue) || 0
-    const minPriceValue = parseInt(minPrice) || 0
-    const discountPercent = parseInt(discount) || 0
-
-    const formattedData = data.reduce((acc, item) => {
-      // Get market value based on data type
-      const marketValue =
-        'estimatedRegionMarketValue' in item
-          ? (item as any).estimatedRegionMarketValue
-          : (item as any).historicMarketValue
-
-      // Get price for filtering
-      const price =
-        'avgTSMPrice' in item
-          ? (item as any).avgTSMPrice
-          : (item as any).historicPrice
-
-      // Skip if below minimum values
-      if (marketValue < minMarketValue || price < minPriceValue) return acc
-
-      const discountedPrice =
-        Math.round(price * (discountPercent / 100) * 100) / 100
-
-      return {
-        ...acc,
-        [item.itemID]: discountedPrice
-      }
-    }, {})
+    const formattedData = formatAAAListData(
+      data,
+      minValue,
+      minPrice,
+      discount,
+      pricePrecision
+    )
 
     navigator.clipboard.writeText(JSON.stringify(formattedData, null, 2))
     setIsOpen(false)
@@ -100,6 +101,7 @@ export default function AAAListButton<DataType extends { itemID: number }>({
               </label>
               <input
                 type="number"
+                step="any"
                 value={minValue}
                 onChange={(e) => setMinValue(e.target.value)}
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
@@ -112,6 +114,7 @@ export default function AAAListButton<DataType extends { itemID: number }>({
               </label>
               <input
                 type="number"
+                step="any"
                 value={minPrice}
                 onChange={(e) => setMinPrice(e.target.value)}
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
