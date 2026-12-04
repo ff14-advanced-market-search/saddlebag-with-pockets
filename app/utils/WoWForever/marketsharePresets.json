@@ -4,14 +4,14 @@
     "description": "See the top 200 items and materials earning the most daily gold on your WoW Forever auction house."
   },
   {
-    "name": "High Value Items (10g+)",
-    "description": "Focus on higher-value Classic items with an average sale price of at least 10 gold.",
-    "query": "desiredAvgPrice=10"
+    "name": "High Value Items (100g+)",
+    "description": "Focus on higher-value Classic items with an average sale price of at least 100 gold.",
+    "query": "desiredAvgPrice=100"
   },
   {
-    "name": "Fast Moving Items (10+ Sales/Day)",
-    "description": "Find active markets with at least 10 estimated daily sales based on current stock and TSM sale rate.",
-    "query": "desiredSalesPerDay=10"
+    "name": "Fast Moving Items (1000+ Sales/Day)",
+    "description": "Find active markets with at least 1000 estimated daily sales based on current stock and TSM sale rate.",
+    "query": "desiredSalesPerDay=1000"
   },
   {
     "name": "Rare & Epic Items (Blue+)",
