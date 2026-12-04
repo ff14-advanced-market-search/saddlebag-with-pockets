@@ -20,7 +20,6 @@ import WoWForeverMarketshare from '~/requests/WoWForever/Marketshare'
 import { getUserSessionData } from '~/sessions.server'
 import {
   getActionUrl,
-  handleCopyButton,
   handleSearchParamChange
 } from '~/utils/urlSeachParamsHelpers'
 import {
@@ -35,6 +34,11 @@ import {
 } from '~/utils/zodHelpers'
 
 const PAGE_URL = '/wow-forever/marketshare'
+
+export const buildForeverMarketshareShareUrl = (
+  origin: string,
+  params: ForeverMarketshareFormValues
+): string => `${origin}${getActionUrl(PAGE_URL, params)}`
 
 export const defaultFormValuesForeverMarketshare: ForeverMarketshareFormValues =
   {
@@ -254,6 +258,21 @@ const Index = () => {
     setSearchParams((prev) => ({ ...prev, [name]: value }))
   }
 
+  const handleShareSearch = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    if (typeof window === 'undefined') return
+    if (!window.isSecureContext) {
+      alert('Failed to copy address to clipboard.')
+      return
+    }
+    const shareUrl = buildForeverMarketshareShareUrl(
+      window.location.origin,
+      searchParams
+    )
+    await navigator.clipboard.writeText(shareUrl)
+    alert('Address copied to clipboard')
+  }
+
   const pageTitle = 'WoW Forever Auction House Marketshare Overview'
 
   if (results && 'data' in results) {
@@ -289,7 +308,7 @@ const Index = () => {
           <div className="flex justify-end mb-2">
             <SubmitButton
               title="Share this search!"
-              onClick={handleCopyButton}
+              onClick={handleShareSearch}
               type="button"
             />
           </div>

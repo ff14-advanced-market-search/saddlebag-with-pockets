@@ -11,7 +11,6 @@ import AAAListButton from '~/components/utilities/AAAListButton'
 import CSVButton from '~/components/utilities/CSVButton'
 import ExternalLink from '~/components/utilities/ExternalLink'
 import JSONButton from '~/components/utilities/JSONButton'
-import PBSListButton from '~/components/utilities/PBSListButton'
 import type { ForeverMarketshareItem } from '~/requests/WoWForever/Marketshare'
 import type { WoWForeverRegion } from '~/utils/WoWForever'
 import { formatGoldText } from '~/utils/WoW/formatGold'
@@ -240,8 +239,7 @@ const ForeverMarketshareResults = ({
             filename="saddlebag_wow_forever_marketshare.csv"
           />
           <JSONButton data={results.data} />
-          <AAAListButton data={results.data} />
-          <PBSListButton data={results.data} />
+          <AAAListButton data={results.data} pricePrecision={4} />
         </div>
 
         <DebouncedInput
