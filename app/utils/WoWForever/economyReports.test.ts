@@ -294,7 +294,7 @@ describe('WoW Forever economy reports helpers', () => {
     expect(report.topCrashing.map((item) => item.itemID)).toEqual([904])
   })
 
-  it('formats percent changes and preserves full copper precision in Reddit summary', () => {
+  it('formats percent changes and preserves full copper precision in text summary', () => {
     expect(formatPercentChange(178.57)).toBe('+178.57%')
     expect(formatPercentChange(-64.99)).toBe('-64.99%')
     expect(formatPercentChange(0)).toBe('0%')

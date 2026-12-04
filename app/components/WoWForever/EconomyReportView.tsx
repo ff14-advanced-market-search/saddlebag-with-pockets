@@ -279,7 +279,7 @@ const EconomyReportView = ({
                 )}
                 {copyFeedback === 'summary'
                   ? 'Summary Copied!'
-                  : 'Copy Reddit Summary'}
+                  : 'Copy Summary'}
               </button>
             ) : null}
             <Link
