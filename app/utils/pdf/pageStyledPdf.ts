@@ -240,6 +240,15 @@ export const prepareOffscreenCaptureSurface = (
         htmlContainer.style.overflowX = 'visible'
       }
     })
+
+    const fadedContainers = Array.from(clone.querySelectorAll('.opacity-60'))
+    fadedContainers.forEach((container) => {
+      const htmlContainer = container as HTMLElement
+      htmlContainer.classList?.remove('opacity-60')
+      if (htmlContainer.style) {
+        htmlContainer.style.opacity = '1'
+      }
+    })
   }
 
   if (clone.style) {
@@ -335,6 +344,20 @@ const captureCanvasWithTimeout = (
     )
   })
 
+const resolveFragmentFontSizePx = (
+  computedFontSize: number,
+  firstLineHeight: number | undefined,
+  fallbackHeight: number
+): number => {
+  if (Number.isFinite(computedFontSize) && computedFontSize > 0) {
+    return computedFontSize
+  }
+  if (firstLineHeight && firstLineHeight > 0) {
+    return firstLineHeight
+  }
+  return fallbackHeight
+}
+
 const measureTextNodeFragment = ({
   textNode,
   text,
@@ -374,12 +397,11 @@ const measureTextNodeFragment = ({
     typeof range.getClientRects === 'function'
       ? range.getClientRects()[0]?.height
       : undefined
-  const fontSizePx =
-    Number.isFinite(computedFontSize) && computedFontSize > 0
-      ? computedFontSize
-      : firstLineHeight && firstLineHeight > 0
-      ? firstLineHeight
-      : rect.height
+  const fontSizePx = resolveFragmentFontSizePx(
+    computedFontSize,
+    firstLineHeight,
+    rect.height
+  )
 
   return {
     text,
@@ -391,6 +413,49 @@ const measureTextNodeFragment = ({
   }
 }
 
+const readVisibleNodeText = (node: Node): string | null => {
+  const parentTag = (
+    node as { parentElement?: { tagName?: string } | null }
+  ).parentElement?.tagName?.toUpperCase()
+  if (parentTag && SKIPPED_TEXT_TAGS.has(parentTag)) {
+    return null
+  }
+  const text = sanitizePdfText(node.nodeValue ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text || null
+}
+
+const collectWalkerTextLayer = (
+  surface: HTMLElement,
+  surfaceRect: DOMRect | null,
+  doc: Document
+): { fragments: Array<PdfTextFragment>; fallbackLines: Array<string> } => {
+  const fragments: Array<PdfTextFragment> = []
+  const fallbackLines: Array<string> = []
+  const walker = doc.createTreeWalker(surface, SHOW_TEXT_NODE_FILTER)
+
+  let current = walker.nextNode()
+  while (current) {
+    const text = readVisibleNodeText(current)
+    if (text) {
+      fallbackLines.push(text)
+      const fragment = measureTextNodeFragment({
+        textNode: current,
+        text,
+        surfaceRect,
+        doc
+      })
+      if (fragment) {
+        fragments.push(fragment)
+      }
+    }
+    current = walker.nextNode()
+  }
+
+  return { fragments, fallbackLines }
+}
+
 export const extractPdfTextLayer = (
   surface: HTMLElement,
   doc: Document
@@ -399,49 +464,30 @@ export const extractPdfTextLayer = (
     typeof surface.getBoundingClientRect === 'function'
       ? surface.getBoundingClientRect()
       : null
-  const fragments: Array<PdfTextFragment> = []
-  const fallbackLines: Array<string> = []
 
   if (typeof doc.createTreeWalker === 'function') {
-    const walker = doc.createTreeWalker(surface, SHOW_TEXT_NODE_FILTER)
-    let current = walker.nextNode()
-    while (current) {
-      const parentTag = (
-        current as { parentElement?: { tagName?: string } | null }
-      ).parentElement?.tagName?.toUpperCase()
-      if (!parentTag || !SKIPPED_TEXT_TAGS.has(parentTag)) {
-        const text = sanitizePdfText(current.nodeValue ?? '')
-          .replace(/\s+/g, ' ')
-          .trim()
-        if (text) {
-          fallbackLines.push(text)
-          const fragment = measureTextNodeFragment({
-            textNode: current,
-            text,
-            surfaceRect,
-            doc
-          })
-          if (fragment) {
-            fragments.push(fragment)
-          }
-        }
-      }
-      current = walker.nextNode()
+    const { fragments, fallbackLines } = collectWalkerTextLayer(
+      surface,
+      surfaceRect,
+      doc
+    )
+    return {
+      surfaceWidthPx: surfaceRect?.width ?? 0,
+      surfaceHeightPx: surfaceRect?.height ?? 0,
+      fragments,
+      fallbackLines
     }
-  } else {
-    const rawText = surface.textContent ?? ''
-    rawText.split(/\r?\n/).forEach((line) => {
-      const text = sanitizePdfText(line).replace(/\s+/g, ' ').trim()
-      if (text) {
-        fallbackLines.push(text)
-      }
-    })
   }
+
+  const fallbackLines = (surface.textContent ?? '')
+    .split(/\r?\n/)
+    .map((line) => sanitizePdfText(line).replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
 
   return {
     surfaceWidthPx: surfaceRect?.width ?? 0,
     surfaceHeightPx: surfaceRect?.height ?? 0,
-    fragments,
+    fragments: [],
     fallbackLines
   }
 }

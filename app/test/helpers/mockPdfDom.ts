@@ -36,6 +36,14 @@ export const createMockPdfDom = ({
   }> = []
   const removedExcluded: Array<string> = []
   const overflowNode = { style: { overflowX: 'auto' } }
+  const fadedClasses = new Set(['opacity-60', 'transition-opacity'])
+  const fadedNode = {
+    style: {} as Record<string, string>,
+    classList: {
+      remove: (cls: string) => fadedClasses.delete(cls),
+      contains: (cls: string) => fadedClasses.has(cls)
+    }
+  }
   const sliceDrawCalls: Array<Array<unknown>> = []
 
   const makeMockDiv = () => {
@@ -81,6 +89,9 @@ export const createMockPdfDom = ({
       }
       if (selector === '.overflow-x-auto') {
         return [overflowNode]
+      }
+      if (selector === '.opacity-60') {
+        return [fadedNode]
       }
       return []
     }
@@ -186,6 +197,7 @@ export const createMockPdfDom = ({
     sourceElement,
     cloneElement,
     overflowNode,
+    fadedNode,
     appendedToBody,
     appendedWrapperSnapshots,
     removedExcluded,

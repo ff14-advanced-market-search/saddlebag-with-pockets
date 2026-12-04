@@ -161,6 +161,8 @@ describe('exportElementToPdf', () => {
       'house-selector-nav'
     ])
     expect(mockDom.overflowNode.style.overflowX).toBe('visible')
+    expect(mockDom.fadedNode.classList.contains('opacity-60')).toBe(false)
+    expect(mockDom.fadedNode.style.opacity).toBe('1')
     expect(mockDom.appendedWrapperSnapshots).toEqual([
       { ariaHidden: 'true', inert: '' }
     ])

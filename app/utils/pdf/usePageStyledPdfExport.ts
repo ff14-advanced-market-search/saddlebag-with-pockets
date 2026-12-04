@@ -16,6 +16,8 @@ export const usePageStyledPdfExport = ({
   const exportOperationIdRef = useRef(0)
   const activeReportRef = useRef({ identityKey, report })
   activeReportRef.current = { identityKey, report }
+  const isLoadingRef = useRef(isLoading)
+  isLoadingRef.current = isLoading
 
   const [isExportingPdf, setIsExportingPdf] = useState(false)
   const [pdfError, setPdfError] = useState<string | null>(null)
@@ -34,6 +36,13 @@ export const usePageStyledPdfExport = ({
     setPdfError(null)
   }, [identityKey, report])
 
+  useEffect(() => {
+    if (!isLoading) return
+    exportOperationIdRef.current += 1
+    isExportingPdfRef.current = false
+    setIsExportingPdf(false)
+  }, [isLoading])
+
   const triggerPdfExport = (
     exportPdf: (
       element: HTMLElement,
@@ -45,6 +54,7 @@ export const usePageStyledPdfExport = ({
     const capturedReport = report
     const isCurrentExport = () =>
       isMountedRef.current &&
+      !isLoadingRef.current &&
       exportOperationIdRef.current === operationId &&
       activeReportRef.current.identityKey === capturedIdentityKey &&
       activeReportRef.current.report === capturedReport
