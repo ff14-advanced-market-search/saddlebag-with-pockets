@@ -144,7 +144,6 @@ export const loader: LoaderFunction = async () => {
 </url>
 <url>
   <loc>https://saddlebagexchange.com/wow-forever/weekly-price-group-delta-recommended</loc>
-  <lastmod>${currentDate}</lastmod>
   <priority>0.70</priority>
 </url>
 <url>
