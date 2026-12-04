@@ -917,8 +917,12 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       'Copper Bar',
       false
     )
-    const tsmOnlySeriesNames = (tsmOnlyOptions.series || []).map((s) => s.name)
-    expect(tsmOnlySeriesNames).toEqual(['TSM Price'])
+    const tsmOnlySeries = (tsmOnlyOptions.series || []) as Array<{
+      id?: string
+      name?: string
+    }>
+    expect(tsmOnlySeries.map((s) => s.name)).toEqual(['TSM Price'])
+    expect(tsmOnlySeries.map((s) => s.id)).toEqual(['forever-tsm-price'])
     const tsmOnlyAxes = tsmOnlyOptions.yAxis as Array<{ visible?: boolean }>
     expect(tsmOnlyAxes[0].visible).toBe(true)
     expect(tsmOnlyAxes[1].visible).toBe(false)
@@ -1030,6 +1034,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       false
     )
     const seriesList = fullSeriesOptions.series as Array<{
+      id?: string
       name: string
       data: Array<number | null>
     }>
@@ -1038,6 +1043,12 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       'Total Quantity',
       'TSM Price',
       'TSM Sales'
+    ])
+    expect(seriesList.map((s) => s.id)).toEqual([
+      'forever-min-price',
+      'forever-total-quantity',
+      'forever-tsm-price',
+      'forever-tsm-sales'
     ])
     expect(seriesList[0].data).toEqual([0.3825, 0.4297])
     expect(seriesList[1].data).toEqual([120, 95])

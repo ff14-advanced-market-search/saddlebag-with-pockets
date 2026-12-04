@@ -233,6 +233,7 @@ export const buildForeverPriceQuantityChartOptions = (
       ...(hasMinPrice
         ? [
             {
+              id: 'forever-min-price',
               name: 'Minimum Price',
               type: 'area' as const,
               data: weeklyData.map((point) =>
@@ -248,6 +249,7 @@ export const buildForeverPriceQuantityChartOptions = (
       ...(hasQuantity
         ? [
             {
+              id: 'forever-total-quantity',
               name: 'Total Quantity',
               type: 'line' as const,
               data: weeklyData.map((point) =>
@@ -262,6 +264,7 @@ export const buildForeverPriceQuantityChartOptions = (
       ...(hasTsmPrice
         ? [
             {
+              id: 'forever-tsm-price',
               name: 'TSM Price',
               type: 'line' as const,
               data: weeklyData.map((point) =>
@@ -277,6 +280,7 @@ export const buildForeverPriceQuantityChartOptions = (
       ...(hasTsmSales
         ? [
             {
+              id: 'forever-tsm-sales',
               name: 'TSM Sales',
               type: 'line' as const,
               data: weeklyData.map((point) =>
