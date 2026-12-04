@@ -381,6 +381,11 @@ const navGroups: Array<{
         external: true
       },
       {
+        name: 'Commodities Economy Reports',
+        href: '/wow/economy-reports',
+        icon: DocumentTextIcon
+      },
+      {
         name: 'Current Content Marketshare Overview',
         href: '/wow/marketshare/recommended',
         icon: ChartBarSquareIcon

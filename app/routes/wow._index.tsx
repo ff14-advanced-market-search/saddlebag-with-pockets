@@ -1,4 +1,7 @@
-import { DocumentMagnifyingGlassIcon } from '@heroicons/react/24/outline'
+import {
+  DocumentMagnifyingGlassIcon,
+  DocumentTextIcon
+} from '@heroicons/react/24/outline'
 import Banner from '~/components/Common/Banner'
 import type { MetaFunction } from '@remix-run/cloudflare'
 
@@ -93,6 +96,13 @@ const recommendedQueries = [
       'Find rarest items in the game, guaranteed to have no competition on multiple realms!',
     Icon: DocumentMagnifyingGlassIcon,
     href: '/wow/ultrarare/recommended'
+  },
+  {
+    name: 'Commodities Economy Reports',
+    description:
+      'Quick, shareable snapshots of the Top 10 biggest daily gold commodity markets, Top 5 spiking commodities, and Top 5 crashing commodities across NA and EU — with Copy Summary and PDF export.',
+    Icon: DocumentTextIcon,
+    href: '/wow/economy-reports'
   },
   {
     name: 'Current Content Marketshare Overview',
