@@ -1057,6 +1057,43 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     const fullAxes = fullSeriesOptions.yAxis as Array<{ visible?: boolean }>
     expect(fullAxes[0].visible).toBe(true)
     expect(fullAxes[1].visible).toBe(true)
+
+    const visibilityState: Record<string, boolean> = {}
+    const onVisibilityChange = (seriesId: string, visible: boolean) => {
+      visibilityState[seriesId] = visible
+    }
+    const initialWithCallbacks = buildForeverPriceQuantityChartOptions(
+      buildSampleResponse().Bars.item_data['2840'].weekly_data,
+      'Copper Bar',
+      false,
+      visibilityState,
+      onVisibilityChange
+    )
+    const hideHandler = initialWithCallbacks.plotOptions?.series?.events?.hide
+    expect(hideHandler).toBeDefined()
+    hideHandler?.call(
+      { options: { id: 'forever-min-price' } } as never,
+      {} as Event
+    )
+    expect(visibilityState['forever-min-price']).toBe(false)
+
+    const restoredOptions = buildForeverPriceQuantityChartOptions(
+      buildSampleResponse().Bars.item_data['2840'].weekly_data,
+      'Copper Bar',
+      false,
+      visibilityState,
+      onVisibilityChange
+    )
+    const restoredSeries = restoredOptions.series as Array<{
+      id?: string
+      visible?: boolean
+    }>
+    expect(
+      restoredSeries.find((s) => s.id === 'forever-min-price')?.visible
+    ).toBe(false)
+    expect(
+      restoredSeries.find((s) => s.id === 'forever-tsm-price')?.visible
+    ).toBe(true)
   })
 
   test('supports a custom group named exception and a custom group named All', async () => {

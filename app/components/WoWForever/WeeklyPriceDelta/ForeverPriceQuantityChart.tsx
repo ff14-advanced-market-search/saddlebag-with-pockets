@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import type {
   AxisLabelsFormatterContextObject,
   Options,
+  Series,
   TooltipFormatterContextObject
 } from 'highcharts'
 import Highcharts from 'highcharts'
@@ -125,9 +127,13 @@ export const buildForeverPriceQuantityTooltipHtml = (
 export const buildForeverPriceQuantityChartOptions = (
   weeklyData: ForeverWeeklyDataPoint[],
   itemName: string,
-  darkMode: boolean
+  darkMode: boolean,
+  seriesVisibility?: Record<string, boolean>,
+  onSeriesVisibilityChange?: (seriesId: string, visible: boolean) => void
 ): Options => {
   const isSinglePoint = weeklyData.length === 1
+  const isSeriesVisible = (seriesId: string) =>
+    seriesVisibility?.[seriesId] ?? true
 
   const styles = darkMode
     ? {
@@ -226,7 +232,21 @@ export const buildForeverPriceQuantityChartOptions = (
         marker: {
           enabled: true,
           radius: isSinglePoint ? 5 : 3
-        }
+        },
+        events: onSeriesVisibilityChange
+          ? {
+              hide(this: Series) {
+                if (this.options.id) {
+                  onSeriesVisibilityChange(this.options.id, false)
+                }
+              },
+              show(this: Series) {
+                if (this.options.id) {
+                  onSeriesVisibilityChange(this.options.id, true)
+                }
+              }
+            }
+          : undefined
       }
     },
     series: [
@@ -236,6 +256,7 @@ export const buildForeverPriceQuantityChartOptions = (
               id: 'forever-min-price',
               name: 'Minimum Price',
               type: 'area' as const,
+              visible: isSeriesVisible('forever-min-price'),
               data: weeklyData.map((point) =>
                 isFiniteNumber(point.p) ? point.p : null
               ),
@@ -252,6 +273,7 @@ export const buildForeverPriceQuantityChartOptions = (
               id: 'forever-total-quantity',
               name: 'Total Quantity',
               type: 'line' as const,
+              visible: isSeriesVisible('forever-total-quantity'),
               data: weeklyData.map((point) =>
                 isFiniteNumber(point.q) ? point.q : null
               ),
@@ -267,6 +289,7 @@ export const buildForeverPriceQuantityChartOptions = (
               id: 'forever-tsm-price',
               name: 'TSM Price',
               type: 'line' as const,
+              visible: isSeriesVisible('forever-tsm-price'),
               data: weeklyData.map((point) =>
                 isFiniteNumber(point.tsmP) ? point.tsmP : null
               ),
@@ -283,6 +306,7 @@ export const buildForeverPriceQuantityChartOptions = (
               id: 'forever-tsm-sales',
               name: 'TSM Sales',
               type: 'line' as const,
+              visible: isSeriesVisible('forever-tsm-sales'),
               data: weeklyData.map((point) =>
                 isFiniteNumber(point.tsmQ) ? point.tsmQ : null
               ),
@@ -319,6 +343,17 @@ export default function ForeverPriceQuantityChart({
   isDaily = false
 }: ForeverPriceQuantityChartProps) {
   const cadenceLower = isDaily ? 'daily' : 'weekly'
+  const lastItemNameRef = useRef(itemName)
+  const seriesVisibilityRef = useRef<Record<string, boolean>>({})
+
+  if (lastItemNameRef.current !== itemName) {
+    lastItemNameRef.current = itemName
+    seriesVisibilityRef.current = {}
+  }
+
+  const handleSeriesVisibilityChange = (seriesId: string, visible: boolean) => {
+    seriesVisibilityRef.current[seriesId] = visible
+  }
 
   const hasMinPrice = weeklyData?.some((point) => isFiniteNumber(point.p))
   const hasQuantity = weeklyData?.some((point) => isFiniteNumber(point.q))
@@ -342,7 +377,9 @@ export default function ForeverPriceQuantityChart({
   const options = buildForeverPriceQuantityChartOptions(
     weeklyData,
     itemName,
-    darkMode
+    darkMode,
+    seriesVisibilityRef.current,
+    handleSeriesVisibilityChange
   )
 
   return (
