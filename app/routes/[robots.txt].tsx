@@ -29,7 +29,7 @@ export const loader: LoaderFunction = () => {
   Allow: /wow-forever
   Allow: /wow-forever/upload-timers
   Allow: /wow-forever/marketshare/recommended
-  Allow: /wow-forever/weekly-price-group-delta
+  Allow: /wow-forever/weekly-price-group-delta-recommended
   Allow: /wow/marketshare/recommended
   Allow: /wow/shortage-predictor
   Allow: /wow/legacy-marketshare
@@ -64,7 +64,7 @@ export const loader: LoaderFunction = () => {
   Disallow: /wow/export-search
   Disallow: /wow/marketshare
   Disallow: /wow-forever/marketshare
-  Disallow: /wow-forever/weekly-price-group-delta-recommended
+  Disallow: /wow-forever/weekly-price-group-delta
   Disallow: /wow/shopping-list
   Disallow: /wow/out-of-stock
   Disallow: /queries/world-comparison
