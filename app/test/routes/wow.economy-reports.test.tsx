@@ -15,13 +15,14 @@ const REPORT_URL = 'https://saddlebagexchange.com/wow/economy-reports'
 const originalFetch = global.fetch
 
 let mockedLoaderData: RetailEconomyReportLoaderData
+let mockedNavigationState: 'idle' | 'loading' = 'idle'
 
 vi.mock('@remix-run/react', async () => {
   const actual = await vi.importActual('@remix-run/react')
   return {
     ...(actual as Record<string, unknown>),
     useLoaderData: () => mockedLoaderData,
-    useNavigation: () => ({ state: 'idle' }),
+    useNavigation: () => ({ state: mockedNavigationState }),
     Link: ({
       to,
       children,
@@ -40,6 +41,7 @@ vi.mock('@remix-run/react', async () => {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  mockedNavigationState = 'idle'
 })
 
 afterEach(() => {
@@ -254,6 +256,8 @@ test('page renders retail commodities report sections, Copy Summary, Download PD
   expect(html).toContain('Copy Summary')
   expect(html).not.toContain('Copy Reddit Summary')
   expect(html).toContain('Download PDF')
+  expect(html).toContain('data-pdf-exclude="true"')
+  expect(html).toContain('aria-label="Region selector" data-pdf-exclude="true"')
   expect(html).toContain('Full Retail Marketshare')
   expect(html).toContain(
     '/wow/marketshare?region=EU&amp;commodity=on&amp;desiredSalesPerDay=100'
@@ -270,6 +274,26 @@ test('page renders retail commodities report sections, Copy Summary, Download PD
   expect(html).toContain('+5,694.12%')
   expect(html).toContain('-47.4%')
   expect(html).toContain('/wow/item-data/152579?region=EU&amp;homeRealmId=604')
+})
+
+test('Download PDF is hidden when report fails to load and disabled while navigating', () => {
+  mockedLoaderData = {
+    region: 'NA',
+    exception: 'Commodity stats temporarily unavailable'
+  }
+  const errorHtml = renderToString(<WoWRetailEconomyReports />)
+  expect(errorHtml).not.toContain('Download PDF')
+
+  mockedLoaderData = {
+    region: 'NA',
+    report: buildRetailEconomyReport(sampleItems),
+    totalItemsEvaluated: sampleItems.length
+  }
+  mockedNavigationState = 'loading'
+  const loadingHtml = renderToString(<WoWRetailEconomyReports />)
+  expect(loadingHtml).toMatch(
+    /<button[^>]*disabled=""[^>]*>[\s\S]*?Download PDF<\/button>/
+  )
 })
 
 test('robots.txt disallows and sitemap.xml omits /wow/economy-reports', async () => {

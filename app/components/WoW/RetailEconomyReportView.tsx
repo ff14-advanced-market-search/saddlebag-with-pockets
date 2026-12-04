@@ -10,6 +10,7 @@ import {
   LinkIcon
 } from '@heroicons/react/24/outline'
 import type { WoWServerRegion } from '~/requests/WoW/types'
+import { usePageStyledPdfExport } from '~/utils/pdf/usePageStyledPdfExport'
 import {
   buildRetailEconomyReportPath,
   buildRetailItemDataHref,
@@ -34,7 +35,6 @@ export interface RetailEconomyReportLoaderData {
 }
 
 type CopyFeedback = 'link' | 'summary' | 'error' | null
-type PdfStatus = 'idle' | 'generating' | 'done' | 'error'
 
 const REGION_OPTIONS: ReadonlyArray<{
   code: WoWServerRegion
@@ -264,6 +264,69 @@ const BiggestMarketsTable = ({
   </section>
 )
 
+const RetailReportHeaderActions = ({
+  clipboardState,
+  hasReport,
+  isExportingPdf,
+  pendingLoad,
+  fullMarketshareUrl,
+  onCopyLink,
+  onCopySummary,
+  onDownloadPdf
+}: {
+  clipboardState: CopyFeedback
+  hasReport: boolean
+  isExportingPdf: boolean
+  pendingLoad: boolean
+  fullMarketshareUrl: string
+  onCopyLink: () => void
+  onCopySummary: () => void
+  onDownloadPdf: () => void
+}) => (
+  <div data-pdf-exclude="true" className="flex flex-wrap items-center gap-2">
+    <button
+      type="button"
+      onClick={onCopyLink}
+      className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
+      <LinkIcon className="h-4 w-4" aria-hidden="true" />
+      {clipboardState === 'link' ? 'Link Copied!' : 'Copy Link'}
+    </button>
+    {hasReport ? (
+      <>
+        <button
+          type="button"
+          onClick={onCopySummary}
+          className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+          {clipboardState === 'summary' ? (
+            <ClipboardDocumentCheckIcon
+              className="h-4 w-4"
+              aria-hidden="true"
+            />
+          ) : (
+            <ClipboardDocumentIcon className="h-4 w-4" aria-hidden="true" />
+          )}
+          {clipboardState === 'summary' ? 'Summary Copied!' : 'Copy Summary'}
+        </button>
+        <button
+          type="button"
+          onClick={onDownloadPdf}
+          disabled={isExportingPdf || pendingLoad}
+          aria-busy={isExportingPdf}
+          className="inline-flex items-center gap-1.5 rounded-md border border-blue-600 bg-white px-3 py-1.5 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-500 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-slate-700">
+          <ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" />
+          {isExportingPdf ? 'Generating PDF...' : 'Download PDF'}
+        </button>
+      </>
+    ) : null}
+    <Link
+      to={fullMarketshareUrl}
+      className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
+      <ChartBarSquareIcon className="h-4 w-4" aria-hidden="true" />
+      Full Retail Marketshare
+    </Link>
+  </div>
+)
+
 const RetailEconomyReportView = ({
   data
 }: {
@@ -272,19 +335,18 @@ const RetailEconomyReportView = ({
   const { state: navState } = useNavigation()
   const pendingLoad = navState === 'loading'
   const [clipboardState, setClipboardState] = useState<CopyFeedback>(null)
-  const [pdfStatus, setPdfStatus] = useState<PdfStatus>('idle')
+  const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
+    usePageStyledPdfExport({
+      identityKey: data.region,
+      report: data.report,
+      isLoading: pendingLoad
+    })
 
   useEffect(() => {
     if (!clipboardState) return
     const handle = setTimeout(() => setClipboardState(null), 2500)
     return () => clearTimeout(handle)
   }, [clipboardState])
-
-  useEffect(() => {
-    if (pdfStatus !== 'done' && pdfStatus !== 'error') return
-    const handle = setTimeout(() => setPdfStatus('idle'), 3000)
-    return () => clearTimeout(handle)
-  }, [pdfStatus])
 
   const regionTitle = getRetailRegionLabel(data.region)
   const canonicalPath = buildRetailEconomyReportPath(data.region)
@@ -326,36 +388,27 @@ const RetailEconomyReportView = ({
     void writeToClipboard(summaryText, 'summary')
   }
 
-  const onExportPdf = async () => {
-    if (!data.report || pdfStatus === 'generating') return
-    setPdfStatus('generating')
-    try {
-      const pdfModule = await import('~/utils/WoW/economyReportPdf.client')
-      const isDark =
-        typeof document !== 'undefined' &&
-        document.documentElement.classList.contains('dark')
-      await pdfModule.downloadRetailEconomyReportPdf({
-        region: data.region,
-        report: data.report,
-        totalItemsEvaluated: data.totalItemsEvaluated ?? 0,
-        shareUrl: resolveShareUrl(),
-        darkMode: isDark
+  const onExportPdf = () => {
+    const capturedRegion = data.region
+    const capturedSourceUrl = resolveShareUrl()
+    triggerPdfExport(async (element, shouldCancel) => {
+      const { downloadRetailEconomyReportPdf } = await import(
+        '~/utils/WoW/economyReportPdf.client'
+      )
+      if (shouldCancel()) {
+        return
+      }
+      await downloadRetailEconomyReportPdf({
+        element,
+        region: capturedRegion,
+        sourceUrl: capturedSourceUrl,
+        shouldCancel
       })
-      setPdfStatus('done')
-    } catch {
-      setPdfStatus('error')
-    }
+    })
   }
 
-  const pdfButtonLabel =
-    pdfStatus === 'generating'
-      ? 'Generating PDF...'
-      : pdfStatus === 'done'
-      ? 'PDF Downloaded!'
-      : 'Download PDF'
-
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-8">
+    <div ref={reportRef} className="mx-auto max-w-6xl space-y-6 pb-8">
       <header className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -371,68 +424,38 @@ const RetailEconomyReportView = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void writeToClipboard(resolveShareUrl(), 'link')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
-              <LinkIcon className="h-4 w-4" aria-hidden="true" />
-              {clipboardState === 'link' ? 'Link Copied!' : 'Copy Link'}
-            </button>
-            {data.report ? (
-              <>
-                <button
-                  type="button"
-                  onClick={onCopySummary}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
-                  {clipboardState === 'summary' ? (
-                    <ClipboardDocumentCheckIcon
-                      className="h-4 w-4"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <ClipboardDocumentIcon
-                      className="h-4 w-4"
-                      aria-hidden="true"
-                    />
-                  )}
-                  {clipboardState === 'summary'
-                    ? 'Summary Copied!'
-                    : 'Copy Summary'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void onExportPdf()}
-                  disabled={pdfStatus === 'generating'}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-blue-600 bg-white px-3 py-1.5 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-500 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-slate-700">
-                  <ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" />
-                  {pdfButtonLabel}
-                </button>
-              </>
-            ) : null}
-            <Link
-              to={fullMarketshareUrl}
-              className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
-              <ChartBarSquareIcon className="h-4 w-4" aria-hidden="true" />
-              Full Retail Marketshare
-            </Link>
-          </div>
+          <RetailReportHeaderActions
+            clipboardState={clipboardState}
+            hasReport={Boolean(data.report)}
+            isExportingPdf={isExportingPdf}
+            pendingLoad={pendingLoad}
+            fullMarketshareUrl={fullMarketshareUrl}
+            onCopyLink={() => void writeToClipboard(resolveShareUrl(), 'link')}
+            onCopySummary={onCopySummary}
+            onDownloadPdf={onExportPdf}
+          />
         </div>
 
         {clipboardState === 'error' ? (
-          <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+          <p
+            data-pdf-exclude="true"
+            className="mt-2 text-xs text-red-600 dark:text-red-400">
             Could not access clipboard in this browser context.
           </p>
         ) : null}
 
-        {pdfStatus === 'error' ? (
-          <p className="mt-2 text-xs text-red-600 dark:text-red-400">
-            Could not generate the PDF report in this browser context.
+        {pdfError ? (
+          <p
+            role="alert"
+            data-pdf-exclude="true"
+            className="mt-2 text-xs text-red-600 dark:text-red-400">
+            {pdfError}
           </p>
         ) : null}
 
         <nav
           aria-label="Region selector"
+          data-pdf-exclude="true"
           className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-gray-100 pt-4 dark:border-slate-800">
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">

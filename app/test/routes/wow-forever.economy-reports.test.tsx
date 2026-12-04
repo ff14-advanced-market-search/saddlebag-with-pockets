@@ -14,13 +14,14 @@ const REPORT_URL = 'https://saddlebagexchange.com/wow-forever/economy-reports'
 const originalFetch = global.fetch
 
 let mockedLoaderData: ForeverEconomyReportLoaderData
+let mockedNavigationState: 'idle' | 'loading' = 'idle'
 
 vi.mock('@remix-run/react', async () => {
   const actual = await vi.importActual('@remix-run/react')
   return {
     ...(actual as Record<string, unknown>),
     useLoaderData: () => mockedLoaderData,
-    useNavigation: () => ({ state: 'idle' }),
+    useNavigation: () => ({ state: mockedNavigationState }),
     Link: ({
       to,
       children,
@@ -39,6 +40,7 @@ vi.mock('@remix-run/react', async () => {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  mockedNavigationState = 'idle'
 })
 
 afterEach(() => {
@@ -252,6 +254,39 @@ test('page renders all three report sections with full copper precision and swit
   )
   expect(html).toContain('Copy Summary')
   expect(html).not.toContain('Copy Reddit Summary')
+  expect(html).toContain('Download PDF')
+  expect(html).toContain('data-pdf-exclude="true"')
+  expect(html).toContain(
+    '<nav data-pdf-exclude="true" aria-label="Auction house selector"'
+  )
+})
+
+test('Download PDF button is hidden on error states and disabled while loading', () => {
+  mockedLoaderData = {
+    region: 'NA',
+    auctionHouseId: 111,
+    auctionHouseLabel: 'Normal Alliance (111)',
+    exception: 'Marketshare data unavailable'
+  }
+
+  const errorHtml = renderToString(<WoWForeverEconomyReports />)
+  expect(errorHtml).toContain('Unable to load economy report')
+  expect(errorHtml).not.toContain('Download PDF')
+  expect(errorHtml).not.toContain('Copy Summary')
+
+  mockedLoaderData = {
+    region: 'EU',
+    auctionHouseId: 110,
+    auctionHouseLabel: 'PvP Alliance (110)',
+    report: buildForeverEconomyReport(sampleItems),
+    totalItemsEvaluated: sampleItems.length
+  }
+  mockedNavigationState = 'loading'
+
+  const loadingHtml = renderToString(<WoWForeverEconomyReports />)
+  expect(loadingHtml).toMatch(
+    /<button[^>]*disabled=""[^>]*>[\s\S]*Download PDF<\/button>/
+  )
 })
 
 test('robots.txt disallows and sitemap.xml omits /wow-forever/economy-reports', async () => {
