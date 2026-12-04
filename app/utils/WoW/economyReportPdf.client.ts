@@ -94,81 +94,154 @@ export interface RetailEconomyReportPdfOptions {
   generatedAt?: Date
 }
 
-export const LIGHT_PDF_PALETTE: PdfThemePalette = {
-  pageBg: [248, 250, 252],
-  cardBg: [255, 255, 255],
-  cardBorder: [226, 232, 240],
-  divider: [241, 245, 249],
-  headingText: [15, 23, 42],
-  bodyText: [51, 65, 85],
-  mutedText: [100, 116, 139],
-  linkText: [29, 78, 216],
-  goldText: [180, 83, 9],
-  headerAccentBar: [37, 99, 235],
-  regionPillBg: [219, 234, 254],
-  regionPillText: [30, 64, 175],
-  spikingHeaderBg: [236, 253, 245],
-  spikingHeaderBorder: [167, 243, 208],
-  spikingBadgeBg: [209, 250, 229],
-  spikingBadgeText: [6, 95, 70],
-  crashingHeaderBg: [254, 242, 242],
-  crashingHeaderBorder: [254, 202, 202],
-  crashingBadgeBg: [254, 226, 226],
-  crashingBadgeText: [153, 27, 27],
-  neutralBadgeBg: [241, 245, 249],
-  neutralBadgeText: [51, 65, 85],
-  marketsHeaderBg: [239, 246, 255],
-  marketsHeaderBorder: [191, 219, 254],
-  tableHeadBg: [248, 250, 252],
-  tableHeadText: [71, 85, 105],
-  tableRowAltBg: [248, 250, 252],
-  commodityChipBg: [241, 245, 249],
-  commodityChipText: [71, 85, 105],
-  footerBg: [241, 245, 249]
+const PALETTE_PAIRS: Record<
+  keyof PdfThemePalette,
+  readonly [RgbColor, RgbColor]
+> = {
+  pageBg: [
+    [248, 250, 252],
+    [15, 23, 42]
+  ],
+  cardBg: [
+    [255, 255, 255],
+    [30, 41, 59]
+  ],
+  cardBorder: [
+    [226, 232, 240],
+    [51, 65, 85]
+  ],
+  divider: [
+    [241, 245, 249],
+    [51, 65, 85]
+  ],
+  headingText: [
+    [15, 23, 42],
+    [248, 250, 252]
+  ],
+  bodyText: [
+    [51, 65, 85],
+    [203, 213, 225]
+  ],
+  mutedText: [
+    [100, 116, 139],
+    [148, 163, 184]
+  ],
+  linkText: [
+    [29, 78, 216],
+    [96, 165, 250]
+  ],
+  goldText: [
+    [180, 83, 9],
+    [251, 191, 36]
+  ],
+  headerAccentBar: [
+    [37, 99, 235],
+    [59, 130, 246]
+  ],
+  regionPillBg: [
+    [219, 234, 254],
+    [30, 58, 138]
+  ],
+  regionPillText: [
+    [30, 64, 175],
+    [191, 219, 254]
+  ],
+  spikingHeaderBg: [
+    [236, 253, 245],
+    [6, 78, 59]
+  ],
+  spikingHeaderBorder: [
+    [167, 243, 208],
+    [6, 95, 70]
+  ],
+  spikingBadgeBg: [
+    [209, 250, 229],
+    [6, 78, 59]
+  ],
+  spikingBadgeText: [
+    [6, 95, 70],
+    [110, 231, 183]
+  ],
+  crashingHeaderBg: [
+    [254, 242, 242],
+    [69, 10, 10]
+  ],
+  crashingHeaderBorder: [
+    [254, 202, 202],
+    [127, 29, 29]
+  ],
+  crashingBadgeBg: [
+    [254, 226, 226],
+    [69, 10, 10]
+  ],
+  crashingBadgeText: [
+    [153, 27, 27],
+    [252, 165, 165]
+  ],
+  neutralBadgeBg: [
+    [241, 245, 249],
+    [51, 65, 85]
+  ],
+  neutralBadgeText: [
+    [51, 65, 85],
+    [226, 232, 240]
+  ],
+  marketsHeaderBg: [
+    [239, 246, 255],
+    [23, 37, 84]
+  ],
+  marketsHeaderBorder: [
+    [191, 219, 254],
+    [30, 64, 175]
+  ],
+  tableHeadBg: [
+    [248, 250, 252],
+    [15, 23, 42]
+  ],
+  tableHeadText: [
+    [71, 85, 105],
+    [148, 163, 184]
+  ],
+  tableRowAltBg: [
+    [248, 250, 252],
+    [23, 33, 50]
+  ],
+  commodityChipBg: [
+    [241, 245, 249],
+    [51, 65, 85]
+  ],
+  commodityChipText: [
+    [71, 85, 105],
+    [203, 213, 225]
+  ],
+  footerBg: [
+    [241, 245, 249],
+    [30, 41, 59]
+  ]
 }
 
-export const DARK_PDF_PALETTE: PdfThemePalette = {
-  pageBg: [15, 23, 42],
-  cardBg: [30, 41, 59],
-  cardBorder: [51, 65, 85],
-  divider: [51, 65, 85],
-  headingText: [248, 250, 252],
-  bodyText: [203, 213, 225],
-  mutedText: [148, 163, 184],
-  linkText: [96, 165, 250],
-  goldText: [251, 191, 36],
-  headerAccentBar: [59, 130, 246],
-  regionPillBg: [30, 58, 138],
-  regionPillText: [191, 219, 254],
-  spikingHeaderBg: [6, 78, 59],
-  spikingHeaderBorder: [6, 95, 70],
-  spikingBadgeBg: [6, 78, 59],
-  spikingBadgeText: [110, 231, 183],
-  crashingHeaderBg: [69, 10, 10],
-  crashingHeaderBorder: [127, 29, 29],
-  crashingBadgeBg: [69, 10, 10],
-  crashingBadgeText: [252, 165, 165],
-  neutralBadgeBg: [51, 65, 85],
-  neutralBadgeText: [226, 232, 240],
-  marketsHeaderBg: [23, 37, 84],
-  marketsHeaderBorder: [30, 64, 175],
-  tableHeadBg: [15, 23, 42],
-  tableHeadText: [148, 163, 184],
-  tableRowAltBg: [23, 33, 50],
-  commodityChipBg: [51, 65, 85],
-  commodityChipText: [203, 213, 225],
-  footerBg: [30, 41, 59]
-}
+const buildThemePalette = (index: 0 | 1): PdfThemePalette =>
+  Object.fromEntries(
+    Object.entries(PALETTE_PAIRS).map(([key, pair]) => [key, pair[index]])
+  ) as unknown as PdfThemePalette
+
+export const LIGHT_PDF_PALETTE: PdfThemePalette = buildThemePalette(0)
+export const DARK_PDF_PALETTE: PdfThemePalette = buildThemePalette(1)
 
 export const getPdfThemePalette = (darkMode: boolean): PdfThemePalette =>
   darkMode ? DARK_PDF_PALETTE : LIGHT_PDF_PALETTE
 
 /**
  * Built-in jsPDF Helvetica uses WinAnsiEncoding; normalize symbols such as
- * arrows and math inequalities so exported PDFs never contain garbled glyphs.
+ * smart quotes, arrows, and math inequalities so exported PDFs never lose
+ * apostrophes or render garbled glyphs.
  */
 export const sanitizePdfText = (value: string): string =>
   value
+    .replaceAll('\u2019', "'")
+    .replaceAll('\u2018', "'")
+    .replaceAll('\u201C', '"')
+    .replaceAll('\u201D', '"')
     .replaceAll('\u2192', '->')
     .replaceAll('\u2265', '>=')
     .replaceAll('\u2264', '<=')
@@ -208,27 +281,111 @@ const truncateToWidth = (
   return clean.slice(0, end).trimEnd() + ellipsis
 }
 
+const formatCompactRetailPercentChange = (percentChange: number): string => {
+  if (!Number.isFinite(percentChange)) return '0%'
+  const sign = percentChange > 0 ? '+' : percentChange < 0 ? '-' : ''
+  const abs = Math.abs(percentChange)
+  if (abs >= 1_000_000_000) {
+    return `${sign}${(abs / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}B%`
+  }
+  if (abs >= 1_000_000) {
+    return `${sign}${(abs / 1_000_000).toFixed(1).replace(/\.0$/, '')}M%`
+  }
+  if (abs >= 10_000) {
+    return `${sign}${(abs / 1_000).toFixed(1).replace(/\.0$/, '')}K%`
+  }
+  return formatRetailPercentChange(percentChange)
+}
+
+interface PercentPillLayout {
+  label: string
+  fontSize: number
+  pillWidth: number
+  pillHeight: number
+}
+
+const measurePercentPill = (
+  doc: PdfDocLike,
+  percentChange: number,
+  maxWidth: number
+): PercentPillLayout => {
+  const fullLabel = sanitizePdfText(formatRetailPercentChange(percentChange))
+  const compactLabel = sanitizePdfText(
+    formatCompactRetailPercentChange(percentChange)
+  )
+  const pillHeight = 4.8
+  const minPillWidth = Math.min(13, maxWidth)
+  const paddingForSize = (size: number) => (size >= 7 ? 5 : 3.2)
+
+  const candidates: Array<{ label: string; fontSize: number }> = [
+    { label: fullLabel, fontSize: 7.5 },
+    { label: fullLabel, fontSize: 6.5 },
+    { label: fullLabel, fontSize: 5.6 }
+  ]
+  if (compactLabel !== fullLabel) {
+    candidates.push(
+      { label: compactLabel, fontSize: 7.5 },
+      { label: compactLabel, fontSize: 6.5 },
+      { label: compactLabel, fontSize: 5.6 }
+    )
+  }
+
+  doc.setFont('helvetica', 'bold')
+  for (const candidate of candidates) {
+    doc.setFontSize(candidate.fontSize)
+    const width = Math.max(
+      doc.getTextWidth(candidate.label) + paddingForSize(candidate.fontSize),
+      minPillWidth
+    )
+    if (width <= maxWidth) {
+      return {
+        label: candidate.label,
+        fontSize: candidate.fontSize,
+        pillWidth: width,
+        pillHeight
+      }
+    }
+  }
+
+  const fallbackFontSize = 5.4
+  doc.setFontSize(fallbackFontSize)
+  const fallbackPadding = 2.4
+  const truncated = truncateToWidth(
+    doc,
+    compactLabel,
+    Math.max(maxWidth - fallbackPadding, 4)
+  )
+  return {
+    label: truncated,
+    fontSize: fallbackFontSize,
+    pillWidth: Math.min(
+      Math.max(doc.getTextWidth(truncated) + fallbackPadding, minPillWidth),
+      maxWidth
+    ),
+    pillHeight
+  }
+}
+
 const drawPercentPill = ({
   doc,
   percentChange,
   rightX,
   centerY,
-  palette
+  palette,
+  maxWidth = Number.POSITIVE_INFINITY,
+  layout
 }: {
   doc: PdfDocLike
   percentChange: number
   rightX: number
   centerY: number
   palette: PdfThemePalette
+  maxWidth?: number
+  layout?: PercentPillLayout
 }) => {
-  const label = sanitizePdfText(formatRetailPercentChange(percentChange))
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.5)
-  const textWidth = doc.getTextWidth(label)
-  const pillWidth = Math.max(textWidth + 5, 13)
-  const pillHeight = 4.8
-  const pillX = rightX - pillWidth
-  const pillY = centerY - pillHeight / 2
+  const pill = layout ?? measurePercentPill(doc, percentChange, maxWidth)
+  const pillX = rightX - pill.pillWidth
+  const pillY = centerY - pill.pillHeight / 2
 
   const bg =
     percentChange > 0
@@ -244,9 +401,13 @@ const drawPercentPill = ({
       : palette.neutralBadgeText
 
   applyFill(doc, bg)
-  doc.roundedRect(pillX, pillY, pillWidth, pillHeight, 2.2, 2.2, 'F')
+  doc.roundedRect(pillX, pillY, pill.pillWidth, pill.pillHeight, 2.2, 2.2, 'F')
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(pill.fontSize)
   applyText(doc, fg)
-  doc.text(label, pillX + pillWidth / 2, centerY + 1.0, { align: 'center' })
+  doc.text(pill.label, pillX + pill.pillWidth / 2, centerY + 1.0, {
+    align: 'center'
+  })
 }
 
 const drawMoverCard = ({
@@ -332,9 +493,17 @@ const drawMoverCard = ({
       doc.line(x + 2, rowTop, x + width - 2, rowTop)
     }
 
-    // Reserve right space for percentage pill
-    const pillReserve = 22
-    const textMaxWidth = width - 7 - pillReserve
+    // Measure percentage pill first so long mover names never overlap it
+    const pillRightX = x + width - 3.5
+    const maxMoverPillWidth = Math.min(28, width * 0.35)
+    const pillLayout = measurePercentPill(
+      doc,
+      item.percentChange,
+      maxMoverPillWidth
+    )
+    const pillLeftX = pillRightX - pillLayout.pillWidth
+    const nameX = x + 9.2
+    const nameMaxWidth = Math.max(pillLeftX - nameX - 2.5, 10)
 
     // Rank + Item Name
     doc.setFont('helvetica', 'bold')
@@ -346,9 +515,8 @@ const drawMoverCard = ({
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(8.2)
     applyText(doc, palette.linkText)
-    const nameX = x + 9.2
     doc.text(
-      truncateToWidth(doc, item.itemName, textMaxWidth - 5.7),
+      truncateToWidth(doc, item.itemName, nameMaxWidth),
       nameX,
       rowTop + 4.8
     )
@@ -372,9 +540,10 @@ const drawMoverCard = ({
     drawPercentPill({
       doc,
       percentChange: item.percentChange,
-      rightX: x + width - 3.5,
+      rightX: pillRightX,
       centerY: rowTop + 4.2,
-      palette
+      palette,
+      layout: pillLayout
     })
   })
 }
@@ -695,7 +864,8 @@ export const renderRetailEconomyReportPdf = (
         percentChange: item.percentChange,
         rightX: colChangeRight,
         centerY: tableBodyY + tableRowHeight / 2,
-        palette
+        palette,
+        maxWidth: colChangeRight - colHistoricRight - 2.5
       })
 
       doc.setFont('helvetica', 'normal')
@@ -769,10 +939,11 @@ export const downloadRetailEconomyReportPdf = async (
     format: 'a4'
   }) as unknown as PdfDocLike
 
-  renderRetailEconomyReportPdf(doc, options)
+  const generatedAt = options.generatedAt ?? new Date()
+  renderRetailEconomyReportPdf(doc, { ...options, generatedAt })
   const filename = buildRetailEconomyReportPdfFilename(
     options.region,
-    options.generatedAt
+    generatedAt
   )
   doc.save(filename)
   return filename

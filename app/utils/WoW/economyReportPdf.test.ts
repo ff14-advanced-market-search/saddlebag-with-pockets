@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildRetailEconomyReport,
   type RetailEconomyReportItem
@@ -14,9 +14,13 @@ import {
 } from './economyReportPdf.client'
 
 const mockSave = vi.fn()
+let lastCreatedMockDoc: ReturnType<typeof createMockPdfDoc> | null = null
 
 vi.mock('jspdf', () => ({
-  jsPDF: vi.fn().mockImplementation(() => createMockPdfDoc({ save: mockSave }))
+  jsPDF: vi.fn().mockImplementation(() => {
+    lastCreatedMockDoc = createMockPdfDoc({ save: mockSave })
+    return lastCreatedMockDoc
+  })
 }))
 
 function createMockPdfDoc(overrides?: {
@@ -72,56 +76,82 @@ function createMockPdfDoc(overrides?: {
   })
 }
 
+const makeItem = (
+  itemID: number,
+  itemName: string,
+  minPrice: number,
+  historicPrice: number,
+  salesPerDay: number,
+  currentMarketValue: number,
+  historicMarketValue: number,
+  percentChange: number,
+  state: RetailEconomyReportItem['state']
+): RetailEconomyReportItem => ({
+  itemID,
+  itemName,
+  item_class: 7,
+  item_subclass: 7,
+  minPrice,
+  historicPrice,
+  salesPerDay,
+  currentMarketValue,
+  historicMarketValue,
+  percentChange,
+  state
+})
+
 const sampleItems: Array<RetailEconomyReportItem> = [
-  {
-    itemID: 152579,
-    itemName: 'Storm Silver Ore',
-    item_class: 7,
-    item_subclass: 7,
-    minPrice: 14.45,
-    historicPrice: 15.68,
-    salesPerDay: 1733659,
-    currentMarketValue: 25051372,
-    historicMarketValue: 27183773,
-    percentChange: -7.84,
-    state: 'stable'
-  },
-  {
-    itemID: 5637,
-    itemName: 'Large Fang',
-    item_class: 7,
-    item_subclass: 11,
-    minPrice: 197,
-    historicPrice: 3.4,
-    salesPerDay: 3470,
-    currentMarketValue: 683590,
-    historicMarketValue: 11798,
-    percentChange: 5694.12,
-    state: 'spiking'
-  },
-  {
-    itemID: 238378,
-    itemName: 'Shimmersiren',
-    item_class: 7,
-    item_subclass: 8,
-    minPrice: 20.8,
-    historicPrice: 39.54,
-    salesPerDay: 62123,
-    currentMarketValue: 1292158,
-    historicMarketValue: 2456343,
-    percentChange: -47.4,
-    state: 'crashing'
-  }
+  makeItem(
+    152579,
+    'Storm Silver Ore',
+    14.45,
+    15.68,
+    1733659,
+    25051372,
+    27183773,
+    -7.84,
+    'stable'
+  ),
+  makeItem(
+    5637,
+    'Large Fang',
+    197,
+    3.4,
+    3470,
+    683590,
+    11798,
+    5694.12,
+    'spiking'
+  ),
+  makeItem(
+    238378,
+    'Shimmersiren',
+    20.8,
+    39.54,
+    62123,
+    1292158,
+    2456343,
+    -47.4,
+    'crashing'
+  )
 ]
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('Retail WoW economy report PDF helper', () => {
-  it('selects light and dark palettes cleanly and sanitizes non-WinAnsi symbols', () => {
+  it('selects light and dark palettes cleanly and preserves apostrophes when sanitizing', () => {
     expect(getPdfThemePalette(false)).toBe(LIGHT_PDF_PALETTE)
     expect(getPdfThemePalette(true)).toBe(DARK_PDF_PALETTE)
 
     expect(sanitizePdfText('3.4g → 197g • ≥ 100 × 2 — NA')).toBe(
       '3.4g -> 197g | >= 100 x 2 - NA'
     )
+    expect(sanitizePdfText('Artisan\u2019s Thread & \u201CQuotes\u201D')).toBe(
+      'Artisan\'s Thread & "Quotes"'
+    )
+    expect(sanitizePdfText('Storm Silver Ore')).toBe('Storm Silver Ore')
   })
 
   it('renders header, spiking, crashing, top markets, and page numbers', () => {
@@ -154,6 +184,139 @@ describe('Retail WoW economy report PDF helper', () => {
       DARK_PDF_PALETTE.pageBg[1],
       DARK_PDF_PALETTE.pageBg[2]
     )
+  })
+
+  it('keeps percent pills out of historic prices and long mover names using real jsPDF font metrics', async () => {
+    const { jsPDF: RealJsPDF } = await vi.importActual<typeof import('jspdf')>(
+      'jspdf'
+    )
+    const realDoc = new RealJsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4'
+    })
+
+    const recordedText: Array<{
+      content: string
+      x: number
+      y: number
+      width: number
+      align?: 'left' | 'center' | 'right'
+    }> = []
+    const recordedRoundedRects: Array<{
+      x: number
+      y: number
+      w: number
+      h: number
+    }> = []
+
+    const origText = realDoc.text.bind(realDoc)
+    const origRoundedRect = realDoc.roundedRect.bind(realDoc)
+
+    vi.spyOn(realDoc, 'text').mockImplementation(((
+      text: string | string[],
+      x: number,
+      y: number,
+      options?: { align?: 'left' | 'center' | 'right' }
+    ) => {
+      const content = Array.isArray(text) ? text.join(' ') : text
+      recordedText.push({
+        content,
+        x,
+        y,
+        width: realDoc.getTextWidth(content),
+        align: options?.align
+      })
+      return origText(text, x, y, options)
+    }) as typeof realDoc.text)
+
+    vi.spyOn(realDoc, 'roundedRect').mockImplementation(((
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      rx: number,
+      ry: number,
+      style?: string
+    ) => {
+      recordedRoundedRects.push({ x, y, w, h })
+      return origRoundedRect(x, y, w, h, rx, ry, style)
+    }) as typeof realDoc.roundedRect)
+
+    const extremeItems: Array<RetailEconomyReportItem> = [
+      makeItem(
+        9001,
+        'Artisan\u2019s Extraordinarily Long Enchanted Woven Commodity Name',
+        89786.67,
+        1.0,
+        500,
+        44893335,
+        500,
+        8978666.55,
+        'spiking'
+      ),
+      makeItem(
+        238378,
+        'Shimmersiren',
+        20.8,
+        39.54,
+        62123,
+        1292158,
+        2456343,
+        -47.4,
+        'crashing'
+      )
+    ]
+
+    renderRetailEconomyReportPdf(realDoc as unknown as PdfDocLike, {
+      region: 'NA',
+      report: buildRetailEconomyReport(extremeItems),
+      totalItemsEvaluated: 2,
+      shareUrl: 'https://saddlebagexchange.com/wow/economy-reports?region=NA',
+      darkMode: false,
+      generatedAt: new Date('2026-12-03T18:00:00Z')
+    })
+
+    // Curved apostrophe should be preserved as a straight apostrophe
+    const artisanLabels = recordedText.filter((entry) =>
+      entry.content.includes("Artisan's")
+    )
+    expect(artisanLabels.length).toBeGreaterThanOrEqual(2)
+    expect(
+      recordedText.some((entry) => entry.content.includes('Artisans'))
+    ).toBe(false)
+
+    // Normal percent values retain their exact formatting
+    expect(recordedText.some((entry) => entry.content === '-47.4%')).toBe(true)
+
+    // Table historic price right edge vs extreme percent pill left edge
+    const historicPriceEntry = recordedText.find(
+      (entry) => entry.content === '1g' && entry.align === 'right'
+    )
+    expect(historicPriceEntry).toBeDefined()
+    const tableRowY = historicPriceEntry!.y
+    const tablePill = recordedRoundedRects.find(
+      (rect) =>
+        Math.abs(rect.h - 4.8) < 0.01 &&
+        rect.y <= tableRowY &&
+        rect.y + rect.h >= tableRowY - 2 &&
+        rect.x > 130
+    )
+    expect(tablePill).toBeDefined()
+    expect(tablePill!.x).toBeGreaterThan(historicPriceEntry!.x)
+
+    // Mover card name right edge must stay strictly left of its percent pill
+    const moverNameEntry = artisanLabels.find(
+      (entry) => entry.y < tableRowY - 10
+    )
+    expect(moverNameEntry).toBeDefined()
+    const moverPill = recordedRoundedRects.find(
+      (rect) =>
+        Math.abs(rect.h - 4.8) < 0.01 &&
+        Math.abs(rect.y + rect.h / 2 - (moverNameEntry!.y - 0.6)) < 1.5
+    )
+    expect(moverPill).toBeDefined()
+    expect(moverNameEntry!.x + moverNameEntry!.width).toBeLessThan(moverPill!.x)
   })
 
   it('paginates cleanly when content exceeds page height and handles empty reports', () => {
@@ -192,10 +355,10 @@ describe('Retail WoW economy report PDF helper', () => {
     )
   })
 
-  it('dynamically imports jspdf and saves the report with a descriptive filename', async () => {
+  it('dynamically imports jspdf and uses one shared generation date for PDF and filename', async () => {
     mockSave.mockClear()
 
-    const filename = await downloadRetailEconomyReportPdf({
+    const explicitFilename = await downloadRetailEconomyReportPdf({
       region: 'EU',
       report: buildRetailEconomyReport(sampleItems),
       totalItemsEvaluated: sampleItems.length,
@@ -204,9 +367,25 @@ describe('Retail WoW economy report PDF helper', () => {
       generatedAt: new Date('2026-12-03T18:00:00Z')
     })
 
-    expect(filename).toBe(
+    expect(explicitFilename).toBe(
       'wow-retail-commodities-economy-report-eu-2026-12-03.pdf'
     )
-    expect(mockSave).toHaveBeenCalledWith(filename)
+    expect(mockSave).toHaveBeenCalledWith(explicitFilename)
+
+    // Even when omitted, PDF content and filename share a single clock read
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-03T23:59:59.999Z'))
+    const sharedDateFilename = await downloadRetailEconomyReportPdf({
+      region: 'NA',
+      report: buildRetailEconomyReport(sampleItems),
+      totalItemsEvaluated: sampleItems.length,
+      shareUrl: 'https://saddlebagexchange.com/wow/economy-reports?region=NA'
+    })
+    expect(sharedDateFilename).toBe(
+      'wow-retail-commodities-economy-report-na-2026-12-03.pdf'
+    )
+    expect(lastCreatedMockDoc?._textCalls.join('\n')).toContain(
+      'Generated 2026-12-03 UTC'
+    )
   })
 })

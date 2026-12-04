@@ -46,63 +46,75 @@ afterEach(() => {
   global.fetch = originalFetch
 })
 
+const makeFixture = (
+  itemID: number,
+  itemName: string,
+  minPrice: number,
+  historicPrice: number,
+  salesPerDay: number,
+  currentMarketValue: number,
+  historicMarketValue: number,
+  percentChange: number,
+  state: RetailEconomyReportItem['state']
+): RetailEconomyReportItem => ({
+  itemID,
+  itemName,
+  item_class: 7,
+  item_subclass: 7,
+  minPrice,
+  historicPrice,
+  salesPerDay,
+  currentMarketValue,
+  historicMarketValue,
+  percentChange,
+  state
+})
+
 const sampleItems: Array<RetailEconomyReportItem> = [
-  {
-    itemID: 152579,
-    itemName: 'Storm Silver Ore',
-    item_class: 7,
-    item_subclass: 7,
-    minPrice: 14.45,
-    historicPrice: 15.68,
-    salesPerDay: 1733659,
-    currentMarketValue: 25051372,
-    historicMarketValue: 27183773,
-    percentChange: -7.84,
-    state: 'stable',
-    currentQuantity: 347088,
-    avgQuantity: 210108,
-    currentVsAvgQuantityPercent: 165.2,
-    quantityState: 'decreasing'
-  },
-  {
-    itemID: 5637,
-    itemName: 'Large Fang',
-    item_class: 7,
-    item_subclass: 11,
-    minPrice: 197,
-    historicPrice: 3.4,
-    salesPerDay: 3470,
-    currentMarketValue: 683590,
-    historicMarketValue: 11798,
-    percentChange: 5694.12,
-    state: 'spiking'
-  },
-  {
-    itemID: 238378,
-    itemName: 'Shimmersiren',
-    item_class: 7,
-    item_subclass: 8,
-    minPrice: 20.8,
-    historicPrice: 39.54,
-    salesPerDay: 62123,
-    currentMarketValue: 1292158,
-    historicMarketValue: 2456343,
-    percentChange: -47.4,
-    state: 'crashing'
-  },
-  {
-    itemID: 999999,
-    itemName: 'Sub Silver Junk',
-    item_class: 7,
-    item_subclass: 11,
-    minPrice: 2.5,
-    historicPrice: 0.01,
-    salesPerDay: 500,
-    currentMarketValue: 1250,
-    historicMarketValue: 5,
-    percentChange: 24900,
-    state: 'spiking'
-  }
+  makeFixture(
+    152579,
+    'Storm Silver Ore',
+    14.45,
+    15.68,
+    1733659,
+    25051372,
+    27183773,
+    -7.84,
+    'stable'
+  ),
+  makeFixture(
+    5637,
+    'Large Fang',
+    197,
+    3.4,
+    3470,
+    683590,
+    11798,
+    5694.12,
+    'spiking'
+  ),
+  makeFixture(
+    238378,
+    'Shimmersiren',
+    20.8,
+    39.54,
+    62123,
+    1292158,
+    2456343,
+    -47.4,
+    'crashing'
+  ),
+  makeFixture(
+    999999,
+    'Sub Silver Junk',
+    2.5,
+    0.01,
+    500,
+    1250,
+    5,
+    24900,
+    'spiking'
+  )
 ]
 
 test('loader defaults to retail WoW session region and posts commodities query to /api/wow/itemstats', async () => {

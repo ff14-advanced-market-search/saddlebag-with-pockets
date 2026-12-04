@@ -33,120 +33,147 @@ export interface RetailEconomyReportLoaderData {
   exception?: string
 }
 
-const REGIONS: Array<{ value: WoWServerRegion; label: string }> = [
-  { value: 'NA', label: 'NA Region' },
-  { value: 'EU', label: 'EU Region' }
+type CopyFeedback = 'link' | 'summary' | 'error' | null
+type PdfStatus = 'idle' | 'generating' | 'done' | 'error'
+
+const REGION_OPTIONS: ReadonlyArray<{
+  code: WoWServerRegion
+  title: string
+}> = [
+  { code: 'NA', title: 'NA Region' },
+  { code: 'EU', title: 'EU Region' }
 ]
 
-const pillClasses = (active: boolean) =>
-  active
-    ? 'bg-blue-600 text-white shadow-sm'
-    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700'
+const TABLE_COLUMNS: ReadonlyArray<{ label: string; align: 'left' | 'right' }> =
+  [
+    { label: '#', align: 'left' },
+    { label: 'Item', align: 'left' },
+    { label: 'Daily Gold Earned', align: 'right' },
+    { label: 'Current Price', align: 'right' },
+    { label: 'Historic Avg', align: 'right' },
+    { label: '% Change', align: 'right' },
+    { label: 'Est. Sales/Day', align: 'right' }
+  ]
 
-const percentBadgeClasses = (percentChange: number) => {
-  if (percentChange > 0) {
+const getChangeToneClass = (delta: number): string => {
+  if (delta > 0) {
     return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
   }
-  if (percentChange < 0) {
+  if (delta < 0) {
     return 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300'
   }
   return 'bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-gray-200'
 }
 
-const RetailGoldPrice = ({ amount }: { amount: number }) => (
+const GoldAmount = ({ value }: { value: number }) => (
   <span className="font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
-    {formatRetailGold(amount)}
+    {formatRetailGold(value)}
   </span>
 )
 
-const MoverCard = ({
-  title,
-  subtitle,
-  items,
-  variant,
-  region,
-  emptyText
+const ChangePill = ({
+  percentChange,
+  size
 }: {
-  title: string
-  subtitle: string
-  items: Array<RetailEconomyReportItem>
-  variant: 'spiking' | 'crashing'
-  region: WoWServerRegion
-  emptyText: string
+  percentChange: number
+  size: 'sm' | 'md'
 }) => {
-  const isSpiking = variant === 'spiking'
-  const Icon = isSpiking ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
-  const headerAccent = isSpiking
+  const sizing =
+    size === 'md'
+      ? 'shrink-0 self-start px-2.5 py-1 text-sm sm:self-center'
+      : 'px-2 py-0.5 text-xs'
+  return (
+    <span
+      className={`inline-flex rounded-full font-bold tabular-nums ${sizing} ${getChangeToneClass(
+        percentChange
+      )}`}>
+      {formatRetailPercentChange(percentChange)}
+    </span>
+  )
+}
+
+const MoverListCard = ({
+  heading,
+  description,
+  entries,
+  direction,
+  region,
+  emptyNotice
+}: {
+  heading: string
+  description: string
+  entries: ReadonlyArray<RetailEconomyReportItem>
+  direction: 'up' | 'down'
+  region: WoWServerRegion
+  emptyNotice: string
+}) => {
+  const upward = direction === 'up'
+  const TrendIcon = upward ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
+  const headerTone = upward
     ? 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40'
     : 'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40'
-  const iconAccent = isSpiking
+  const iconTone = upward
     ? 'text-emerald-600 dark:text-emerald-400'
     : 'text-red-600 dark:text-red-400'
 
   return (
     <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <div className={`border-b px-4 py-3 ${headerAccent}`}>
+      <div className={`border-b px-4 py-3 ${headerTone}`}>
         <div className="flex items-center gap-2">
-          <Icon
-            className={`h-5 w-5 shrink-0 ${iconAccent}`}
+          <TrendIcon
+            className={`h-5 w-5 shrink-0 ${iconTone}`}
             aria-hidden="true"
           />
           <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-            {title}
+            {heading}
           </h2>
         </div>
         <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-          {subtitle}
+          {description}
         </p>
       </div>
 
-      {items.length === 0 ? (
+      {entries.length === 0 ? (
         <p className="px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
-          {emptyText}
+          {emptyNotice}
         </p>
       ) : (
         <ol className="divide-y divide-gray-100 dark:divide-slate-800">
-          {items.map((item, index) => (
+          {entries.map((entry, idx) => (
             <li
-              key={item.itemID}
+              key={entry.itemID}
               className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex items-baseline gap-2">
                   <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
-                    #{index + 1}
+                    {`#${idx + 1}`}
                   </span>
                   <Link
-                    to={buildRetailItemDataHref(item.itemID, region)}
+                    to={buildRetailItemDataHref(entry.itemID, region)}
                     className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
-                    {item.itemName}
+                    {entry.itemName}
                   </Link>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
                   <span className="inline-flex items-baseline gap-1">
-                    <RetailGoldPrice amount={item.historicPrice} />
+                    <GoldAmount value={entry.historicPrice} />
                     <span aria-hidden="true" className="text-gray-400">
                       →
                     </span>
-                    <RetailGoldPrice amount={item.minPrice} />
+                    <GoldAmount value={entry.minPrice} />
                   </span>
                   <span className="text-gray-400 dark:text-gray-600">•</span>
                   <span className="inline-flex items-baseline gap-1">
-                    <RetailGoldPrice amount={item.currentMarketValue} />
+                    <GoldAmount value={entry.currentMarketValue} />
                     <span>/day</span>
                   </span>
                   <span className="text-gray-400 dark:text-gray-600">•</span>
-                  <span>
-                    {formatRetailSalesPerDay(item.salesPerDay)} sales/day
-                  </span>
+                  <span>{`${formatRetailSalesPerDay(
+                    entry.salesPerDay
+                  )} sales/day`}</span>
                 </div>
               </div>
-
-              <span
-                className={`inline-flex shrink-0 self-start rounded-full px-2.5 py-1 text-sm font-bold tabular-nums sm:self-center ${percentBadgeClasses(
-                  item.percentChange
-                )}`}>
-                {formatRetailPercentChange(item.percentChange)}
-              </span>
+              <ChangePill percentChange={entry.percentChange} size="md" />
             </li>
           ))}
         </ol>
@@ -155,97 +182,177 @@ const MoverCard = ({
   )
 }
 
+const BiggestMarketsTable = ({
+  markets,
+  region
+}: {
+  markets: ReadonlyArray<RetailEconomyReportItem>
+  region: WoWServerRegion
+}) => (
+  <section className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+    <div className="border-b border-blue-200 bg-blue-50/70 px-4 py-3 dark:border-blue-900/60 dark:bg-blue-950/30">
+      <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+        Top 10 Biggest Markets
+      </h2>
+      <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
+        {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among retail commodities with ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day, with price movement vs historic average.`}
+      </p>
+    </div>
+
+    {markets.length === 0 ? (
+      <p className="px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
+        No commodity market data available for this region right now.
+      </p>
+    ) : (
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-slate-800">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-slate-800/70 dark:text-gray-400">
+            <tr>
+              {TABLE_COLUMNS.map((col) => (
+                <th
+                  key={col.label}
+                  scope="col"
+                  className={`px-4 py-2.5 ${
+                    col.align === 'right' ? 'text-right' : 'text-left'
+                  }`}>
+                  {col.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+            {markets.map((entry, idx) => (
+              <tr
+                key={entry.itemID}
+                className="hover:bg-gray-50 dark:hover:bg-slate-800/40">
+                <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-400 dark:text-gray-500 tabular-nums">
+                  {idx + 1}
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to={buildRetailItemDataHref(entry.itemID, region)}
+                      className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
+                      {entry.itemName}
+                    </Link>
+                    <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-slate-800 dark:text-gray-400">
+                      Commodity
+                    </span>
+                  </div>
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <GoldAmount value={entry.currentMarketValue} />
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <GoldAmount value={entry.minPrice} />
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <GoldAmount value={entry.historicPrice} />
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <ChangePill percentChange={entry.percentChange} size="sm" />
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                  {formatRetailSalesPerDay(entry.salesPerDay)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </section>
+)
+
 const RetailEconomyReportView = ({
   data
 }: {
   data: RetailEconomyReportLoaderData
 }) => {
-  const navigation = useNavigation()
-  const isLoading = navigation.state === 'loading'
-  const [copyFeedback, setCopyFeedback] = useState<
-    'link' | 'summary' | 'error' | null
-  >(null)
-  const [pdfState, setPdfState] = useState<
-    'idle' | 'generating' | 'done' | 'error'
-  >('idle')
+  const { state: navState } = useNavigation()
+  const pendingLoad = navState === 'loading'
+  const [clipboardState, setClipboardState] = useState<CopyFeedback>(null)
+  const [pdfStatus, setPdfStatus] = useState<PdfStatus>('idle')
 
   useEffect(() => {
-    if (!copyFeedback) return
-    const timer = setTimeout(() => setCopyFeedback(null), 2500)
-    return () => clearTimeout(timer)
-  }, [copyFeedback])
+    if (!clipboardState) return
+    const handle = setTimeout(() => setClipboardState(null), 2500)
+    return () => clearTimeout(handle)
+  }, [clipboardState])
 
   useEffect(() => {
-    if (pdfState !== 'done' && pdfState !== 'error') return
-    const timer = setTimeout(() => setPdfState('idle'), 3000)
-    return () => clearTimeout(timer)
-  }, [pdfState])
+    if (pdfStatus !== 'done' && pdfStatus !== 'error') return
+    const handle = setTimeout(() => setPdfStatus('idle'), 3000)
+    return () => clearTimeout(handle)
+  }, [pdfStatus])
 
-  const regionLabel = getRetailRegionLabel(data.region)
-  const reportPath = buildRetailEconomyReportPath(data.region)
-  const marketshareHref = buildRetailMarketshareHref(data.region)
+  const regionTitle = getRetailRegionLabel(data.region)
+  const canonicalPath = buildRetailEconomyReportPath(data.region)
+  const fullMarketshareUrl = buildRetailMarketshareHref(data.region)
 
-  const getShareUrl = () => {
-    const origin =
+  const resolveShareUrl = () => {
+    const base =
       typeof window !== 'undefined'
         ? window.location.origin
         : 'https://saddlebagexchange.com'
-    return `${origin}${reportPath}`
+    return `${base}${canonicalPath}`
   }
 
-  const copyText = async (text: string, type: 'link' | 'summary') => {
-    if (
-      typeof navigator === 'undefined' ||
-      !navigator.clipboard ||
-      typeof navigator.clipboard.writeText !== 'function'
-    ) {
-      setCopyFeedback('error')
+  const writeToClipboard = async (
+    payload: string,
+    mode: 'link' | 'summary'
+  ) => {
+    const clipboardApi =
+      typeof navigator !== 'undefined' ? navigator.clipboard : undefined
+    if (!clipboardApi || typeof clipboardApi.writeText !== 'function') {
+      setClipboardState('error')
       return
     }
     try {
-      await navigator.clipboard.writeText(text)
-      setCopyFeedback(type)
+      await clipboardApi.writeText(payload)
+      setClipboardState(mode)
     } catch {
-      setCopyFeedback('error')
+      setClipboardState('error')
     }
   }
 
-  const handleCopyLink = () => {
-    void copyText(getShareUrl(), 'link')
-  }
-
-  const handleCopySummary = () => {
+  const onCopySummary = () => {
     if (!data.report) return
-    const summary = formatRetailEconomyReportSummary({
+    const summaryText = formatRetailEconomyReportSummary({
       region: data.region,
       report: data.report,
-      shareUrl: getShareUrl()
+      shareUrl: resolveShareUrl()
     })
-    void copyText(summary, 'summary')
+    void writeToClipboard(summaryText, 'summary')
   }
 
-  const handleDownloadPdf = async () => {
-    if (!data.report || pdfState === 'generating') return
-    setPdfState('generating')
+  const onExportPdf = async () => {
+    if (!data.report || pdfStatus === 'generating') return
+    setPdfStatus('generating')
     try {
-      const { downloadRetailEconomyReportPdf } = await import(
-        '~/utils/WoW/economyReportPdf.client'
-      )
-      const darkMode =
+      const pdfModule = await import('~/utils/WoW/economyReportPdf.client')
+      const isDark =
         typeof document !== 'undefined' &&
         document.documentElement.classList.contains('dark')
-      await downloadRetailEconomyReportPdf({
+      await pdfModule.downloadRetailEconomyReportPdf({
         region: data.region,
         report: data.report,
         totalItemsEvaluated: data.totalItemsEvaluated ?? 0,
-        shareUrl: getShareUrl(),
-        darkMode
+        shareUrl: resolveShareUrl(),
+        darkMode: isDark
       })
-      setPdfState('done')
+      setPdfStatus('done')
     } catch {
-      setPdfState('error')
+      setPdfStatus('error')
     }
   }
+
+  const pdfButtonLabel =
+    pdfStatus === 'generating'
+      ? 'Generating PDF...'
+      : pdfStatus === 'done'
+      ? 'PDF Downloaded!'
+      : 'Download PDF'
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
@@ -258,7 +365,7 @@ const RetailEconomyReportView = ({
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
               Snapshot of the biggest gold markets and sharpest price moves for{' '}
               <span className="font-semibold text-blue-700 dark:text-blue-400">
-                {`${regionLabel} Commodities`}
+                {`${regionTitle} Commodities`}
               </span>{' '}
               {`(${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day).`}
             </p>
@@ -267,18 +374,18 @@ const RetailEconomyReportView = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleCopyLink}
+              onClick={() => void writeToClipboard(resolveShareUrl(), 'link')}
               className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
               <LinkIcon className="h-4 w-4" aria-hidden="true" />
-              {copyFeedback === 'link' ? 'Link Copied!' : 'Copy Link'}
+              {clipboardState === 'link' ? 'Link Copied!' : 'Copy Link'}
             </button>
             {data.report ? (
               <>
                 <button
                   type="button"
-                  onClick={handleCopySummary}
+                  onClick={onCopySummary}
                   className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
-                  {copyFeedback === 'summary' ? (
+                  {clipboardState === 'summary' ? (
                     <ClipboardDocumentCheckIcon
                       className="h-4 w-4"
                       aria-hidden="true"
@@ -289,26 +396,22 @@ const RetailEconomyReportView = ({
                       aria-hidden="true"
                     />
                   )}
-                  {copyFeedback === 'summary'
+                  {clipboardState === 'summary'
                     ? 'Summary Copied!'
                     : 'Copy Summary'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleDownloadPdf()}
-                  disabled={pdfState === 'generating'}
+                  onClick={() => void onExportPdf()}
+                  disabled={pdfStatus === 'generating'}
                   className="inline-flex items-center gap-1.5 rounded-md border border-blue-600 bg-white px-3 py-1.5 text-sm font-semibold text-blue-700 shadow-sm hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-500 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-slate-700">
                   <ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" />
-                  {pdfState === 'generating'
-                    ? 'Generating PDF...'
-                    : pdfState === 'done'
-                    ? 'PDF Downloaded!'
-                    : 'Download PDF'}
+                  {pdfButtonLabel}
                 </button>
               </>
             ) : null}
             <Link
-              to={marketshareHref}
+              to={fullMarketshareUrl}
               className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700">
               <ChartBarSquareIcon className="h-4 w-4" aria-hidden="true" />
               Full Retail Marketshare
@@ -316,13 +419,13 @@ const RetailEconomyReportView = ({
           </div>
         </div>
 
-        {copyFeedback === 'error' ? (
+        {clipboardState === 'error' ? (
           <p className="mt-2 text-xs text-red-600 dark:text-red-400">
             Could not access clipboard in this browser context.
           </p>
         ) : null}
 
-        {pdfState === 'error' ? (
+        {pdfStatus === 'error' ? (
           <p className="mt-2 text-xs text-red-600 dark:text-red-400">
             Could not generate the PDF report in this browser context.
           </p>
@@ -336,16 +439,20 @@ const RetailEconomyReportView = ({
               Region
             </span>
             <div className="flex gap-1">
-              {REGIONS.map((option) => (
-                <Link
-                  key={option.value}
-                  to={buildRetailEconomyReportPath(option.value)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${pillClasses(
-                    data.region === option.value
-                  )}`}>
-                  {option.label}
-                </Link>
-              ))}
+              {REGION_OPTIONS.map(({ code, title }) => {
+                const selected = data.region === code
+                const stateClasses = selected
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700'
+                return (
+                  <Link
+                    key={code}
+                    to={buildRetailEconomyReportPath(code)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${stateClasses}`}>
+                    {title}
+                  </Link>
+                )
+              })}
             </div>
           </div>
 
@@ -353,7 +460,7 @@ const RetailEconomyReportView = ({
             Region-wide retail commodities (shared across all realms)
           </span>
 
-          {isLoading ? (
+          {pendingLoad ? (
             <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
               Loading commodity data...
             </span>
@@ -371,129 +478,39 @@ const RetailEconomyReportView = ({
       ) : null}
 
       {data.report ? (
-        <div className={isLoading ? 'opacity-60 transition-opacity' : ''}>
+        <div className={pendingLoad ? 'opacity-60 transition-opacity' : ''}>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <MoverCard
-              title="Top 5 Spiking"
-              subtitle={`Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs regional historic average price`}
-              items={data.report.topSpiking}
-              variant="spiking"
+            <MoverListCard
+              heading="Top 5 Spiking"
+              description={`Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs regional historic average price`}
+              entries={data.report.topSpiking}
+              direction="up"
               region={data.region}
-              emptyText={`No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking in price in this region right now.`}
+              emptyNotice={`No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking in price in this region right now.`}
             />
-            <MoverCard
-              title="Top 5 Crashing"
-              subtitle={`Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs regional historic average price`}
-              items={data.report.topCrashing}
-              variant="crashing"
+            <MoverListCard
+              heading="Top 5 Crashing"
+              description={`Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs regional historic average price`}
+              entries={data.report.topCrashing}
+              direction="down"
               region={data.region}
-              emptyText={`No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing in price in this region right now.`}
+              emptyNotice={`No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing in price in this region right now.`}
             />
           </div>
 
-          <section className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="border-b border-blue-200 bg-blue-50/70 px-4 py-3 dark:border-blue-900/60 dark:bg-blue-950/30">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                Top 10 Biggest Markets
-              </h2>
-              <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-                {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among retail commodities with ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day, with price movement vs historic average.`}
-              </p>
-            </div>
+          <BiggestMarketsTable
+            markets={data.report.topMarkets}
+            region={data.region}
+          />
 
-            {data.report.topMarkets.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
-                No commodity market data available for this region right now.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-slate-800">
-                  <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-slate-800/70 dark:text-gray-400">
-                    <tr>
-                      <th scope="col" className="px-4 py-2.5 text-left">
-                        #
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-left">
-                        Item
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        Daily Gold Earned
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        Current Price
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        Historic Avg
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        % Change
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        Est. Sales/Day
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                    {data.report.topMarkets.map((item, index) => (
-                      <tr
-                        key={item.itemID}
-                        className="hover:bg-gray-50 dark:hover:bg-slate-800/40">
-                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-400 dark:text-gray-500 tabular-nums">
-                          {index + 1}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link
-                              to={buildRetailItemDataHref(
-                                item.itemID,
-                                data.region
-                              )}
-                              className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
-                              {item.itemName}
-                            </Link>
-                            <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-slate-800 dark:text-gray-400">
-                              Commodity
-                            </span>
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <RetailGoldPrice amount={item.currentMarketValue} />
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <RetailGoldPrice amount={item.minPrice} />
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <RetailGoldPrice amount={item.historicPrice} />
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <span
-                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${percentBadgeClasses(
-                              item.percentChange
-                            )}`}>
-                            {formatRetailPercentChange(item.percentChange)}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
-                          {formatRetailSalesPerDay(item.salesPerDay)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          <footer className="mt-4 rounded-lg bg-gray-50 px-4 py-3 text-xs text-gray-600 dark:bg-slate-900/70 dark:text-gray-400">
-            <p>
-              {`Computed from the top ${
-                data.totalItemsEvaluated ?? 0
-              } region-wide retail commodities matching ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${regionLabel}. Top 5 Crashing & Spiking also require ≥ ${formatRetailGold(
-                MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD
-              )} historic price and ≥ ${formatRetailGold(
-                MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
-              )} daily gold volume.`}
-            </p>
+          <footer className="mt-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-gray-400">
+            {`Computed from the top ${
+              data.totalItemsEvaluated ?? 0
+            } region-wide retail commodities matching ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${regionTitle}. Top 5 Crashing & Spiking also require ≥ ${formatRetailGold(
+              MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD
+            )} historic price and ≥ ${formatRetailGold(
+              MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
+            )} daily gold volume to filter out low-value noise.`}
           </footer>
         </div>
       ) : null}

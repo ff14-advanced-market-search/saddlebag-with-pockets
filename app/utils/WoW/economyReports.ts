@@ -95,7 +95,13 @@ export const parseRetailCommoditiesResponse = (
     return { exception: 'Invalid retail marketshare response' }
   }
   if ('exception' in body && typeof body.exception === 'string') {
-    return { exception: body.exception }
+    const trimmed = body.exception.trim()
+    return {
+      exception:
+        trimmed.length > 0
+          ? trimmed
+          : 'Unable to load retail WoW commodity market data.'
+    }
   }
   if ('data' in body && Array.isArray(body.data)) {
     const validItems = body.data.filter(isRetailEconomyReportItem)
@@ -174,16 +180,38 @@ export const isEligibleRetailPriceMover = (
   )
 }
 
+const rankRetailMovers = (
+  eligible: ReadonlyArray<RetailEconomyReportItem>,
+  direction: 'up' | 'down'
+): Array<RetailEconomyReportItem> => {
+  const isUp = direction === 'up'
+  return eligible
+    .filter((entry) =>
+      isUp ? entry.percentChange > 0 : entry.percentChange < 0
+    )
+    .sort((a, b) => {
+      const pctDiff = isUp
+        ? b.percentChange - a.percentChange
+        : a.percentChange - b.percentChange
+      if (pctDiff !== 0) return pctDiff
+      const volumeDiff = isUp
+        ? b.currentMarketValue - a.currentMarketValue
+        : b.historicMarketValue - a.historicMarketValue
+      return volumeDiff || b.salesPerDay - a.salesPerDay || a.itemID - b.itemID
+    })
+    .slice(0, RETAIL_TOP_MOVERS_LIMIT)
+}
+
 export const buildRetailEconomyReport = (
   items: ReadonlyArray<RetailEconomyReportItem>
 ): RetailEconomyReport => {
   const topMarkets = items
     .filter(
-      (item) =>
-        Number.isFinite(item.currentMarketValue) &&
-        item.currentMarketValue > 0 &&
-        Number.isFinite(item.salesPerDay) &&
-        item.salesPerDay >= RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY
+      (entry) =>
+        Number.isFinite(entry.currentMarketValue) &&
+        entry.currentMarketValue > 0 &&
+        Number.isFinite(entry.salesPerDay) &&
+        entry.salesPerDay >= RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY
     )
     .sort(
       (a, b) =>
@@ -196,32 +224,10 @@ export const buildRetailEconomyReport = (
 
   const eligibleMovers = items.filter(isEligibleRetailPriceMover)
 
-  const topCrashing = eligibleMovers
-    .filter((item) => item.percentChange < 0)
-    .sort(
-      (a, b) =>
-        a.percentChange - b.percentChange ||
-        b.historicMarketValue - a.historicMarketValue ||
-        b.salesPerDay - a.salesPerDay ||
-        a.itemID - b.itemID
-    )
-    .slice(0, RETAIL_TOP_MOVERS_LIMIT)
-
-  const topSpiking = eligibleMovers
-    .filter((item) => item.percentChange > 0)
-    .sort(
-      (a, b) =>
-        b.percentChange - a.percentChange ||
-        b.currentMarketValue - a.currentMarketValue ||
-        b.salesPerDay - a.salesPerDay ||
-        a.itemID - b.itemID
-    )
-    .slice(0, RETAIL_TOP_MOVERS_LIMIT)
-
   return {
     topMarkets,
-    topCrashing,
-    topSpiking,
+    topCrashing: rankRetailMovers(eligibleMovers, 'down'),
+    topSpiking: rankRetailMovers(eligibleMovers, 'up'),
     eligibleMoverCount: eligibleMovers.length
   }
 }
@@ -253,6 +259,25 @@ export const formatRetailSalesPerDay = (salesPerDay: number): string => {
   })
 }
 
+const appendMoverSummarySection = (
+  lines: Array<string>,
+  heading: string,
+  entries: ReadonlyArray<RetailEconomyReportItem>
+) => {
+  if (entries.length === 0) return
+  lines.push(heading)
+  entries.forEach((entry, idx) => {
+    lines.push(
+      `${idx + 1}. ${entry.itemName}: ${formatRetailGold(
+        entry.historicPrice
+      )} -> ${formatRetailGold(entry.minPrice)} (${formatRetailPercentChange(
+        entry.percentChange
+      )})`
+    )
+  })
+  lines.push('')
+}
+
 export const formatRetailEconomyReportSummary = ({
   region,
   report,
@@ -269,43 +294,18 @@ export const formatRetailEconomyReportSummary = ({
     ''
   ]
 
-  if (report.topSpiking.length > 0) {
-    lines.push('Top 5 Spiking:')
-    report.topSpiking.forEach((item, index) => {
-      lines.push(
-        `${index + 1}. ${item.itemName}: ${formatRetailGold(
-          item.historicPrice
-        )} -> ${formatRetailGold(item.minPrice)} (${formatRetailPercentChange(
-          item.percentChange
-        )})`
-      )
-    })
-    lines.push('')
-  }
-
-  if (report.topCrashing.length > 0) {
-    lines.push('Top 5 Crashing:')
-    report.topCrashing.forEach((item, index) => {
-      lines.push(
-        `${index + 1}. ${item.itemName}: ${formatRetailGold(
-          item.historicPrice
-        )} -> ${formatRetailGold(item.minPrice)} (${formatRetailPercentChange(
-          item.percentChange
-        )})`
-      )
-    })
-    lines.push('')
-  }
+  appendMoverSummarySection(lines, 'Top 5 Spiking:', report.topSpiking)
+  appendMoverSummarySection(lines, 'Top 5 Crashing:', report.topCrashing)
 
   if (report.topMarkets.length > 0) {
     lines.push('Top 10 Biggest Markets (Daily Gold Earned):')
-    report.topMarkets.forEach((item, index) => {
+    report.topMarkets.forEach((entry, idx) => {
       lines.push(
-        `${index + 1}. ${item.itemName}: ${formatRetailGold(
-          item.currentMarketValue
-        )}/day (${formatRetailGold(item.minPrice)} vs ${formatRetailGold(
-          item.historicPrice
-        )}, ${formatRetailPercentChange(item.percentChange)})`
+        `${idx + 1}. ${entry.itemName}: ${formatRetailGold(
+          entry.currentMarketValue
+        )}/day (${formatRetailGold(entry.minPrice)} vs ${formatRetailGold(
+          entry.historicPrice
+        )}, ${formatRetailPercentChange(entry.percentChange)})`
       )
     })
     lines.push('')
