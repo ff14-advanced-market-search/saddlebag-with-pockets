@@ -98,7 +98,7 @@ const HistoryLineChart = ({
   xCategories,
   formatY,
   modules
-}: HistoryLineChartProps) => {
+}: Readonly<HistoryLineChartProps>) => {
   const styles = darkMode
     ? {
         backgroundColor: '#334155',
@@ -190,7 +190,7 @@ export default function ItemHistoryCharts({
   sampleInterval = 'hourly',
   formatPrice = formatDefaultNumber,
   formatQuantity = formatDefaultNumber
-}: ItemHistoryChartsProps) {
+}: Readonly<ItemHistoryChartsProps>) {
   const [chartsLoaded, setChartsLoaded] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [mobileReady, setMobileReady] = useState(false)
