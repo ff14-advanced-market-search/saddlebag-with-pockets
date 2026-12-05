@@ -360,12 +360,15 @@ export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
     if (typeof window === 'undefined') {
       return
     }
+    // Sync address bar only on mount / semantic loader-query changes.
+    // Same-query revalidation (new loaderData identity) must not clobber edits.
     window.history.replaceState(
       window.history.state,
       '',
       getActionUrl(pageUrl, loaderData)
     )
-  }, [loaderQueryKey, pageUrl, loaderData])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by loaderQueryKey, not loaderData identity
+  }, [loaderQueryKey, pageUrl])
 
   const handleFormChange = (name: string, value: string) => {
     handleSearchParamChange(name, value)
