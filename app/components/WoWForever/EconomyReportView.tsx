@@ -597,13 +597,6 @@ const EconomyReportView = ({
           startDate={data.startDate}
           endDate={data.endDate}
           livePath={liveReportPath}
-          buildHistoricalPath={(slug) =>
-            buildForeverEconomyReportPath(
-              data.region,
-              data.auctionHouseId,
-              slug
-            )
-          }
         />
       </header>
 

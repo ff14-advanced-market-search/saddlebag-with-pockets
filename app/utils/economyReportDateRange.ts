@@ -183,8 +183,9 @@ export const validateEconomyReportDateRange = (
     return 'End date must be on or after start date'
   }
   const today = utcToday()
-  if (end.getTime() > today.getTime()) {
-    return 'End date cannot be in the future (UTC)'
+  // Match API: historical windows must be fully closed UTC days.
+  if (end.getTime() >= today.getTime()) {
+    return 'End date must be before today UTC for historical reports'
   }
   const spanDays =
     Math.floor((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)) + 1
@@ -223,7 +224,7 @@ export const defaultHistoricalDraftRange = (): {
   startDate: string
   endDate: string
 } => {
-  const end = utcToday()
+  const end = new Date(utcToday().getTime() - 24 * 60 * 60 * 1000)
   const start = new Date(end.getTime() - 6 * 24 * 60 * 60 * 1000)
   return {
     startDate: toIsoDateUtc(start),
@@ -284,6 +285,17 @@ export const formatEconomyReportWindowCopy = ({
     return `historical window ${startDate} → ${endDate} UTC (prices frozen at end of range)`
   }
   return `the last ${historyDays} days of ${liveSuffix}`
+}
+
+export const appendEconomyReportDateRangeSlug = (
+  livePath: string,
+  slug: string
+): string => {
+  const queryIndex = livePath.indexOf('?')
+  if (queryIndex < 0) {
+    return `${livePath}/${slug}`
+  }
+  return `${livePath.slice(0, queryIndex)}/${slug}${livePath.slice(queryIndex)}`
 }
 
 export const isOptionalNullableString = (value: unknown): boolean =>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Form, Link, useNavigate } from '@remix-run/react'
 import {
+  appendEconomyReportDateRangeSlug,
   buildEconomyReportDateRange,
   defaultHistoricalDraftRange,
   type EconomyReportMode
@@ -11,15 +12,13 @@ interface EconomyReportDateRangePickerProps {
   startDate?: string | null
   endDate?: string | null
   livePath: string
-  buildHistoricalPath: { (dateRangeSlug: string): string }
 }
 
 const EconomyReportDateRangePicker = ({
   mode,
   startDate,
   endDate,
-  livePath,
-  buildHistoricalPath
+  livePath
 }: EconomyReportDateRangePickerProps) => {
   const navigate = useNavigate()
   const draftDefaults = defaultHistoricalDraftRange()
@@ -37,7 +36,7 @@ const EconomyReportDateRangePicker = ({
       return
     }
     setError(null)
-    navigate(buildHistoricalPath(result.range.slug))
+    navigate(appendEconomyReportDateRangeSlug(livePath, result.range.slug))
   }
 
   return (

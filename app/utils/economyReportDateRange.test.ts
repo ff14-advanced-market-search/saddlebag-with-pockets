@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
+  appendEconomyReportDateRangeSlug,
   buildEconomyReportDateRange,
   formatDateRangeSlug,
   parseDateRangeSlug,
@@ -49,5 +50,20 @@ describe('economyReportDateRange', () => {
     const iso = '2026-03-09'
     const parsed = parseIsoDateUtc(iso)
     expect(parsed && toIsoDateUtc(parsed)).toBe(iso)
+  })
+
+  test('appends date-range slug before live query string', () => {
+    expect(
+      appendEconomyReportDateRangeSlug(
+        '/wow/economy-reports?region=NA',
+        '18-25-november-2026'
+      )
+    ).toBe('/wow/economy-reports/18-25-november-2026?region=NA')
+    expect(
+      appendEconomyReportDateRangeSlug(
+        '/wow-forever/economy-reports',
+        '18-25-november-2026'
+      )
+    ).toBe('/wow-forever/economy-reports/18-25-november-2026')
   })
 })

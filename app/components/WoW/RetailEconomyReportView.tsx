@@ -634,9 +634,6 @@ const RetailEconomyReportView = ({
           startDate={data.startDate}
           endDate={data.endDate}
           livePath={liveReportPath}
-          buildHistoricalPath={(slug) =>
-            buildRetailEconomyReportPath(data.region, slug)
-          }
         />
       </header>
 
