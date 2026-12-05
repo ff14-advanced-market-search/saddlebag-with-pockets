@@ -1,19 +1,19 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { PageWrapper } from '~/components/Common'
+import { ContentContainer, PageWrapper, Title } from '~/components/Common'
+import DebouncedInput from '~/components/Common/DebouncedInput'
 import type { ColumnList } from '~/components/Tables/FullTable'
 import FullTable from '~/components/Tables/FullTable'
 import CSVButton from '~/components/utilities/CSVButton'
 import { getOribosLink } from '~/components/utilities/getOribosLink'
 import { getSaddlebagWoWLink } from '~/components/utilities/getSaddlebagWoWLink'
+import MobileTable from '../FullScan/MobileTable'
 import type {
   ManipulationItem,
   ManipulationResponse
 } from '~/requests/WoW/QuantityManipulation'
-import MobileTable from '../FullScan/MobileTable'
-import { useChartModal } from './useChartModal'
-import DebouncedInput from '~/components/Common/DebouncedInput'
-import { ContentContainer, Title } from '~/components/Common'
 import { useTypedSelector } from '~/redux/useTypedSelector'
+import { useChartModal } from './useChartModal'
 
 const mobileColumnList = [
   { columnId: 'item_name', header: 'Item Name' },
@@ -36,45 +36,69 @@ const mobileSelectOptions = [
   'price_multiplier'
 ]
 
+const excludeCols = ['item_id', 'chart_button']
+
+export type ManipulationResultsOptions = {
+  description?: string
+  chartColumnHeader?: string
+  csvFilename?: string
+  hideUndermine?: boolean
+  hideRetailItemDataLink?: boolean
+  renderItemLink?: (itemId: number) => ReactNode
+}
+
 export const Results = ({
   results,
-  pageTitle
+  pageTitle,
+  options
 }: {
   results: ManipulationResponse
   pageTitle: string
+  options?: ManipulationResultsOptions
 }) => {
   const { ChartModal, setChartData } = useChartModal()
-
-  const handleRowPress = (
-    chart: {
-      p: number[]
-      q: number[]
-      title: string
-    } | null
-  ) => {
-    setChartData(chart)
-  }
 
   return (
     <PageWrapper>
       <>
         <ContentContainer>
           <Title title={pageTitle} />
+          {options?.description ? (
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+              {options.description}
+            </p>
+          ) : null}
         </ContentContainer>
-        <ManipulationTable results={results} onRowPress={handleRowPress} />
+        <ManipulationTable
+          results={results}
+          options={options}
+          onRowPress={(chart) => setChartData(chart)}
+        />
         <ChartModal />
       </>
     </PageWrapper>
   )
 }
 
-const excludeCols = ['item_id', 'chart_button']
+const formatPercent = (value: unknown) => {
+  const num =
+    typeof value === 'number' ? value : Number.parseFloat(String(value))
+  return <p>{Number.isFinite(num) ? `${num.toFixed(2)}%` : '0.00%'}</p>
+}
+
+const formatMultiplier = (value: unknown) => {
+  const num =
+    typeof value === 'number' ? value : Number.parseFloat(String(value))
+  return <p>{Number.isFinite(num) ? `${num.toFixed(2)}x` : '0.00x'}</p>
+}
 
 const ManipulationTable = ({
   results,
+  options,
   onRowPress
 }: {
   results: ManipulationResponse
+  options?: ManipulationResultsOptions
   onRowPress: (
     chart: {
       p: number[]
@@ -85,17 +109,17 @@ const ManipulationTable = ({
 }) => {
   const [globalFilter, setGlobalFilter] = useState('')
   const { wowRealm } = useTypedSelector((state) => state.user)
-
   const OribosLink = getOribosLink(wowRealm.server.name, '', wowRealm.region)
   const SaddlebagLink = getSaddlebagWoWLink('Item Data')
 
-  const columnList: Array<ColumnList<ManipulationItem>> = [
+  const columnList: ColumnList<ManipulationItem>[] = [
     { columnId: 'item_name', header: 'Item Name' },
     {
       columnId: 'chart_button',
-      header: 'Last Week',
+      header: options?.chartColumnHeader ?? 'Last Week',
       accessor: ({ row }) => (
         <button
+          type="button"
           className="inline-flex items-center rounded-md bg-black px-2.5 py-2 text-sm font-medium text-white"
           onClick={() =>
             onRowPress({
@@ -107,46 +131,46 @@ const ManipulationTable = ({
           Price V Quantity
         </button>
       )
-    },
-    {
+    }
+  ]
+
+  if (options?.renderItemLink) {
+    columnList.push({
+      columnId: 'item_id',
+      header: 'Item Data',
+      accessor: ({ row }) => options.renderItemLink?.(row.item_id) ?? null
+    })
+  } else if (!options?.hideRetailItemDataLink) {
+    columnList.push({
       columnId: 'item_id',
       header: 'Item Data',
       accessor: ({ row }) => SaddlebagLink({ row: { itemID: row.item_id } })
-    },
-    {
+    })
+  }
+
+  if (!options?.hideUndermine) {
+    columnList.push({
       columnId: 'item_id',
       header: 'Undermine',
       accessor: ({ row }) => OribosLink({ row: { itemID: row.item_id } })
-    },
+    })
+  }
+
+  columnList.push(
     {
       columnId: 'volatility',
       header: 'Volatility',
-      accessor: ({ getValue }) => {
-        const value = getValue()
-        const num =
-          typeof value === 'number' ? value : parseFloat(value as string)
-        return <p>{isNaN(num) ? '0.00' : num.toFixed(2)}%</p>
-      }
+      accessor: ({ getValue }) => formatPercent(getValue())
     },
     {
       columnId: 'max_quantity_spike_percent',
       header: 'Max Quantity Spike',
-      accessor: ({ getValue }) => {
-        const value = getValue()
-        const num =
-          typeof value === 'number' ? value : parseFloat(value as string)
-        return <p>{isNaN(num) ? '0.00' : num.toFixed(2)}%</p>
-      }
+      accessor: ({ getValue }) => formatPercent(getValue())
     },
     {
       columnId: 'max_quantity_drop_percent',
       header: 'Max Quantity Drop',
-      accessor: ({ getValue }) => {
-        const value = getValue()
-        const num =
-          typeof value === 'number' ? value : parseFloat(value as string)
-        return <p>{isNaN(num) ? '0.00' : num.toFixed(2)}%</p>
-      }
+      accessor: ({ getValue }) => formatPercent(getValue())
     },
     {
       columnId: 'suspicious_quantity_change_amount',
@@ -163,14 +187,9 @@ const ManipulationTable = ({
     {
       columnId: 'price_multiplier',
       header: 'Price Multiplier',
-      accessor: ({ getValue }) => {
-        const value = getValue()
-        const num =
-          typeof value === 'number' ? value : parseFloat(value as string)
-        return <p>{isNaN(num) ? '0.00' : num.toFixed(2)}x</p>
-      }
+      accessor: ({ getValue }) => formatMultiplier(getValue())
     }
-  ]
+  )
 
   const csvColumns = columnList
     .filter((col) => !excludeCols.includes(col.columnId))
@@ -185,7 +204,9 @@ const ManipulationTable = ({
         <CSVButton
           data={results.data}
           columns={csvColumns}
-          filename="saddlebag_wow_quantity_manipulation.csv"
+          filename={
+            options?.csvFilename ?? 'saddlebag_wow_quantity_manipulation.csv'
+          }
         />
         <DebouncedInput
           onDebouncedChange={(value) => {

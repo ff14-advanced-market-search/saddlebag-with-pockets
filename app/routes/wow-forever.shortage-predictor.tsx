@@ -1,56 +1,55 @@
-import { useActionData, useLoaderData, useNavigation } from '@remix-run/react'
-import { PageWrapper } from '~/components/Common'
-import SmallFormContainer from '~/components/form/SmallFormContainer'
-import {
-  ItemClassSelect,
-  ItemQualitySelect
-} from '~/components/form/WoW/WoWScanForm'
-import { InputWithLabel } from '~/components/form/InputWithLabel'
-import Select from '~/components/form/select'
 import type {
   ActionFunction,
   LoaderFunction,
   MetaFunction
 } from '@remix-run/cloudflare'
 import { json } from '@remix-run/cloudflare'
+import { useActionData, useLoaderData, useNavigation } from '@remix-run/react'
+import { useState } from 'react'
 import { z } from 'zod'
+import { PageWrapper } from '~/components/Common'
+import NoResults from '~/components/Common/NoResults'
+import ForeverCommodityToolSelects from '~/components/form/WoWForever/CommodityToolSelects'
+import { InputWithLabel } from '~/components/form/InputWithLabel'
+import SmallFormContainer from '~/components/form/SmallFormContainer'
+import { SubmitButton } from '~/components/form/SubmitButton'
+import { Results as ShortageResults } from '~/components/WoWResults/ShortagePredictor/Results'
+import ExternalLink from '~/components/utilities/ExternalLink'
 import type {
   ForeverShortagePredictorProps,
   PredictionResponse
 } from '~/requests/WoWForever/ShortagePredictor'
 import WoWForeverShortagePredictor from '~/requests/WoWForever/ShortagePredictor'
-import NoResults from '~/components/Common/NoResults'
-import { ForeverShortagePredictorResults } from '~/components/WoWForever/ShortagePredictorResults'
 import { getUserSessionData } from '~/sessions.server'
-import { parseStringToNumber } from '~/utils/zodHelpers'
-import { useState } from 'react'
+import type { WoWForeverRegion } from '~/utils/WoWForever'
+import {
+  foreverItemDataPath,
+  foreverShortageResultsOptions,
+  normalizeForeverRegion,
+  resolveForeverAuctionHouseId
+} from '~/utils/WoWForever/shortageTools'
 import {
   getActionUrl,
   handleCopyButton,
   handleSearchParamChange
 } from '~/utils/urlSeachParamsHelpers'
-import { SubmitButton } from '~/components/form/SubmitButton'
-import { getCommodityItemClasses } from '~/utils/WoWFilters/commodityClasses'
-import {
-  getHomeForeverAuctionHouseId,
-  isEnabledForeverAuctionHouseId,
-  WOW_FOREVER_MARKETS,
-  type WoWForeverRegion
-} from '~/utils/WoWForever'
+import { parseStringToNumber } from '~/utils/zodHelpers'
 
 const PAGE_URL = '/wow-forever/shortage-predictor'
 
-const REGION_OPTIONS = [
-  { label: 'North America (NA Forever)', value: 'NA' },
-  { label: 'Europe (EU Forever)', value: 'EU' }
-]
+type FormValues = {
+  desiredAvgPrice: string
+  desiredSalesPerDay: string
+  itemQuality: string
+  itemClass: string
+  itemSubClass: string
+  region: string
+  auctionHouseId: string
+  desiredPriceVsAvgPercent: string
+  desiredQuantityVsAvgPercent: string
+}
 
-const AUCTION_HOUSE_OPTIONS = WOW_FOREVER_MARKETS.map(({ id, label }) => ({
-  label: `${label} (${id})`,
-  value: String(id)
-}))
-
-const defaultFormValues = {
+const defaultFormValues: FormValues = {
   desiredAvgPrice: '1',
   desiredSalesPerDay: '50',
   itemQuality: '1',
@@ -62,7 +61,7 @@ const defaultFormValues = {
   desiredQuantityVsAvgPercent: '50'
 }
 
-const inputMap: Record<string, string> = {
+const inputMap: Record<keyof FormValues, string> = {
   desiredAvgPrice: 'Minimum Desired Average Price',
   desiredSalesPerDay: 'Minimum Desired Sales Per Day',
   itemQuality: 'Item Quality',
@@ -78,16 +77,24 @@ const pageTitle = 'Commodity Shortage Futures'
 const pageDescription =
   'Find Forever commodity shortages and price spikes early using regional daily quantity history.'
 
-const normalizeRegion = (value: string | null): WoWForeverRegion => {
-  if (!value) return 'NA'
-  const upper = value.trim().toUpperCase()
-  if (upper === 'EU') return 'EU'
-  return 'NA'
+type ActionSuccess = PredictionResponse & {
+  region: WoWForeverRegion
+  auctionHouseId: number
 }
 
+type ActionFailure = {
+  exception: string
+  region?: WoWForeverRegion
+  auctionHouseId?: number
+}
+
+type ActionResponse = ActionSuccess | ActionFailure
+
+const isActionSuccess = (value: ActionResponse): value is ActionSuccess =>
+  'data' in value && Array.isArray(value.data)
+
 export const action: ActionFunction = async ({ request }) => {
-  const formData = await request.formData()
-  const formPayload = Object.fromEntries(formData)
+  const formPayload = Object.fromEntries(await request.formData())
 
   const validateFormData = z.object({
     desiredAvgPrice: z
@@ -105,12 +112,14 @@ export const action: ActionFunction = async ({ request }) => {
   })
 
   const validInput = validateFormData.safeParse(formPayload)
-
   if (!validInput.success) {
-    return json({
+    return json<ActionFailure>({
       exception: `Missing: ${validInput.error.issues
         .map(({ path }) =>
-          path.map((field) => inputMap[String(field)] || 'Unknown input error')
+          path.map(
+            (field) =>
+              inputMap[field as keyof FormValues] ?? 'Unknown input error'
+          )
         )
         .join(', ')}`
     })
@@ -143,37 +152,26 @@ export const action: ActionFunction = async ({ request }) => {
   const data = await response.json()
 
   if (!response.ok) {
-    return json({
+    return json<ActionFailure>({
       exception: JSON.stringify(data, null, 2),
       region,
       auctionHouseId
     })
   }
 
-  return json({
+  return json<ActionSuccess>({
     ...(data as PredictionResponse),
     region,
     auctionHouseId
   })
 }
 
-type ActionResponse =
-  | (PredictionResponse & {
-      region: WoWForeverRegion
-      auctionHouseId: number
-    })
-  | { exception: string; region?: WoWForeverRegion; auctionHouseId?: number }
-  | {}
-
 export const meta: MetaFunction = () => {
   return [
     { charset: 'utf-8' },
     { title: 'Saddlebag Exchange: WoW Forever Commodity Shortage Futures' },
     { name: 'viewport', content: 'width=device-width,initial-scale=1' },
-    {
-      name: 'description',
-      content: pageDescription
-    },
+    { name: 'description', content: pageDescription },
     {
       tagName: 'link',
       rel: 'canonical',
@@ -189,79 +187,65 @@ export const loader: LoaderFunction = async ({ request }) => {
     faction,
     ruleset
   } = session.getWoWForeverSessionData()
-  const defaultHouseId = getHomeForeverAuctionHouseId(faction, ruleset)
-
   const params = new URL(request.url).searchParams
-  const region = normalizeRegion(params.get('region') || sessionRegion)
-  const rawHouseId = params.get('auctionHouseId')
-  const parsedHouseId =
-    rawHouseId != null && rawHouseId.trim() !== ''
-      ? Number.parseInt(rawHouseId, 10)
-      : Number.NaN
-  const auctionHouseId =
-    !Number.isNaN(parsedHouseId) &&
-    isEnabledForeverAuctionHouseId(parsedHouseId)
-      ? parsedHouseId
-      : defaultHouseId
+  const region = normalizeForeverRegion(params.get('region') ?? sessionRegion)
+  const auctionHouseId = resolveForeverAuctionHouseId({
+    rawHouseId: params.get('auctionHouseId'),
+    faction,
+    ruleset
+  })
 
   return {
     desiredAvgPrice:
-      params.get('desiredAvgPrice') || defaultFormValues.desiredAvgPrice,
+      params.get('desiredAvgPrice') ?? defaultFormValues.desiredAvgPrice,
     desiredSalesPerDay:
-      params.get('desiredSalesPerDay') || defaultFormValues.desiredSalesPerDay,
-    itemQuality: params.get('itemQuality') || defaultFormValues.itemQuality,
-    itemClass: params.get('itemClass') || defaultFormValues.itemClass,
-    itemSubClass: params.get('itemSubClass') || defaultFormValues.itemSubClass,
+      params.get('desiredSalesPerDay') ?? defaultFormValues.desiredSalesPerDay,
+    itemQuality: params.get('itemQuality') ?? defaultFormValues.itemQuality,
+    itemClass: params.get('itemClass') ?? defaultFormValues.itemClass,
+    itemSubClass: params.get('itemSubClass') ?? defaultFormValues.itemSubClass,
     region,
     auctionHouseId: String(auctionHouseId),
     desiredPriceVsAvgPercent:
-      params.get('desiredPriceVsAvgPercent') ||
+      params.get('desiredPriceVsAvgPercent') ??
       defaultFormValues.desiredPriceVsAvgPercent,
     desiredQuantityVsAvgPercent:
-      params.get('desiredQuantityVsAvgPercent') ||
+      params.get('desiredQuantityVsAvgPercent') ??
       defaultFormValues.desiredQuantityVsAvgPercent
-  }
+  } satisfies FormValues
 }
 
 const Index = () => {
   const transition = useNavigation()
-  const loaderData = useLoaderData<typeof defaultFormValues>()
-  const [searchParams, setSearchParams] = useState({ ...loaderData })
+  const loaderData = useLoaderData<FormValues>()
+  const [searchParams, setSearchParams] = useState<FormValues>({
+    ...loaderData
+  })
   const results = useActionData<ActionResponse>()
   const loading = transition.state === 'submitting'
 
-  const onSubmit = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (loading) {
-      e.preventDefault()
-    }
-  }
-
-  const handleFormChange = (
-    name: keyof typeof defaultFormValues,
-    value: string
-  ) => {
+  const handleFormChange = (name: keyof FormValues, value: string) => {
     handleSearchParamChange(name, value)
     setSearchParams((prev) => ({ ...prev, [name]: value }))
   }
 
-  if (results) {
-    if (!Object.keys(results).length) {
-      return <NoResults href={PAGE_URL} title="No results found" />
+  if (results && isActionSuccess(results)) {
+    if (!results.data.length) {
+      return <NoResults href={PAGE_URL} title="No shortage futures found" />
     }
-
-    if ('data' in results && Array.isArray(results.data)) {
-      if (!results.data.length) {
-        return <NoResults href={PAGE_URL} title="No shortage futures found" />
-      }
-      return (
-        <ForeverShortagePredictorResults
-          results={results}
-          pageTitle={pageTitle}
-          region={results.region}
-          auctionHouseId={results.auctionHouseId}
-        />
-      )
-    }
+    const { region, auctionHouseId } = results
+    return (
+      <ShortageResults
+        results={results}
+        pageTitle={pageTitle}
+        options={foreverShortageResultsOptions((itemId) => (
+          <ExternalLink
+            link={foreverItemDataPath(itemId, region, auctionHouseId)}
+            text="Item Data"
+            tooltip={`Forever item ${itemId}`}
+          />
+        ))}
+      />
+    )
   }
 
   const error =
@@ -272,7 +256,9 @@ const Index = () => {
       <SmallFormContainer
         title={pageTitle}
         description={pageDescription}
-        onClick={onSubmit}
+        onClick={(e) => {
+          if (loading) e.preventDefault()
+        }}
         error={error}
         loading={loading}
         action={getActionUrl(PAGE_URL, searchParams)}>
@@ -300,9 +286,9 @@ const Index = () => {
             min={0}
             step={0.0001}
             toolTip="Minimum TSM average sale price in gold (4dp copper precision)."
-            onChange={(e) =>
+            onChange={(e) => {
               handleFormChange('desiredAvgPrice', e.target.value)
-            }
+            }}
           />
           <InputWithLabel
             defaultValue={loaderData.desiredSalesPerDay}
@@ -312,38 +298,13 @@ const Index = () => {
             name="desiredSalesPerDay"
             min={0}
             toolTip="Minimum TSM sold-per-day."
-            onChange={(e) =>
+            onChange={(e) => {
               handleFormChange('desiredSalesPerDay', e.target.value)
-            }
-          />
-          <ItemQualitySelect
-            defaultValue={loaderData.itemQuality}
-            onChange={(value) => handleFormChange('itemQuality', value)}
-          />
-          <ItemClassSelect
-            itemClass={parseInt(loaderData.itemClass, 10)}
-            itemSubClass={parseInt(loaderData.itemSubClass, 10)}
-            onChange={(itemClassValue, itemSubClassValue) => {
-              handleFormChange('itemClass', itemClassValue.toString())
-              handleFormChange('itemSubClass', itemSubClassValue.toString())
             }}
-            itemClassesOverride={getCommodityItemClasses()}
           />
-          <Select
-            title={inputMap.region}
-            id="region"
-            name="region"
-            defaultValue={loaderData.region}
-            options={REGION_OPTIONS}
-            onChange={(e) => handleFormChange('region', e.target.value)}
-          />
-          <Select
-            title={inputMap.auctionHouseId}
-            id="auctionHouseId"
-            name="auctionHouseId"
-            defaultValue={loaderData.auctionHouseId}
-            options={AUCTION_HOUSE_OPTIONS}
-            onChange={(e) => handleFormChange('auctionHouseId', e.target.value)}
+          <ForeverCommodityToolSelects
+            values={loaderData}
+            onChange={handleFormChange}
           />
           <InputWithLabel
             defaultValue={loaderData.desiredPriceVsAvgPercent}
@@ -353,9 +314,9 @@ const Index = () => {
             name="desiredPriceVsAvgPercent"
             min={0}
             toolTip="Maximum current price vs ~14-day average. 120% means at most 20% above average."
-            onChange={(e) =>
+            onChange={(e) => {
               handleFormChange('desiredPriceVsAvgPercent', e.target.value)
-            }
+            }}
           />
           <InputWithLabel
             defaultValue={loaderData.desiredQuantityVsAvgPercent}
@@ -365,9 +326,9 @@ const Index = () => {
             name="desiredQuantityVsAvgPercent"
             min={0}
             toolTip="How much of average quantity remains. 50% finds items at or below half stock."
-            onChange={(e) =>
+            onChange={(e) => {
               handleFormChange('desiredQuantityVsAvgPercent', e.target.value)
-            }
+            }}
           />
         </div>
       </SmallFormContainer>
