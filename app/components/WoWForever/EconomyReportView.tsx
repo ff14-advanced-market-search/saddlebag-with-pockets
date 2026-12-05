@@ -10,9 +10,14 @@ import {
   LinkIcon
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
+import EconomyReportDateRangePicker from '~/components/WoW/EconomyReportDateRangePicker'
 import GoldPrice from '~/components/WoW/GoldPrice'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 import { useTypedSelector } from '~/redux/useTypedSelector'
+import {
+  formatEconomyReportWindowCopy,
+  type EconomyReportMode
+} from '~/utils/economyReportDateRange'
 import {
   WOW_FOREVER_RULESETS,
   type WoWForeverRegion,
@@ -43,6 +48,10 @@ export interface ForeverEconomyReportLoaderData {
   report?: ForeverEconomyReport
   totalItemsEvaluated?: number
   exception?: string
+  mode?: EconomyReportMode
+  startDate?: string | null
+  endDate?: string | null
+  dateRangeSlug?: string | null
 }
 
 const REGIONS: { value: WoWForeverRegion; label: string }[] = [
@@ -350,9 +359,13 @@ const EconomyReportView = ({
     'link' | 'summary' | 'error' | null
   >(null)
   const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
+  const mode: EconomyReportMode = data.mode ?? 'live'
+  const dateRangeSlug = data.dateRangeSlug ?? null
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
-      identityKey: `${data.region}:${data.auctionHouseId}`,
+      identityKey: `${data.region}:${data.auctionHouseId}:${
+        dateRangeSlug ?? 'live'
+      }`,
       report: data.report,
       isLoading
     })
@@ -366,10 +379,22 @@ const EconomyReportView = ({
   const { ruleset, faction } = parseForeverAuctionHouse(data.auctionHouseId)
   const reportPath = buildForeverEconomyReportPath(
     data.region,
+    data.auctionHouseId,
+    dateRangeSlug
+  )
+  const liveReportPath = buildForeverEconomyReportPath(
+    data.region,
     data.auctionHouseId
   )
   const marketshareHref = `/wow-forever/marketshare?region=${data.region}&auctionHouseId=${data.auctionHouseId}&desiredSalesPerDay=${ECONOMY_REPORT_MIN_SALES_PER_DAY}`
   const days = historyDaysLabel(data.report)
+  const windowCopy = formatEconomyReportWindowCopy({
+    mode,
+    startDate: data.startDate,
+    endDate: data.endDate,
+    historyDays: days,
+    liveSuffix: 'Blizzard AH snapshots'
+  })
 
   const getShareUrl = () => {
     const origin =
@@ -406,7 +431,10 @@ const EconomyReportView = ({
       region: data.region,
       auctionHouseId: data.auctionHouseId,
       report: data.report,
-      shareUrl: getShareUrl()
+      shareUrl: getShareUrl(),
+      mode,
+      startDate: data.startDate,
+      endDate: data.endDate
     })
     void copyText(summary, 'summary')
   }
@@ -439,7 +467,8 @@ const EconomyReportView = ({
   ) =>
     buildForeverEconomyReportPath(
       nextRegion,
-      getForeverAuctionHouseId(nextRuleset, nextFaction)
+      getForeverAuctionHouseId(nextRuleset, nextFaction),
+      dateRangeSlug
     )
 
   return (
@@ -451,8 +480,7 @@ const EconomyReportView = ({
               WoW Forever Economy Reports
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-              Live house prices and regional quantity vs the last {days} days of
-              Blizzard AH snapshots for{' '}
+              House prices and regional quantity vs {windowCopy} for{' '}
               <span className="font-semibold text-amber-700 dark:text-amber-400">
                 {`${data.region} Forever — ${data.auctionHouseLabel}`}
               </span>{' '}
@@ -566,6 +594,14 @@ const EconomyReportView = ({
             </span>
           ) : null}
         </nav>
+
+        <EconomyReportDateRangePicker
+          key={`${data.startDate ?? ''}|${data.endDate ?? ''}`}
+          mode={mode}
+          startDate={data.startDate}
+          endDate={data.endDate}
+          livePath={liveReportPath}
+        />
       </header>
 
       {data.exception ? (
@@ -735,9 +771,11 @@ const EconomyReportView = ({
                 data.totalItemsEvaluated ?? data.report.totalItemsEvaluated
               } markets matching ≥ ${ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${
                 data.region
-              } Forever (${
-                data.auctionHouseLabel
-              }). Price crashing/spiking compares this house’s live min price to the ${days}-day Blizzard regional median from itemQuantity history. Quantity surplus/shortage compares latest regional supply to the same ${days}-day Blizzard average. Activity filters still use regional TSM sale rates. Top movers also require ≥ ${Math.round(
+              } Forever (${data.auctionHouseLabel}). ${
+                mode === 'historical' && data.startDate && data.endDate
+                  ? `Price crashing/spiking compares this house’s end-of-range min price to the ${days}-day Blizzard regional median from itemQuantity history for ${data.startDate} → ${data.endDate} UTC. Quantity surplus/shortage compares end-of-range regional supply to the same ${days}-day Blizzard average.`
+                  : `Price crashing/spiking compares this house’s live min price to the ${days}-day Blizzard regional median from itemQuantity history. Quantity surplus/shortage compares latest regional supply to the same ${days}-day Blizzard average.`
+              } Activity filters still use regional TSM sale rates. Top movers also require ≥ ${Math.round(
                 MIN_MOVER_HISTORIC_PRICE_GOLD * 100
               )}s historic price and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g daily gold volume. All prices keep full silver & copper precision.`}
             </p>

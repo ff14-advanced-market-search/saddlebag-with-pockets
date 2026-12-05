@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { RetailEconomyReportLoaderData } from '~/components/WoW/RetailEconomyReportView'
@@ -6,7 +5,14 @@ import { WOW_DISCORD_CONSENT } from '~/constants/wowDiscordConsent'
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import { loader as robotsLoader } from '~/routes/[robots.txt]'
 import { loader as sitemapLoader } from '~/routes/[sitemap.xml]'
-import WoWRetailEconomyReports, { loader } from '~/routes/wow.economy-reports'
+import WoWRetailEconomyReports, {
+  loader
+} from '~/routes/wow.economy-reports._index'
+import {
+  expectHistoricalDateRangeRequest,
+  HISTORICAL_DATE_RANGE_SLUG,
+  withHistoricalDates
+} from '~/test/helpers/economyReportDateRangeTest'
 import type { RetailEconomyReport } from '~/utils/WoW/economyReports'
 
 const REPORT_URL = 'https://saddlebagexchange.com/wow/economy-reports'
@@ -17,23 +23,16 @@ let mockedNavigationState: 'idle' | 'loading' = 'idle'
 
 vi.mock('@remix-run/react', async () => {
   const actual = await vi.importActual('@remix-run/react')
+  const { MockEconomyReportForm, MockEconomyReportLink } = await import(
+    '~/test/helpers/economyReportRemixMocks'
+  )
   return {
     ...(actual as Record<string, unknown>),
     useLoaderData: () => mockedLoaderData,
     useNavigation: () => ({ state: mockedNavigationState }),
-    Link: ({
-      to,
-      children,
-      className
-    }: {
-      to: string
-      children: ReactNode
-      className?: string
-    }) => (
-      <a href={to} className={className}>
-        {children}
-      </a>
-    )
+    useNavigate: () => () => undefined,
+    Form: MockEconomyReportForm,
+    Link: MockEconomyReportLink
   }
 })
 
@@ -210,6 +209,40 @@ test('loader defaults to retail WoW session region and posts to /api/wow/economy
   ).toEqual([1002])
 })
 
+test('loader posts historical start_date/end_date from date-range slug', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ data: withHistoricalDates(sampleReport()) })
+  })
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(`${REPORT_URL}?region=EU`),
+    params: { dateRange: HISTORICAL_DATE_RANGE_SLUG },
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as RetailEconomyReportLoaderData
+
+  expectHistoricalDateRangeRequest(fetchMock)
+  expect(payload.mode).toBe('historical')
+  expect(payload.dateRangeSlug).toBe(HISTORICAL_DATE_RANGE_SLUG)
+})
+
+test('loader rejects invalid historical date-range slugs', async () => {
+  const fetchMock = vi.fn()
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(REPORT_URL),
+    params: { dateRange: 'bad-slug' },
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as RetailEconomyReportLoaderData
+
+  expect(fetchMock).not.toHaveBeenCalled()
+  expect(payload.exception).toContain('Invalid historical date range')
+})
+
 test('loader honors EU and US region params', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
@@ -257,6 +290,10 @@ test('loader surfaces API and HTTP errors without losing region context', async 
 
   expect(payload).toEqual({
     region: 'EU',
+    mode: 'live',
+    startDate: null,
+    endDate: null,
+    dateRangeSlug: null,
     exception: 'Commodity stats temporarily unavailable'
   })
 
@@ -309,6 +346,10 @@ test('loader surfaces API and HTTP errors without losing region context', async 
 
   expect(blankOkPayload).toEqual({
     region: 'EU',
+    mode: 'live',
+    startDate: null,
+    endDate: null,
+    dateRangeSlug: null,
     exception: 'Invalid retail economy reports response'
   })
 })
@@ -336,6 +377,8 @@ test('page renders retail commodities report sections including quantity movers'
   expect(html).toContain('Download PDF')
   expect(html).toContain('Show price vs quantity charts')
   expect(html).toContain('aria-pressed="false"')
+  expect(html).toContain('Report window')
+  expect(html).toContain('View historical')
   expect(html).toContain('Full Retail Marketshare')
   expect(html).toContain(
     '/wow/marketshare?region=EU&amp;commodity=on&amp;desiredSalesPerDay=100'

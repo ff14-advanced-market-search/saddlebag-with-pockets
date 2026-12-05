@@ -8,6 +8,10 @@ import {
   type WoWForeverRegion,
   type WoWForeverRuleset
 } from '~/utils/WoWForever'
+import {
+  formatEconomyReportWindowCopy,
+  type EconomyReportMode
+} from '~/utils/economyReportDateRange'
 
 export const ECONOMY_REPORTS_PATH = '/wow-forever/economy-reports'
 export const TOP_MARKETS_LIMIT = 10
@@ -87,13 +91,17 @@ export const normalizeForeverRegion = (
 
 export const buildForeverEconomyReportPath = (
   region: WoWForeverRegion,
-  auctionHouseId: number
+  auctionHouseId: number,
+  dateRangeSlug?: string | null
 ): string => {
   const params = new URLSearchParams({
     region,
     auctionHouseId: String(auctionHouseId)
   })
-  return `${ECONOMY_REPORTS_PATH}?${params.toString()}`
+  const basePath = dateRangeSlug
+    ? `${ECONOMY_REPORTS_PATH}/${encodeURIComponent(dateRangeSlug)}`
+    : ECONOMY_REPORTS_PATH
+  return `${basePath}?${params.toString()}`
 }
 
 export const foreverAuctionHouseShortName = (
@@ -264,19 +272,32 @@ export const formatForeverEconomyReportSummary = ({
   region,
   auctionHouseId,
   report,
-  shareUrl
+  shareUrl,
+  mode = 'live',
+  startDate = null,
+  endDate = null
 }: {
   region: WoWForeverRegion
   auctionHouseId: number
   report: ForeverEconomyReport
   shareUrl: string
+  mode?: EconomyReportMode
+  startDate?: string | null
+  endDate?: string | null
 }): string => {
   const houseName = foreverAuctionHouseShortName(auctionHouseId)
   const historyDays = report.historyDays || ECONOMY_REPORT_HISTORY_DAYS
+  const windowCopy = formatEconomyReportWindowCopy({
+    mode,
+    startDate,
+    endDate,
+    historyDays,
+    liveSuffix: 'Blizzard regional AH data'
+  })
   const lines: string[] = [
     `WoW Forever Economy Report — ${region} Forever ${houseName}`,
     `Minimum ${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day`,
-    `Price & quantity vs last ${historyDays} days of Blizzard regional AH data`,
+    `Price & quantity vs ${windowCopy}`,
     ''
   ]
 
