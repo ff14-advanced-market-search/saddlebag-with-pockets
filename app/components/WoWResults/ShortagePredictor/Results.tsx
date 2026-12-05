@@ -1,18 +1,22 @@
-import { useState } from 'react'
-import { PageWrapper } from '~/components/Common'
+import type { ReactNode } from 'react'
 import type { ColumnList } from '~/components/Tables/FullTable'
-import FullTable from '~/components/Tables/FullTable'
-import CSVButton from '~/components/utilities/CSVButton'
 import { getOribosLink } from '~/components/utilities/getOribosLink'
+import type { PriceQuantitySampleInterval } from '~/components/Charts/PriceQuantityLineChart'
 import type {
   Prediction,
   PredictionResponse
 } from '~/requests/WoW/ShortagePredictor'
-import MobileTable from '../FullScan/MobileTable'
-import { useChartModal } from './useChartModal'
-import DebouncedInput from '~/components/Common/DebouncedInput'
-import { ContentContainer, Title } from '~/components/Common'
 import { useTypedSelector } from '~/redux/useTypedSelector'
+import {
+  ChartResultsPage,
+  formatPercentCell,
+  itemLinkColumnAccessor,
+  PriceQuantityChartButton,
+  ResultsTableShell,
+  type ChartSeries,
+  type SortOrder
+} from '../shared/resultsChrome'
+import { useChartModal } from './useChartModal'
 
 const mobileColumnList = [
   { columnId: 'item_name', header: 'Item Name' },
@@ -25,7 +29,6 @@ const mobileSelectOptions = [
   'hours_til_shortage',
   'quantity_decline_rate_per_hour',
   'tsm_avg_sale_rate_per_hour',
-  'tsm_avg_sale_rate_per_hour',
   'current_quantity_vs_avg_percent',
   'avg_quantity',
   'current_price',
@@ -34,101 +37,123 @@ const mobileSelectOptions = [
   'current_price_vs_avg_percent'
 ]
 
-export const Results = ({
-  results,
-  pageTitle
-}: {
+const excludeCols = ['item_id', 'chart_button']
+
+export interface ShortageResultsOptions {
+  description?: string
+  chartColumnHeader?: string
+  csvFilename?: string
+  declineRateHeader?: string
+  sortingOrder?: SortOrder<Prediction>[]
+  hideUndermine?: boolean
+  sampleInterval?: PriceQuantitySampleInterval
+  renderItemLink?: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+    itemId: number
+  ) => ReactNode
+}
+
+interface ShortageResultsProps {
   results: PredictionResponse
   pageTitle: string
-}) => {
-  const { ChartModal, setChartData } = useChartModal()
+  options?: ShortageResultsOptions
+}
 
-  const handleRowPress = (
-    chart: {
-      p: number[]
-      q: number[]
-      title: string
-    } | null
-  ) => {
-    setChartData(chart)
-  }
+export const Results = ({
+  results,
+  pageTitle,
+  options
+}: Readonly<ShortageResultsProps>) => {
+  const { ChartModal, setChartData } = useChartModal(
+    options?.sampleInterval ?? 'hourly'
+  )
 
   return (
-    <PageWrapper>
-      <>
-        <ContentContainer>
-          <Title title={pageTitle} />
-        </ContentContainer>
-        <PredictionTable results={results} onRowPress={handleRowPress} />
-        <ChartModal />
-      </>
-    </PageWrapper>
+    <ChartResultsPage
+      pageTitle={pageTitle}
+      description={options?.description}
+      chartModal={<ChartModal />}>
+      <PredictionTable
+        results={results}
+        options={options}
+        onRowPress={(chart) => {
+          setChartData(chart)
+        }}
+      />
+    </ChartResultsPage>
   )
 }
 
-const excludeCols = ['item_id', 'chart_button']
+interface PredictionTableProps {
+  results: PredictionResponse
+  options?: ShortageResultsOptions
+  onRowPress: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+    chart: ChartSeries | null
+  ) => void
+}
 
 const PredictionTable = ({
   results,
+  options,
   onRowPress
-}: {
-  results: PredictionResponse
-  onRowPress: (
-    chart: {
-      p: number[]
-      q: number[]
-      title: string
-    } | null
-  ) => void
-}) => {
-  const [globalFilter, setGlobalFilter] = useState('')
+}: Readonly<PredictionTableProps>) => {
   const { wowRealm } = useTypedSelector((state) => state.user)
-
   const OribosLink = getOribosLink(wowRealm.server.name, '', wowRealm.region)
+  const sortingOrder: SortOrder<Prediction>[] = options?.sortingOrder ?? [
+    { id: 'quality', desc: true }
+  ]
 
-  const columnList: Array<ColumnList<Prediction>> = [
+  const columnList: ColumnList<Prediction>[] = [
     { columnId: 'item_name', header: 'Item Name' },
     {
       columnId: 'quality',
       header: 'Quality',
       accessor: ({ getValue }) => {
         const value = getValue()
-        if (value === '4') return <span>No Quality</span>
-        return <span>{'⭐'.repeat(value as number)}</span>
+        if (value === '4' || value === 4) return <span>No Quality</span>
+        return <span>{'⭐'.repeat(Number(value) || 0)}</span>
       }
     },
     {
       columnId: 'chart_button',
-      header: 'Last 24 Hours',
+      header: options?.chartColumnHeader ?? 'Last 24 Hours',
       accessor: ({ row }) => (
-        <button
-          className="inline-flex items-center rounded-md bg-black px-2.5 py-2 text-sm font-medium text-white"
-          onClick={() =>
+        <PriceQuantityChartButton
+          onPress={() => {
             onRowPress({
               title: row.item_name,
               p: row.chart_p,
               q: row.chart_q
             })
-          }>
-          Price V Quantity
-        </button>
+          }}
+        />
       )
-    },
-    {
+    }
+  ]
+
+  if (options?.renderItemLink) {
+    const renderItemLink = options.renderItemLink
+    columnList.push({
+      columnId: 'item_id',
+      header: 'Item Data',
+      accessor: itemLinkColumnAccessor((itemId) => renderItemLink(itemId))
+    })
+  }
+
+  if (!options?.hideUndermine) {
+    columnList.push({
       columnId: 'item_id',
       header: 'Undermine',
       accessor: ({ row }) => OribosLink({ row: { itemID: row.item_id } })
-    },
+    })
+  }
+
+  columnList.push(
     {
       columnId: 'current_price_vs_avg_percent',
       header: 'Price vs Avg %',
-      accessor: ({ getValue }) => {
-        const value = getValue()
-        if (typeof value === 'string') {
-          return <p>{Number.parseFloat(value).toFixed(2)}%</p>
-        }
-        return <p>{(value as number).toFixed(2)}%</p>
-      }
+      accessor: ({ getValue }) => formatPercentCell(getValue())
     },
     { columnId: 'current_price', header: 'Price' },
     {
@@ -137,7 +162,7 @@ const PredictionTable = ({
     },
     {
       columnId: 'quantity_decline_rate_per_hour',
-      header: 'Quantity Decline Rate per Hour'
+      header: options?.declineRateHeader ?? 'Quantity Decline Rate per Hour'
     },
     {
       columnId: 'tsm_avg_sale_rate_per_hour',
@@ -146,13 +171,7 @@ const PredictionTable = ({
     {
       columnId: 'current_quantity_vs_avg_percent',
       header: 'Quantity Percent Available',
-      accessor: ({ getValue }) => {
-        const value = getValue()
-        if (typeof value === 'string') {
-          return <p>{parseFloat(value).toFixed(2)}%</p>
-        }
-        return <p>{(value as number).toFixed(2)}%</p>
-      }
+      accessor: ({ getValue }) => formatPercentCell(getValue())
     },
     {
       columnId: 'current_quantity',
@@ -161,48 +180,19 @@ const PredictionTable = ({
     { columnId: 'avg_quantity', header: 'Avg Quantity' },
     { columnId: 'current_avg_price', header: 'Avg Price' },
     { columnId: 'tsm_avg_price', header: 'TSM Avg Price' }
-  ]
-
-  const csvColumns = columnList
-    .filter((col) => !excludeCols.includes(col.columnId))
-    .map(({ header, columnId }) => ({
-      title: header,
-      value: columnId as keyof Prediction
-    }))
+  )
 
   return (
-    <>
-      <div className="flex justify-between">
-        <CSVButton
-          data={results.data}
-          columns={csvColumns}
-          filename="saddlebag_wow_shortagePredictor.csv"
-        />
-        <DebouncedInput
-          onDebouncedChange={(value) => {
-            setGlobalFilter(value)
-          }}
-          className={'hidden sm:block p-2 rounded-md'}
-          placeholder={'Search...'}
-        />
-      </div>
-      <div className="hidden sm:block">
-        <FullTable
-          data={results.data}
-          columnList={columnList}
-          globalFilter={globalFilter}
-          sortingOrder={[{ id: 'quality', desc: true }]}
-        />
-      </div>
-      <div className="sm:hidden">
-        <MobileTable
-          data={results.data}
-          columnList={mobileColumnList}
-          rowLabels={columnList}
-          columnSelectOptions={mobileSelectOptions}
-          sortingOrder={[{ id: 'quality', desc: true }]}
-        />
-      </div>
-    </>
+    <ResultsTableShell
+      data={results.data}
+      columnList={columnList}
+      csvFilename={
+        options?.csvFilename ?? 'saddlebag_wow_shortagePredictor.csv'
+      }
+      excludeCols={excludeCols}
+      mobileColumnList={mobileColumnList}
+      mobileSelectOptions={mobileSelectOptions}
+      sortingOrder={sortingOrder}
+    />
   )
 }

@@ -2,9 +2,51 @@ import type { ZodError, ZodLiteral, ZodNever, Primitive } from 'zod'
 
 import z from 'zod'
 
-export const parseNumber = (value: any) => parseInt(value, 10)
+/**
+ * Parse a complete numeric string (supports exponent notation like `1e2`).
+ * Empty / whitespace-only strings stay NaN so list parsers reject `"1,,2"`.
+ */
+export const parseNumber = (value: unknown) => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : Number.NaN
+  }
+  if (typeof value !== 'string') {
+    const n = Number(value)
+    return Number.isFinite(n) ? n : Number.NaN
+  }
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return Number.NaN
+  }
+  const n = Number(trimmed)
+  return Number.isFinite(n) ? n : Number.NaN
+}
 
-export const parseStringToNumber = z.string().min(1).transform(parseNumber)
+/**
+ * Whole-number form field parser. Uses Number() so values like `1e2` stay 100
+ * (parseInt would truncate to 1). Rejects non-finite / non-integer results.
+ */
+export const parseStringToNumber = z
+  .string()
+  .min(1)
+  .transform((value, ctx) => {
+    const n = Number(value.trim())
+    if (!Number.isFinite(n)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Invalid number'
+      })
+      return z.NEVER
+    }
+    if (!Number.isInteger(n)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Expected a whole number'
+      })
+      return z.NEVER
+    }
+    return n
+  })
 
 export const parseCheckboxBoolean = z
   .string()

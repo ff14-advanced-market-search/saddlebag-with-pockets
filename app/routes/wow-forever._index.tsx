@@ -51,6 +51,20 @@ const recommendedQueries = [
     href: '/wow-forever/weekly-price-group-delta-recommended'
   },
   {
+    name: 'Commodity Shortage Futures',
+    description:
+      'Spot Forever commodities trending toward a shortage using regional daily quantity history before prices fully spike.',
+    Icon: ChartBarSquareIcon,
+    href: '/wow-forever/shortage-predictor'
+  },
+  {
+    name: 'Big Goblin Tracker',
+    description:
+      'Find suspicious day-to-day Forever commodity quantity swings and price spikes that look like market manipulation.',
+    Icon: ChartBarSquareIcon,
+    href: '/wow-forever/quantity-manipulation'
+  },
+  {
     name: 'Upload Timers',
     description:
       'See when Blizzard last updated each WoW Forever auction house, including single listings and commodities.',
