@@ -124,8 +124,9 @@ export default function ForeverItemDetailsTable({
       {
         columnId: 'delta',
         header: `Delta %${dateSuffix}`,
+        // undefined (not null) so FullTable sortUndefined:'last' applies
         dataAccessor: (row) =>
-          getForeverWeekDataForTimestamp(row, selectedDate)?.delta ?? null,
+          getForeverWeekDataForTimestamp(row, selectedDate)?.delta ?? undefined,
         accessor: ({ row }) =>
           renderFormattedOrNA(
             formatForeverPercent(
@@ -138,7 +139,7 @@ export default function ForeverItemDetailsTable({
         columnId: 'price',
         header: `Min Price${dateSuffix}`,
         dataAccessor: (row) =>
-          getForeverWeekDataForTimestamp(row, selectedDate)?.p ?? null,
+          getForeverWeekDataForTimestamp(row, selectedDate)?.p ?? undefined,
         accessor: ({ row }) =>
           renderGoldOrNA(getForeverWeekDataForTimestamp(row, selectedDate)?.p),
         sortUndefined: 'last'
@@ -147,7 +148,7 @@ export default function ForeverItemDetailsTable({
         columnId: 'tsmQ',
         header: `TSM Sales${dateSuffix}`,
         dataAccessor: (row) =>
-          getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ ?? null,
+          getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ ?? undefined,
         accessor: ({ row }) =>
           renderFormattedOrNA(
             formatForeverCount(
@@ -159,7 +160,7 @@ export default function ForeverItemDetailsTable({
       {
         columnId: 'marketshare',
         header: 'Marketshare',
-        dataAccessor: (row) => row.marketshare ?? null,
+        dataAccessor: (row) => row.marketshare ?? undefined,
         accessor: ({ row }) => renderGoldOrNA(row.marketshare),
         sortUndefined: 'last'
       },
@@ -167,7 +168,7 @@ export default function ForeverItemDetailsTable({
         columnId: 'quantity',
         header: `Quantity${dateSuffix}`,
         dataAccessor: (row) =>
-          getForeverWeekDataForTimestamp(row, selectedDate)?.q ?? null,
+          getForeverWeekDataForTimestamp(row, selectedDate)?.q ?? undefined,
         accessor: ({ row }) =>
           renderFormattedOrNA(
             formatForeverCount(
@@ -180,7 +181,7 @@ export default function ForeverItemDetailsTable({
         columnId: 'tsmP',
         header: `TSM Price${dateSuffix}`,
         dataAccessor: (row) =>
-          getForeverWeekDataForTimestamp(row, selectedDate)?.tsmP ?? null,
+          getForeverWeekDataForTimestamp(row, selectedDate)?.tsmP ?? undefined,
         accessor: ({ row }) =>
           renderGoldOrNA(
             getForeverWeekDataForTimestamp(row, selectedDate)?.tsmP
@@ -190,7 +191,7 @@ export default function ForeverItemDetailsTable({
       {
         columnId: 'saleRate',
         header: 'Sale Rate',
-        dataAccessor: (row) => row.saleRate ?? null,
+        dataAccessor: (row) => row.saleRate ?? undefined,
         accessor: ({ row }) =>
           renderFormattedOrNA(formatForeverRate(row.saleRate)),
         sortUndefined: 'last'

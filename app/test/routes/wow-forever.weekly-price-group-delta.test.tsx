@@ -803,6 +803,65 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(tableHtml).toContain('sm:hidden')
   })
 
+  test('defaults to Delta % desc with missing deltas sorted last', () => {
+    const baseItem = buildSampleResponse().Bars.item_data['2840']
+    const week = baseItem.weekly_data[1]
+    const multiDeltaData = buildSampleResponse({
+      item_names: {
+        '2840': 'Copper Bar',
+        '3575': 'Iron Bar',
+        '2842': 'Silver Bar'
+      },
+      item_data: {
+        '2840': {
+          ...baseItem,
+          itemID: 2840,
+          itemName: 'Copper Bar',
+          weekly_data: [{ ...week, delta: 12.34 }]
+        },
+        '3575': {
+          ...baseItem,
+          itemID: 3575,
+          itemName: 'Iron Bar',
+          weekly_data: [{ ...week, delta: -5 }]
+        },
+        '2842': {
+          ...baseItem,
+          itemID: 2842,
+          itemName: 'Silver Bar',
+          weekly_data: [{ ...week, delta: null }]
+        }
+      }
+    })
+
+    const multiHtml = renderToStaticMarkup(
+      <ForeverItemDetailsTable
+        groupData={multiDeltaData.Bars}
+        selectedGroup="Bars"
+        selectedDate="2026110800"
+        setSelectedDate={() => {}}
+        filteredTimestamps={['2026110800']}
+        formatTimestamp={formatForeverTimestamp}
+        visibleItems={{
+          'Copper Bar': true,
+          'Iron Bar': true,
+          'Silver Bar': true
+        }}
+        onToggleItemVisibility={() => {}}
+        onSelectItemForChart={() => {}}
+        region="NA"
+        homeAuctionHouseId={111}
+      />
+    )
+    const mobileSection = multiHtml.slice(multiHtml.indexOf('sm:hidden'))
+    const copperIdx = mobileSection.indexOf('Copper Bar')
+    const ironIdx = mobileSection.indexOf('Iron Bar')
+    const silverIdx = mobileSection.indexOf('Silver Bar')
+    expect(copperIdx).toBeGreaterThan(-1)
+    expect(ironIdx).toBeGreaterThan(copperIdx)
+    expect(silverIdx).toBeGreaterThan(ironIdx)
+  })
+
   test('renders TSM-only responses cleanly across delta chart, item table, and price-quantity chart', () => {
     const tsmOnlyData = buildSampleResponse({
       deltas: {},
