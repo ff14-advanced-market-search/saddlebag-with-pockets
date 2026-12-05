@@ -293,7 +293,9 @@ const BiggestMarketsTable = ({
         Top 10 Biggest Markets
       </h2>
       <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-        {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among retail commodities with ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day. Historic avg is the ${historyDays}-day Blizzard commodity min price (Shortage Futures series).`}
+        {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among retail commodities with ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day and ≥ ${formatRetailGold(
+          MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
+        )} daily gold volume. Historic avg is the ${historyDays}-day Blizzard commodity min price (Shortage Futures series).`}
       </p>
     </div>
 

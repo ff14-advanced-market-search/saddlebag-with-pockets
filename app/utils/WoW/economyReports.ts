@@ -13,12 +13,12 @@ export const RETAIL_ECONOMY_REPORT_HISTORY_HOURS = 336
 
 /**
  * Active-commodity eligibility thresholds for Top 5 Crashing / Spiking lists so
- * sub-silver junk and low-volume outliers do not dominate % changes.
+ * sub-silver junk and tiny markets do not dominate % changes.
  */
 export const MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD = 0.1
 export const MIN_RETAIL_MOVER_SALES_PER_DAY =
   RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY
-export const MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD = 100
+export const MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD = 1_000_000
 
 /**
  * Default regional connected realm IDs used for item-data deep links since
@@ -161,7 +161,9 @@ export const formatRetailEconomyReportSummary = ({
   const days = report.historyDays || RETAIL_ECONOMY_REPORT_HISTORY_DAYS
   const lines: string[] = [
     `WoW Retail Commodities Economy Report — ${regionLabel}`,
-    `Minimum ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day`,
+    `Minimum ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day and ≥ ${formatRetailGold(
+      MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
+    )} daily gold volume`,
     `Price & quantity vs last ${days} days of Blizzard commodity AH history (Shortage Futures series)`,
     ''
   ]
