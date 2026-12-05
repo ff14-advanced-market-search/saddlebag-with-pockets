@@ -10,8 +10,7 @@ import {
   LinkIcon
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
-import EconomyReportDateRangePicker from '~/components/WoW/EconomyReportDateRangePicker'
-import EconomyReportExceptionBanner from '~/components/WoW/EconomyReportExceptionBanner'
+import EconomyReportDateControls from '~/components/WoW/EconomyReportDateControls'
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -638,18 +637,14 @@ const RetailEconomyReportView = ({
           ) : null}
         </nav>
 
-        <EconomyReportDateRangePicker
-          key={data.endDate ?? 'live'}
+        <EconomyReportDateControls
           mode={mode}
           reportDate={data.endDate}
           windowStartDate={data.startDate}
           livePath={liveReportPath}
+          exception={data.exception}
         />
       </header>
-
-      {data.exception ? (
-        <EconomyReportExceptionBanner exception={data.exception} />
-      ) : null}
 
       {data.report ? (
         <div className={pendingLoad ? 'opacity-60 transition-opacity' : ''}>
