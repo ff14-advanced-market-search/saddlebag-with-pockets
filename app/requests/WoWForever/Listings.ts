@@ -23,8 +23,10 @@ type ListingData = {
  *
  * Chart series (Aetheryte #444): commodities get ~14 daily regional points from
  * `{R}_forever_itemQuantity_daily` (+ today hourly fold). Singles keep empty
- * arrays. priceTimeData is gold at 4dp copper precision. currentQuantity stays
- * house-scoped; avgQuantity / series are regional.
+ * arrays. priceTimeData is gold at 4dp copper precision; missing prices are
+ * JSON null (Highcharts gaps), not 0. When both series are present they are
+ * parallel day-aligned and the same length. currentQuantity stays house-scoped;
+ * avgQuantity / series are regional.
  */
 export interface ForeverItemListing {
   itemID: number
@@ -56,8 +58,11 @@ export interface ForeverItemListing {
   quantityState: WoWMarketState
   /** Regional daily quantityTotal, oldest → newest (~14 days). */
   quantityTimeData: number[]
-  /** Regional daily min price in gold @ 4dp, oldest → newest. */
-  priceTimeData: number[]
+  /**
+   * Regional daily min price in gold @ 4dp, oldest → newest.
+   * Null entries are missing samples (chart gaps), not zero gold.
+   */
+  priceTimeData: Array<number | null>
   tsmQuantity?: number | null
   tsmMarketValue?: number | null
   tsmAvgSalePrice?: number | null
@@ -86,6 +91,10 @@ const isListingDataRow = (value: unknown): value is ListingData =>
 
 const isNumberArray = (value: unknown): value is number[] =>
   Array.isArray(value) && value.every((entry) => typeof entry === 'number')
+
+const isNullableNumberArray = (value: unknown): value is Array<number | null> =>
+  Array.isArray(value) &&
+  value.every((entry) => entry === null || typeof entry === 'number')
 
 type ForeverListingChartFields =
   | 'avgQuantity'
@@ -118,7 +127,7 @@ const withChartDefaults = (
   quantityTimeData: isNumberArray(listing.quantityTimeData)
     ? listing.quantityTimeData
     : [],
-  priceTimeData: isNumberArray(listing.priceTimeData)
+  priceTimeData: isNullableNumberArray(listing.priceTimeData)
     ? listing.priceTimeData
     : []
 })
@@ -137,7 +146,7 @@ const isForeverItemListingCore = (
   }
   if (
     value.priceTimeData !== undefined &&
-    !isNumberArray(value.priceTimeData)
+    !isNullableNumberArray(value.priceTimeData)
   ) {
     return false
   }

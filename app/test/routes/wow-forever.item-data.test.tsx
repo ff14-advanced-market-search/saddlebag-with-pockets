@@ -127,6 +127,30 @@ test('loader keeps commodity chart series from Forever listings', async () => {
   })
 })
 
+test('loader preserves null gaps in Forever priceTimeData', async () => {
+  mockListingsOk({
+    ...baseListing,
+    item_type: 'commodity',
+    priceTimeData: [0.35, null, 0.4],
+    quantityTimeData: [100, 80, 60],
+    avgQuantity: 80,
+    currentVsAvgQuantityPercent: 25,
+    quantityState: 'stable'
+  })
+
+  const result = await runItemLoader(
+    'https://saddlebagexchange.com/wow-forever/item-data/2840',
+    '2840'
+  )
+
+  expect(result).toMatchObject({
+    data: {
+      priceTimeData: [0.35, null, 0.4],
+      quantityTimeData: [100, 80, 60]
+    }
+  })
+})
+
 test('loader honors auctionHouseId and region query overrides', async () => {
   const fetchMock = mockListingsOk({
     ...baseListing,

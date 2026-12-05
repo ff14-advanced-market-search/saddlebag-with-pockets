@@ -25,6 +25,9 @@ const UTC_MONTHS = [
 
 type FormatNumberFn = (amount: number) => string
 
+/** Chart samples; Forever price series may include JSON null gaps. */
+type ChartSample = number | null
+
 const formatDefaultNumber: FormatNumberFn = (amount) => amount.toLocaleString()
 
 /** Forever gold keeps copper precision (up to 4 decimal places). */
@@ -59,6 +62,15 @@ const categoryForInterval = (
     ? dailyCategory(index, length, now)
     : hourlyCategory(index, length, now)
 
+const categoriesForSeries = (
+  sampleInterval: PriceQuantitySampleInterval,
+  seriesLength: number,
+  now: Date
+) =>
+  Array.from({ length: seriesLength }, (_, index) =>
+    categoryForInterval(sampleInterval, index, seriesLength, now)
+  )
+
 // Contextual `this` comes from Highcharts formatter types — module-level, not an SFC.
 const createAxisLabelFormatter = (
   formatY: FormatNumberFn
@@ -71,7 +83,11 @@ const createPointTooltipFormatter = (
   formatY: FormatNumberFn
 ): TooltipFormatterCallbackFunction =>
   function () {
-    return `<b>${formatY(Number(this.y ?? 0))}</b>`
+    // Null samples are Highcharts gaps — do not format as 0 gold/qty.
+    if (this.y == null || !Number.isFinite(this.y)) {
+      return ''
+    }
+    return `<b>${formatY(this.y)}</b>`
   }
 
 interface HighchartsReactProps {
@@ -86,7 +102,7 @@ interface ChartModules {
 
 interface HistoryLineChartProps {
   darkMode: boolean
-  data: number[]
+  data: ChartSample[]
   chartTitle: string
   xCategories: string[]
   formatY: FormatNumberFn
@@ -152,6 +168,7 @@ const HistoryLineChart = ({
     },
     series: [
       {
+        // Pass null through so Highcharts draws gaps (not 0).
         data,
         name: chartTitle,
         type: 'line'
@@ -170,8 +187,9 @@ const HistoryLineChart = ({
 }
 
 export interface ItemHistoryChartsProps {
-  priceTimeData: number[]
-  quantityTimeData: number[]
+  /** Forever may include null gaps for missing daily prices. */
+  priceTimeData: ChartSample[]
+  quantityTimeData: ChartSample[]
   darkmode: boolean
   /** Retail item-data is hourly; Forever commodity history is daily (~14d). */
   sampleInterval?: PriceQuantitySampleInterval
@@ -197,6 +215,8 @@ export default function ItemHistoryCharts({
   const [isMobile, setIsMobile] = useState(false)
   const [mobileReady, setMobileReady] = useState(false)
   const [modules, setModules] = useState<ChartModules | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
 
   useEffect(() => {
     const checkMobile = () => {
@@ -212,7 +232,7 @@ export default function ItemHistoryCharts({
     }
   }, [])
 
-  const hasChartData = priceTimeData.length > 0 && quantityTimeData.length > 0
+  const hasChartData = priceTimeData.length > 0 || quantityTimeData.length > 0
   const shouldShowButton = mobileReady && isMobile && !chartsLoaded
   const shouldLoadCharts =
     mobileReady && hasChartData && (!isMobile || chartsLoaded)
@@ -221,25 +241,33 @@ export default function ItemHistoryCharts({
     if (!shouldLoadCharts || modules != null) return
 
     let cancelled = false
+    setLoadError(false)
     void Promise.all([
       import('highcharts'),
       import('highcharts-react-official')
-    ]).then(([highchartsMod, reactMod]) => {
-      if (cancelled) return
-      const highchartsExport = highchartsMod as {
-        default?: object
-      }
-      const Highcharts = highchartsExport.default ?? highchartsMod
-      setModules({
-        Highcharts,
-        HighchartsReact: reactMod.default as ComponentType<HighchartsReactProps>
+    ])
+      .then(([highchartsMod, reactMod]) => {
+        if (cancelled) return
+        const highchartsExport = highchartsMod as {
+          default?: object
+        }
+        const Highcharts = highchartsExport.default ?? highchartsMod
+        setModules({
+          Highcharts,
+          HighchartsReact:
+            reactMod.default as ComponentType<HighchartsReactProps>
+        })
       })
-    })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError(true)
+        }
+      })
 
     return () => {
       cancelled = true
     }
-  }, [shouldLoadCharts, modules])
+  }, [shouldLoadCharts, modules, loadAttempt])
 
   if (!mobileReady || !hasChartData) {
     return null
@@ -260,13 +288,39 @@ export default function ItemHistoryCharts({
     )
   }
 
+  if (loadError) {
+    return (
+      <div className="my-8 text-center">
+        <p className="mb-2 text-sm text-red-600 dark:text-red-400">
+          Failed to load charts.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoadError(false)
+            setLoadAttempt((attempt) => attempt + 1)
+          }}
+          className="rounded bg-blue-500 px-4 py-2 font-bold text-white hover:bg-blue-700">
+          Retry
+        </button>
+      </div>
+    )
+  }
+
   if (!shouldLoadCharts || modules == null) {
     return null
   }
 
   const now = new Date()
-  const xCategories = priceTimeData.map((_, index, arr) =>
-    categoryForInterval(sampleInterval, index, arr.length, now)
+  const priceCategories = categoriesForSeries(
+    sampleInterval,
+    priceTimeData.length,
+    now
+  )
+  const quantityCategories = categoriesForSeries(
+    sampleInterval,
+    quantityTimeData.length,
+    now
   )
 
   return (
@@ -277,7 +331,7 @@ export default function ItemHistoryCharts({
             chartTitle="Price Over Time"
             darkMode={darkmode}
             data={priceTimeData}
-            xCategories={xCategories}
+            xCategories={priceCategories}
             formatY={formatPrice}
             modules={modules}
           />
@@ -289,7 +343,7 @@ export default function ItemHistoryCharts({
             chartTitle="Quantity Over Time"
             darkMode={darkmode}
             data={quantityTimeData}
-            xCategories={xCategories}
+            xCategories={quantityCategories}
             formatY={formatQuantity}
             modules={modules}
           />
