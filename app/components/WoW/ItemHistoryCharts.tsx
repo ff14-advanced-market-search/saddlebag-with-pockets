@@ -23,11 +23,13 @@ const UTC_MONTHS = [
   'Dec'
 ] as const
 
-const formatDefaultNumber = (value: number) => value.toLocaleString()
+type FormatNumberFn = (amount: number) => string
+
+const formatDefaultNumber: FormatNumberFn = (amount) => amount.toLocaleString()
 
 /** Forever gold keeps copper precision (up to 4 decimal places). */
-export const formatForeverGoldAxis = (value: number) =>
-  value.toLocaleString(undefined, {
+export const formatForeverGoldAxis: FormatNumberFn = (amount) =>
+  amount.toLocaleString(undefined, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 4
   })
@@ -59,35 +61,35 @@ const categoryForInterval = (
 
 // Contextual `this` comes from Highcharts formatter types — module-level, not an SFC.
 const createAxisLabelFormatter = (
-  formatY: (value: number) => string
+  formatY: FormatNumberFn
 ): AxisLabelsFormatterCallbackFunction =>
   function () {
     return formatY(Number(this.value ?? 0))
   }
 
 const createPointTooltipFormatter = (
-  formatY: (value: number) => string
+  formatY: FormatNumberFn
 ): TooltipFormatterCallbackFunction =>
   function () {
     return `<b>${formatY(Number(this.y ?? 0))}</b>`
   }
 
-type HighchartsReactProps = {
+interface HighchartsReactProps {
   highcharts: object
   options: Options
 }
 
-type ChartModules = {
+interface ChartModules {
   Highcharts: object
   HighchartsReact: ComponentType<HighchartsReactProps>
 }
 
-type HistoryLineChartProps = {
+interface HistoryLineChartProps {
   darkMode: boolean
   data: number[]
   chartTitle: string
   xCategories: string[]
-  formatY: (value: number) => string
+  formatY: FormatNumberFn
   modules: ChartModules
 }
 
@@ -150,7 +152,7 @@ const HistoryLineChart = ({
     },
     series: [
       {
-        data: data.map((val, ind) => [xCategories[ind], val]),
+        data,
         name: chartTitle,
         type: 'line'
       }
@@ -167,15 +169,15 @@ const HistoryLineChart = ({
   return <HighchartsReact highcharts={Highcharts} options={options} />
 }
 
-export type ItemHistoryChartsProps = {
+export interface ItemHistoryChartsProps {
   priceTimeData: number[]
   quantityTimeData: number[]
   darkmode: boolean
   /** Retail item-data is hourly; Forever commodity history is daily (~14d). */
   sampleInterval?: PriceQuantitySampleInterval
   /** Price axis / tooltip formatter. Forever should pass copper-precision gold. */
-  formatPrice?: (value: number) => string
-  formatQuantity?: (value: number) => string
+  formatPrice?: FormatNumberFn
+  formatQuantity?: FormatNumberFn
 }
 
 /**
@@ -205,7 +207,9 @@ export default function ItemHistoryCharts({
     checkMobile()
     window.addEventListener('resize', checkMobile)
 
-    return () => window.removeEventListener('resize', checkMobile)
+    return () => {
+      window.removeEventListener('resize', checkMobile)
+    }
   }, [])
 
   const hasChartData = priceTimeData.length > 0 && quantityTimeData.length > 0
