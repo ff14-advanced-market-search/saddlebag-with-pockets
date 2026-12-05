@@ -1,4 +1,8 @@
-import type { Options, TooltipFormatterContextObject } from 'highcharts'
+import type {
+  AxisLabelsFormatterContextObject,
+  Options,
+  TooltipFormatterContextObject
+} from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
 import {
@@ -65,6 +69,16 @@ const formatTooltipHtml = (
   }
 }
 
+function formatPriceAxisLabel(this: AxisLabelsFormatterContextObject): string {
+  return Number(this.value ?? 0).toLocaleString()
+}
+
+function formatQuantityAxisLabel(
+  this: AxisLabelsFormatterContextObject
+): string {
+  return Number(this.value ?? 0).toLocaleString()
+}
+
 const createPriceQuantityTooltipFormatter = (
   itemName: string,
   weeklyData: WeeklyDataPoint[],
@@ -72,26 +86,15 @@ const createPriceQuantityTooltipFormatter = (
   includeHour: boolean
 ) =>
   function (this: { points?: TooltipFormatterContextObject[] }): string {
+    const points = this.points
     return formatTooltipHtml(
-      this.points ?? [],
+      points ?? [],
       itemName,
       weeklyData,
       isDarkMode,
       includeHour
     )
   }
-
-const formatPriceAxisLabel = function (this: {
-  value?: string | number
-}): string {
-  return Number(this.value ?? 0).toLocaleString()
-}
-
-const formatQuantityAxisLabel = function (this: {
-  value?: string | number
-}): string {
-  return Number(this.value ?? 0).toLocaleString()
-}
 
 /**
  * Displays a dual-axis line chart of price and quantity history, with dark mode support.
@@ -184,7 +187,8 @@ export default function WeeklyPriceQuantityChart({
       categories,
       labels: {
         style: { color: styles.labelColor },
-        step: labelStep,
+        // tickInterval alone spaces dense hourly ticks; labels.step would
+        // thin again against that ordinal and leave ~1 visible label.
         rotation: hourly && weeklyData.length > 48 ? -45 : 0,
         autoRotation: hourly ? [-45] : undefined
       },

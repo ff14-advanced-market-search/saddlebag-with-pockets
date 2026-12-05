@@ -37,7 +37,7 @@ describe('economyHistoryChart timestamps', () => {
     expect(formatEconomyHistoryTimestamp(2026112014)).toBe('2026-11-20')
   })
 
-  it('detects hourly series by multiple points sharing a calendar day', () => {
+  it('detects hourly series by nonzero hours or repeated calendar days', () => {
     expect(
       isHourlyEconomyHistorySeries([
         { t: 2026112000 },
@@ -53,6 +53,11 @@ describe('economyHistoryChart timestamps', () => {
         { t: 2026112014 },
         { t: 2026112112 }
       ])
+    ).toBe(true)
+
+    // Midnight-crossing sparse hourly pair must stay hourly.
+    expect(
+      isHourlyEconomyHistorySeries([{ t: 2026112023 }, { t: 2026112100 }])
     ).toBe(true)
   })
 

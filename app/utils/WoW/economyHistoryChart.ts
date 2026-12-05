@@ -52,16 +52,35 @@ export const parseEconomyHistoryTimestamp = (
   return { year, month, day, hour }
 }
 
-/** True when the series has multiple samples on at least one calendar day. */
+/** True when any sample carries a non-midnight hour (YYYYMMDDHH with HH≠00). */
+const hasNonMidnightHour = (
+  points: readonly EconomyHistoryTimestampPoint[]
+): boolean => {
+  for (const point of points) {
+    const parts = parseEconomyHistoryTimestamp(point.t)
+    if (parts?.hour != null && parts.hour !== '00') {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * True for hourly Blizzard series. Prefers nonzero HH digits so a 23:00 →
+ * next-day 00:00 pair stays hourly; falls back to repeated calendar days.
+ * Daily collapsed `YYYYMMDD00` stays date-only.
+ */
 export const isHourlyEconomyHistorySeries = (
   points: readonly EconomyHistoryTimestampPoint[]
 ): boolean => {
+  if (points.length === 0) {
+    return false
+  }
+  if (hasNonMidnightHour(points)) {
+    return true
+  }
   if (points.length < 2) {
-    if (points.length !== 1) {
-      return false
-    }
-    const parts = parseEconomyHistoryTimestamp(points[0].t)
-    return parts?.hour != null && parts.hour !== '00'
+    return false
   }
 
   const days = new Set<string>()
