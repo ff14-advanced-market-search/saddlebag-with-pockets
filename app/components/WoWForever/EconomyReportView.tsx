@@ -739,7 +739,7 @@ const EconomyReportView = ({
                 data.auctionHouseLabel
               }). Price crashing/spiking compares this house’s live min price to the ${days}-day Blizzard regional median from itemQuantity history. Quantity surplus/shortage compares latest regional supply to the same ${days}-day Blizzard average. Activity filters still use regional TSM sale rates. Top movers also require ≥ ${Math.round(
                 MIN_MOVER_HISTORIC_PRICE_GOLD * 100
-              )}s historic price and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g daily gold volume. All prices keep full silver & copper precision.`}
+              )}s historic price and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g current daily gold volume. All prices keep full silver & copper precision.`}
             </p>
           </footer>
         </div>

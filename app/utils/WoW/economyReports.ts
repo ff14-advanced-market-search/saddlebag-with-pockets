@@ -163,7 +163,7 @@ export const formatRetailEconomyReportSummary = ({
     `WoW Retail Commodities Economy Report — ${regionLabel}`,
     `Minimum ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day and ≥ ${formatRetailGold(
       MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
-    )} daily gold volume`,
+    )} current daily gold volume`,
     `Price & quantity vs last ${days} days of Blizzard commodity AH history (Shortage Futures series)`,
     ''
   ]
