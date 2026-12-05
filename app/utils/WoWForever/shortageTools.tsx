@@ -6,7 +6,7 @@ import type {
   MetaFunction
 } from '@remix-run/cloudflare'
 import { json } from '@remix-run/cloudflare'
-import { useActionData, useNavigation } from '@remix-run/react'
+import { useActionData, useLocation, useNavigation } from '@remix-run/react'
 import type { ZodIssue, ZodTypeAny } from 'zod'
 import type { ShortageResultsOptions } from '~/components/WoWResults/ShortagePredictor/Results'
 import type { ManipulationResultsOptions } from '~/components/WoWResults/QuantityManipulation/Results'
@@ -345,6 +345,7 @@ export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
   pageUrl: string
 ) => {
   const transition = useNavigation()
+  const location = useLocation()
   const loaderQueryKey = foreverLoaderQueryKey(loaderData)
   const [searchParams, setSearchParams] = useState<TForm>({ ...loaderData })
   const [formKey, setFormKey] = useState(loaderQueryKey)
@@ -360,15 +361,16 @@ export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
     if (typeof window === 'undefined') {
       return
     }
-    // Sync address bar only on mount / semantic loader-query changes.
-    // Same-query revalidation (new loaderData identity) must not clobber edits.
+    // Normalize address bar on navigation (location.key), including cases where
+    // the loader query key is unchanged after normalization (e.g. ?region=us → NA).
+    // Revalidation keeps the same location.key, so pending edits stay intact.
     window.history.replaceState(
       window.history.state,
       '',
       getActionUrl(pageUrl, loaderData)
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by loaderQueryKey, not loaderData identity
-  }, [loaderQueryKey, pageUrl])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- navigation via location.key; not loaderData identity
+  }, [location.key, pageUrl])
 
   const handleFormChange = (name: string, value: string) => {
     handleSearchParamChange(name, value)
