@@ -1,5 +1,9 @@
 import { address, UserAgent } from '../client/config'
 import { WOW_DISCORD_CONSENT } from '../../constants/wowDiscordConsent'
+import {
+  isEconomyReportMode,
+  isOptionalNullableString
+} from '~/utils/economyReportDateRange'
 import type { WoWMarketState } from '../WoW/types'
 import type { WoWForeverRegion } from '../../utils/WoWForever'
 
@@ -140,17 +144,11 @@ const isForeverEconomyReportItem = (
   )
 }
 
-const isOptionalNullableString = (value: unknown): boolean =>
-  value === undefined || value === null || typeof value === 'string'
-
 const isForeverEconomyReportPayload = (
   value: unknown
 ): value is ForeverEconomyReportPayload => {
   if (!isRecord(value)) return false
-  const modeOk =
-    value.mode === undefined ||
-    value.mode === 'live' ||
-    value.mode === 'historical'
+  const modeOk = value.mode === undefined || isEconomyReportMode(value.mode)
   return (
     typeof value.historyDays === 'number' &&
     typeof value.priceBaseline === 'string' &&

@@ -14,7 +14,10 @@ import EconomyReportDateRangePicker from '~/components/WoW/EconomyReportDateRang
 import GoldPrice from '~/components/WoW/GoldPrice'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 import { useTypedSelector } from '~/redux/useTypedSelector'
-import type { EconomyReportMode } from '~/utils/economyReportDateRange'
+import {
+  formatEconomyReportWindowCopy,
+  type EconomyReportMode
+} from '~/utils/economyReportDateRange'
 import {
   WOW_FOREVER_RULESETS,
   type WoWForeverRegion,
@@ -356,12 +359,12 @@ const EconomyReportView = ({
     'link' | 'summary' | 'error' | null
   >(null)
   const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
-  const mode: EconomyReportMode = data.mode || 'live'
-  const dateRangeSlug = data.dateRangeSlug || null
+  const mode: EconomyReportMode = data.mode ?? 'live'
+  const dateRangeSlug = data.dateRangeSlug ?? null
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
       identityKey: `${data.region}:${data.auctionHouseId}:${
-        dateRangeSlug || 'live'
+        dateRangeSlug ?? 'live'
       }`,
       report: data.report,
       isLoading
@@ -385,10 +388,13 @@ const EconomyReportView = ({
   )
   const marketshareHref = `/wow-forever/marketshare?region=${data.region}&auctionHouseId=${data.auctionHouseId}&desiredSalesPerDay=${ECONOMY_REPORT_MIN_SALES_PER_DAY}`
   const days = historyDaysLabel(data.report)
-  const windowCopy =
-    mode === 'historical' && data.startDate && data.endDate
-      ? `historical window ${data.startDate} → ${data.endDate} UTC (prices frozen at end of range)`
-      : `the last ${days} days of Blizzard AH snapshots`
+  const windowCopy = formatEconomyReportWindowCopy({
+    mode,
+    startDate: data.startDate,
+    endDate: data.endDate,
+    historyDays: days,
+    liveSuffix: 'Blizzard AH snapshots'
+  })
 
   const getShareUrl = () => {
     const origin =

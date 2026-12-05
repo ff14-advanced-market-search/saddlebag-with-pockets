@@ -11,7 +11,7 @@ interface EconomyReportDateRangePickerProps {
   startDate?: string | null
   endDate?: string | null
   livePath: string
-  buildHistoricalPath: (slug: string) => string
+  buildHistoricalPath: (dateRangeSlug: string) => string
 }
 
 const EconomyReportDateRangePicker = ({
@@ -24,9 +24,9 @@ const EconomyReportDateRangePicker = ({
   const navigate = useNavigate()
   const draftDefaults = defaultHistoricalDraftRange()
   const [draftStart, setDraftStart] = useState(
-    startDate || draftDefaults.startDate
+    startDate ?? draftDefaults.startDate
   )
-  const [draftEnd, setDraftEnd] = useState(endDate || draftDefaults.endDate)
+  const [draftEnd, setDraftEnd] = useState(endDate ?? draftDefaults.endDate)
   const [error, setError] = useState<string | null>(null)
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -76,7 +76,9 @@ const EconomyReportDateRangePicker = ({
             type="date"
             name="startDate"
             value={draftStart}
-            onChange={(event) => setDraftStart(event.target.value)}
+            onChange={(event) => {
+              setDraftStart(event.target.value)
+            }}
             className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-100"
           />
         </label>
@@ -88,7 +90,9 @@ const EconomyReportDateRangePicker = ({
             type="date"
             name="endDate"
             value={draftEnd}
-            onChange={(event) => setDraftEnd(event.target.value)}
+            onChange={(event) => {
+              setDraftEnd(event.target.value)
+            }}
             className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-100"
           />
         </label>

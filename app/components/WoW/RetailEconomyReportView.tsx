@@ -14,7 +14,10 @@ import EconomyReportDateRangePicker from '~/components/WoW/EconomyReportDateRang
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
 import { useTypedSelector } from '~/redux/useTypedSelector'
-import type { EconomyReportMode } from '~/utils/economyReportDateRange'
+import {
+  formatEconomyReportWindowCopy,
+  type EconomyReportMode
+} from '~/utils/economyReportDateRange'
 import { usePageStyledPdfExport } from '~/utils/pdf/usePageStyledPdfExport'
 import {
   buildRetailEconomyReportPath,
@@ -445,11 +448,11 @@ const RetailEconomyReportView = ({
   const pendingLoad = navState === 'loading'
   const [clipboardState, setClipboardState] = useState<CopyFeedback>(null)
   const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
-  const mode: EconomyReportMode = data.mode || 'live'
-  const dateRangeSlug = data.dateRangeSlug || null
+  const mode: EconomyReportMode = data.mode ?? 'live'
+  const dateRangeSlug = data.dateRangeSlug ?? null
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
-      identityKey: `${data.region}:${dateRangeSlug || 'live'}`,
+      identityKey: `${data.region}:${dateRangeSlug ?? 'live'}`,
       report: data.report,
       isLoading: pendingLoad
     })
@@ -465,10 +468,13 @@ const RetailEconomyReportView = ({
   const liveReportPath = buildRetailEconomyReportPath(data.region)
   const fullMarketshareUrl = buildRetailMarketshareHref(data.region)
   const days = data.report?.historyDays || RETAIL_ECONOMY_REPORT_HISTORY_DAYS
-  const windowCopy =
-    mode === 'historical' && data.startDate && data.endDate
-      ? `historical window ${data.startDate} → ${data.endDate} UTC (prices frozen at end of range)`
-      : `the last ${days} days of Blizzard commodity AH history`
+  const windowCopy = formatEconomyReportWindowCopy({
+    mode,
+    startDate: data.startDate,
+    endDate: data.endDate,
+    historyDays: days,
+    liveSuffix: 'Blizzard commodity AH history'
+  })
 
   const resolveShareUrl = () => {
     const base =

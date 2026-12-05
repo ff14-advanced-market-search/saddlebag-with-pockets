@@ -7,7 +7,10 @@ import EconomyReportView, {
 } from '~/components/WoWForever/EconomyReportView'
 import WoWForeverEconomyReports from '~/requests/WoWForever/EconomyReports'
 import { getUserSessionData } from '~/sessions.server'
-import { parseDateRangeSlug } from '~/utils/economyReportDateRange'
+import {
+  buildEconomyReportWindowFields,
+  parseDateRangeRouteParam
+} from '~/utils/economyReportDateRange'
 import {
   foreverAuctionHouseLabel,
   getHomeForeverAuctionHouseId,
@@ -62,17 +65,15 @@ export const loader: LoaderFunction = async ({ request, params }) => {
       : defaultHouseId
 
   const auctionHouseLabel = foreverAuctionHouseLabel(auctionHouseId)
-  const dateRangeSlugParam =
-    typeof params.dateRange === 'string' ? params.dateRange : null
-  const parsedRange = parseDateRangeSlug(dateRangeSlugParam)
+  const { rawSlug, parsedRange } = parseDateRangeRouteParam(params.dateRange)
 
-  if (dateRangeSlugParam && !parsedRange) {
+  if (rawSlug && !parsedRange) {
     return json<ForeverEconomyReportLoaderData>({
       region,
       auctionHouseId,
       auctionHouseLabel,
       mode: 'historical',
-      dateRangeSlug: dateRangeSlugParam,
+      dateRangeSlug: rawSlug,
       exception:
         'Invalid historical date range. Use a classicwowforever-style slug covering 2–31 UTC days, e.g. 18-25-november-2026.'
     })
@@ -97,10 +98,7 @@ export const loader: LoaderFunction = async ({ request, params }) => {
         region,
         auctionHouseId,
         auctionHouseLabel,
-        mode: parsedRange ? 'historical' : 'live',
-        startDate: parsedRange?.startDate,
-        endDate: parsedRange?.endDate,
-        dateRangeSlug: parsedRange?.slug,
+        ...buildEconomyReportWindowFields({ parsedRange }),
         exception: result.exception
       })
     }
@@ -111,20 +109,20 @@ export const loader: LoaderFunction = async ({ request, params }) => {
       auctionHouseLabel,
       report: result.data,
       totalItemsEvaluated: result.data.totalItemsEvaluated,
-      mode: result.data.mode || (parsedRange ? 'historical' : 'live'),
-      startDate: result.data.startDate ?? parsedRange?.startDate ?? null,
-      endDate: result.data.endDate ?? parsedRange?.endDate ?? null,
-      dateRangeSlug: result.data.dateRangeSlug ?? parsedRange?.slug ?? null
+      ...buildEconomyReportWindowFields({
+        parsedRange,
+        apiMode: result.data.mode,
+        apiStartDate: result.data.startDate,
+        apiEndDate: result.data.endDate,
+        apiDateRangeSlug: result.data.dateRangeSlug
+      })
     })
   } catch {
     return json<ForeverEconomyReportLoaderData>({
       region,
       auctionHouseId,
       auctionHouseLabel,
-      mode: parsedRange ? 'historical' : 'live',
-      startDate: parsedRange?.startDate,
-      endDate: parsedRange?.endDate,
-      dateRangeSlug: parsedRange?.slug,
+      ...buildEconomyReportWindowFields({ parsedRange }),
       exception:
         'Failed to load WoW Forever economy report data. POST /api/wow/forever/economy-reports may not be available right now.'
     })

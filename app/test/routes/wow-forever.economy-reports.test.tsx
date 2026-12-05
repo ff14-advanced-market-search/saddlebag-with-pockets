@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { ForeverEconomyReportLoaderData } from '~/components/WoWForever/EconomyReportView'
@@ -8,6 +7,13 @@ import { loader as sitemapLoader } from '~/routes/[sitemap.xml]'
 import WoWForeverEconomyReports, {
   loader
 } from '~/routes/wow-forever.economy-reports._index'
+import {
+  expectHistoricalDateRangeRequest,
+  HISTORICAL_DATE_RANGE_SLUG,
+  HISTORICAL_END_DATE,
+  HISTORICAL_START_DATE,
+  withHistoricalDates
+} from '~/test/helpers/economyReportDateRangeTest'
 import { buildForeverEconomyReport } from '~/utils/WoWForever/economyReports'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 
@@ -19,42 +25,16 @@ let mockedNavigationState: 'idle' | 'loading' = 'idle'
 
 vi.mock('@remix-run/react', async () => {
   const actual = await vi.importActual('@remix-run/react')
+  const { MockEconomyReportForm, MockEconomyReportLink } = await import(
+    '~/test/helpers/economyReportRemixMocks'
+  )
   return {
     ...(actual as Record<string, unknown>),
     useLoaderData: () => mockedLoaderData,
     useNavigation: () => ({ state: mockedNavigationState }),
     useNavigate: () => () => undefined,
-    Form: ({
-      children,
-      className,
-      onSubmit
-    }: {
-      children: ReactNode
-      className?: string
-      onSubmit?: (event: { preventDefault: () => void }) => void
-    }) => (
-      <form
-        className={className}
-        onSubmit={(event) => {
-          event.preventDefault()
-          onSubmit?.(event)
-        }}>
-        {children}
-      </form>
-    ),
-    Link: ({
-      to,
-      children,
-      className
-    }: {
-      to: string
-      children: ReactNode
-      className?: string
-    }) => (
-      <a href={to} className={className}>
-        {children}
-      </a>
-    )
+    Form: MockEconomyReportForm,
+    Link: MockEconomyReportLink
   }
 })
 
@@ -219,35 +199,24 @@ test('loader defaults to Forever session house and posts to /api/wow/forever/eco
 })
 
 test('loader posts historical start_date/end_date from date-range slug', async () => {
-  const historicalReport = {
-    ...sampleReport,
-    mode: 'historical' as const,
-    historyDays: 8,
-    startDate: '2026-11-18',
-    endDate: '2026-11-25',
-    dateRangeSlug: '18-25-november-2026'
-  }
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
-    json: async () => ({ data: historicalReport })
+    json: async () => ({ data: withHistoricalDates(sampleReport) })
   })
   global.fetch = fetchMock as typeof fetch
 
   const response = (await loader({
     request: new Request(`${REPORT_URL}?region=EU&auctionHouseId=110`),
-    params: { dateRange: '18-25-november-2026' },
+    params: { dateRange: HISTORICAL_DATE_RANGE_SLUG },
     context: {}
   })) as Response
   const payload = (await response.json()) as ForeverEconomyReportLoaderData
 
-  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
-    start_date: '2026-11-18',
-    end_date: '2026-11-25'
-  })
+  expectHistoricalDateRangeRequest(fetchMock)
   expect(payload.mode).toBe('historical')
-  expect(payload.dateRangeSlug).toBe('18-25-november-2026')
-  expect(payload.startDate).toBe('2026-11-18')
-  expect(payload.endDate).toBe('2026-11-25')
+  expect(payload.dateRangeSlug).toBe(HISTORICAL_DATE_RANGE_SLUG)
+  expect(payload.startDate).toBe(HISTORICAL_START_DATE)
+  expect(payload.endDate).toBe(HISTORICAL_END_DATE)
 })
 
 test('loader rejects invalid historical date-range slugs', async () => {
@@ -314,6 +283,9 @@ test('loader surfaces API exceptions without losing region/house context', async
     auctionHouseId: 113,
     auctionHouseLabel: 'PvP Horde (113)',
     mode: 'live',
+    startDate: null,
+    endDate: null,
+    dateRangeSlug: null,
     exception: 'Economy report data unavailable'
   })
 
@@ -353,6 +325,9 @@ test('loader surfaces API exceptions without losing region/house context', async
     auctionHouseId: 113,
     auctionHouseLabel: 'PvP Horde (113)',
     mode: 'live',
+    startDate: null,
+    endDate: null,
+    dateRangeSlug: null,
     exception: 'Invalid Forever economy reports response'
   })
 })

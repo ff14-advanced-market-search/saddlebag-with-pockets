@@ -7,7 +7,10 @@ import RetailEconomyReportView, {
 } from '~/components/WoW/RetailEconomyReportView'
 import fetchRetailEconomyReports from '~/requests/WoW/EconomyReports'
 import { getUserSessionData } from '~/sessions.server'
-import { parseDateRangeSlug } from '~/utils/economyReportDateRange'
+import {
+  buildEconomyReportWindowFields,
+  parseDateRangeRouteParam
+} from '~/utils/economyReportDateRange'
 import {
   normalizeRetailRegion,
   RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY,
@@ -39,15 +42,13 @@ export const loader: LoaderFunction = async ({ request, params }) => {
   const searchParams = new URL(request.url).searchParams
   const region =
     normalizeRetailRegion(searchParams.get('region')) ?? sessionRegion
-  const dateRangeSlugParam =
-    typeof params.dateRange === 'string' ? params.dateRange : null
-  const parsedRange = parseDateRangeSlug(dateRangeSlugParam)
+  const { rawSlug, parsedRange } = parseDateRangeRouteParam(params.dateRange)
 
-  if (dateRangeSlugParam && !parsedRange) {
+  if (rawSlug && !parsedRange) {
     return json<RetailEconomyReportLoaderData>({
       region,
       mode: 'historical',
-      dateRangeSlug: dateRangeSlugParam,
+      dateRangeSlug: rawSlug,
       exception:
         'Invalid historical date range. Use a classicwowforever-style slug covering 2–31 UTC days, e.g. 18-25-november-2026.'
     })
@@ -70,10 +71,7 @@ export const loader: LoaderFunction = async ({ request, params }) => {
     if ('exception' in result) {
       return json<RetailEconomyReportLoaderData>({
         region,
-        mode: parsedRange ? 'historical' : 'live',
-        startDate: parsedRange?.startDate,
-        endDate: parsedRange?.endDate,
-        dateRangeSlug: parsedRange?.slug,
+        ...buildEconomyReportWindowFields({ parsedRange }),
         exception: result.exception
       })
     }
@@ -82,18 +80,18 @@ export const loader: LoaderFunction = async ({ request, params }) => {
       region,
       report: result.data,
       totalItemsEvaluated: result.data.totalItemsEvaluated,
-      mode: result.data.mode || (parsedRange ? 'historical' : 'live'),
-      startDate: result.data.startDate ?? parsedRange?.startDate ?? null,
-      endDate: result.data.endDate ?? parsedRange?.endDate ?? null,
-      dateRangeSlug: result.data.dateRangeSlug ?? parsedRange?.slug ?? null
+      ...buildEconomyReportWindowFields({
+        parsedRange,
+        apiMode: result.data.mode,
+        apiStartDate: result.data.startDate,
+        apiEndDate: result.data.endDate,
+        apiDateRangeSlug: result.data.dateRangeSlug
+      })
     })
   } catch {
     return json<RetailEconomyReportLoaderData>({
       region,
-      mode: parsedRange ? 'historical' : 'live',
-      startDate: parsedRange?.startDate,
-      endDate: parsedRange?.endDate,
-      dateRangeSlug: parsedRange?.slug,
+      ...buildEconomyReportWindowFields({ parsedRange }),
       exception:
         'Failed to load WoW retail commodities economy report data. POST /api/wow/economy-reports may not be available right now.'
     })

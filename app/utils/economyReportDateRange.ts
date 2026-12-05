@@ -16,20 +16,19 @@ const MONTH_NAMES = [
   'december'
 ] as const
 
-const MONTH_INDEX: Record<string, number> = MONTH_NAMES.reduce(
-  (acc, name, index) => {
-    acc[name] = index
-    return acc
-  },
-  {} as Record<string, number>
-)
-
 export type EconomyReportMode = 'live' | 'historical'
 
 export interface EconomyReportDateRange {
   startDate: string
   endDate: string
   slug: string
+}
+
+export interface EconomyReportWindowFields {
+  mode: EconomyReportMode
+  startDate: string | null
+  endDate: string | null
+  dateRangeSlug: string | null
 }
 
 const pad2 = (value: number): string => String(value).padStart(2, '0')
@@ -63,6 +62,12 @@ const utcToday = (): Date => {
   )
 }
 
+const monthIndexFromName = (monthName: string): number =>
+  MONTH_NAMES.findIndex((entry) => entry === monthName)
+
+const isMonthName = (value: string): value is (typeof MONTH_NAMES)[number] =>
+  monthIndexFromName(value) >= 0
+
 export const formatDateRangeSlug = (start: Date, end: Date): string => {
   const startDay = start.getUTCDate()
   const endDay = end.getUTCDate()
@@ -86,16 +91,13 @@ export const formatDateRangeSlug = (start: Date, end: Date): string => {
   return `${startDay}-${startMonth}-${startYear}-${endDay}-${endMonth}-${endYear}`
 }
 
-const isMonthName = (value: string): value is (typeof MONTH_NAMES)[number] =>
-  Object.prototype.hasOwnProperty.call(MONTH_INDEX, value)
-
 const buildUtcDate = (
   day: number,
   monthName: string,
   year: number
 ): Date | null => {
-  if (!isMonthName(monthName)) return null
-  const month = MONTH_INDEX[monthName]
+  const month = monthIndexFromName(monthName)
+  if (month < 0) return null
   const date = new Date(Date.UTC(year, month, day))
   if (
     date.getUTCFullYear() !== year ||
@@ -228,3 +230,65 @@ export const defaultHistoricalDraftRange = (): {
     endDate: toIsoDateUtc(end)
   }
 }
+
+export const parseDateRangeRouteParam = (
+  value: unknown
+): {
+  rawSlug: string | null
+  parsedRange: EconomyReportDateRange | null
+} => {
+  const rawSlug = typeof value === 'string' ? value : null
+  return {
+    rawSlug,
+    parsedRange: parseDateRangeSlug(rawSlug)
+  }
+}
+
+export const buildEconomyReportWindowFields = ({
+  parsedRange,
+  apiMode,
+  apiStartDate,
+  apiEndDate,
+  apiDateRangeSlug
+}: {
+  parsedRange: EconomyReportDateRange | null
+  apiMode?: EconomyReportMode | null
+  apiStartDate?: string | null
+  apiEndDate?: string | null
+  apiDateRangeSlug?: string | null
+}): EconomyReportWindowFields => {
+  const fallbackMode: EconomyReportMode = parsedRange ? 'historical' : 'live'
+  return {
+    mode:
+      apiMode === 'live' || apiMode === 'historical' ? apiMode : fallbackMode,
+    startDate: apiStartDate ?? parsedRange?.startDate ?? null,
+    endDate: apiEndDate ?? parsedRange?.endDate ?? null,
+    dateRangeSlug: apiDateRangeSlug ?? parsedRange?.slug ?? null
+  }
+}
+
+export const formatEconomyReportWindowCopy = ({
+  mode,
+  startDate,
+  endDate,
+  historyDays,
+  liveSuffix
+}: {
+  mode: EconomyReportMode
+  startDate?: string | null
+  endDate?: string | null
+  historyDays: number
+  liveSuffix: string
+}): string => {
+  if (mode === 'historical' && startDate && endDate) {
+    return `historical window ${startDate} → ${endDate} UTC (prices frozen at end of range)`
+  }
+  return `the last ${historyDays} days of ${liveSuffix}`
+}
+
+export const isOptionalNullableString = (value: unknown): boolean =>
+  value === undefined || value === null || typeof value === 'string'
+
+export const isEconomyReportMode = (
+  value: unknown
+): value is EconomyReportMode => value === 'live' || value === 'historical'
