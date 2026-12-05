@@ -9,8 +9,10 @@ import {
   ClipboardDocumentIcon,
   LinkIcon
 } from '@heroicons/react/24/outline'
+import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
 import GoldPrice from '~/components/WoW/GoldPrice'
-import type { ForeverMarketshareItem } from '~/requests/WoWForever/Marketshare'
+import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
+import { useTypedSelector } from '~/redux/useTypedSelector'
 import {
   WOW_FOREVER_RULESETS,
   type WoWForeverRegion,
@@ -19,9 +21,11 @@ import {
 import { usePageStyledPdfExport } from '~/utils/pdf/usePageStyledPdfExport'
 import {
   buildForeverEconomyReportPath,
+  ECONOMY_REPORT_HISTORY_DAYS,
   ECONOMY_REPORT_MIN_SALES_PER_DAY,
   formatForeverEconomyReportSummary,
   formatPercentChange,
+  formatQuantity,
   formatSalesPerDay,
   getForeverAuctionHouseId,
   MIN_MOVER_DAILY_VOLUME_GOLD,
@@ -68,22 +72,27 @@ const itemDataHref = (
 ) =>
   `/wow-forever/item-data/${itemID}?region=${region}&auctionHouseId=${auctionHouseId}`
 
-const MoverCard = ({
+const historyDaysLabel = (report?: ForeverEconomyReport) =>
+  report?.historyDays || ECONOMY_REPORT_HISTORY_DAYS
+
+const PriceMoverCard = ({
   title,
   subtitle,
   items,
   variant,
   region,
   auctionHouseId,
-  emptyText
+  emptyText,
+  darkMode
 }: {
   title: string
   subtitle: string
-  items: Array<ForeverMarketshareItem>
+  items: Array<ForeverEconomyReportItem>
   variant: 'spiking' | 'crashing'
   region: WoWForeverRegion
   auctionHouseId: number
   emptyText: string
+  darkMode: boolean
 }) => {
   const isSpiking = variant === 'spiking'
   const Icon = isSpiking ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
@@ -118,44 +127,175 @@ const MoverCard = ({
       ) : (
         <ol className="divide-y divide-gray-100 dark:divide-slate-800">
           {items.map((item, index) => (
-            <li
-              key={item.itemID}
-              className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
-                    #{index + 1}
-                  </span>
-                  <Link
-                    to={itemDataHref(item.itemID, region, auctionHouseId)}
-                    className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
-                    {item.itemName}
-                  </Link>
-                </div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
-                  <span className="inline-flex items-baseline gap-1">
-                    <GoldPrice amount={item.historicPrice} />
-                    <span aria-hidden="true" className="text-gray-400">
-                      →
+            <li key={item.itemID} className="px-4 py-3">
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
+                      #{index + 1}
                     </span>
-                    <GoldPrice amount={item.minPrice} />
-                  </span>
-                  <span className="text-gray-400 dark:text-gray-600">•</span>
-                  <span className="inline-flex items-baseline gap-1">
-                    <GoldPrice amount={item.currentMarketValue} />
-                    <span>/day</span>
-                  </span>
-                  <span className="text-gray-400 dark:text-gray-600">•</span>
-                  <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+                    <Link
+                      to={itemDataHref(item.itemID, region, auctionHouseId)}
+                      className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
+                      {item.itemName}
+                    </Link>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
+                    <span className="inline-flex items-baseline gap-1">
+                      <GoldPrice amount={item.historicPrice} />
+                      <span aria-hidden="true" className="text-gray-400">
+                        →
+                      </span>
+                      <GoldPrice amount={item.minPrice} />
+                    </span>
+                    <span className="text-gray-400 dark:text-gray-600">•</span>
+                    <span className="inline-flex items-baseline gap-1">
+                      <GoldPrice amount={item.currentMarketValue} />
+                      <span>/day</span>
+                    </span>
+                    <span className="text-gray-400 dark:text-gray-600">•</span>
+                    <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+                  </div>
                 </div>
+
+                <span
+                  className={`inline-flex shrink-0 self-start rounded-full px-2.5 py-1 text-sm font-bold tabular-nums sm:self-center ${percentBadgeClasses(
+                    item.percentChange
+                  )}`}>
+                  {formatPercentChange(item.percentChange)}
+                </span>
               </div>
 
-              <span
-                className={`inline-flex shrink-0 self-start rounded-full px-2.5 py-1 text-sm font-bold tabular-nums sm:self-center ${percentBadgeClasses(
-                  item.percentChange
-                )}`}>
-                {formatPercentChange(item.percentChange)}
-              </span>
+              {item.history.length > 0 ? (
+                <HistoryChart item={item} darkMode={darkMode} />
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+const HistoryChart = ({
+  item,
+  darkMode
+}: {
+  item: ForeverEconomyReportItem
+  darkMode: boolean
+}) => {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  if (!mounted || item.history.length === 0) {
+    return null
+  }
+
+  return (
+    <div className="mt-3 overflow-hidden rounded-lg border border-gray-100 dark:border-slate-800">
+      <WeeklyPriceQuantityChart
+        weeklyData={item.history}
+        darkMode={darkMode}
+        itemName={item.itemName}
+        height={220}
+      />
+    </div>
+  )
+}
+
+const QuantityMoverCard = ({
+  title,
+  subtitle,
+  items,
+  variant,
+  region,
+  auctionHouseId,
+  emptyText,
+  darkMode
+}: {
+  title: string
+  subtitle: string
+  items: Array<ForeverEconomyReportItem>
+  variant: 'surplus' | 'shortage'
+  region: WoWForeverRegion
+  auctionHouseId: number
+  emptyText: string
+  darkMode: boolean
+}) => {
+  const isSurplus = variant === 'surplus'
+  const Icon = isSurplus ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
+  const headerAccent = isSurplus
+    ? 'border-sky-200 bg-sky-50/80 dark:border-sky-900/70 dark:bg-sky-950/40'
+    : 'border-violet-200 bg-violet-50/80 dark:border-violet-900/70 dark:bg-violet-950/40'
+  const iconAccent = isSurplus
+    ? 'text-sky-600 dark:text-sky-400'
+    : 'text-violet-600 dark:text-violet-400'
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <div className={`border-b px-4 py-3 ${headerAccent}`}>
+        <div className="flex items-center gap-2">
+          <Icon
+            className={`h-5 w-5 shrink-0 ${iconAccent}`}
+            aria-hidden="true"
+          />
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+            {title}
+          </h2>
+        </div>
+        <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
+          {subtitle}
+        </p>
+      </div>
+
+      {items.length === 0 ? (
+        <p className="px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
+          {emptyText}
+        </p>
+      ) : (
+        <ol className="divide-y divide-gray-100 dark:divide-slate-800">
+          {items.map((item, index) => (
+            <li key={item.itemID} className="px-4 py-3">
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
+                      #{index + 1}
+                    </span>
+                    <Link
+                      to={itemDataHref(item.itemID, region, auctionHouseId)}
+                      className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
+                      {item.itemName}
+                    </Link>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
+                    <span>
+                      Qty {formatQuantity(item.avgQuantity)} →{' '}
+                      {formatQuantity(item.regionalQuantity)}
+                    </span>
+                    <span className="text-gray-400 dark:text-gray-600">•</span>
+                    <span className="inline-flex items-baseline gap-1">
+                      <GoldPrice amount={item.minPrice} />
+                      <span>now</span>
+                    </span>
+                    <span className="text-gray-400 dark:text-gray-600">•</span>
+                    <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+                  </div>
+                </div>
+
+                <span
+                  className={`inline-flex shrink-0 self-start rounded-full px-2.5 py-1 text-sm font-bold tabular-nums sm:self-center ${percentBadgeClasses(
+                    item.quantityPercentChange
+                  )}`}>
+                  {formatPercentChange(item.quantityPercentChange)}
+                </span>
+              </div>
+
+              {item.history.length > 0 ? (
+                <HistoryChart item={item} darkMode={darkMode} />
+              ) : null}
             </li>
           ))}
         </ol>
@@ -234,6 +374,7 @@ const EconomyReportView = ({
 }) => {
   const navigation = useNavigation()
   const isLoading = navigation.state === 'loading'
+  const { darkmode } = useTypedSelector((state) => state.user)
   const [copyFeedback, setCopyFeedback] = useState<
     'link' | 'summary' | 'error' | null
   >(null)
@@ -256,6 +397,7 @@ const EconomyReportView = ({
     data.auctionHouseId
   )
   const marketshareHref = `/wow-forever/marketshare?region=${data.region}&auctionHouseId=${data.auctionHouseId}&desiredSalesPerDay=${ECONOMY_REPORT_MIN_SALES_PER_DAY}`
+  const days = historyDaysLabel(data.report)
 
   const getShareUrl = () => {
     const origin =
@@ -337,7 +479,8 @@ const EconomyReportView = ({
               WoW Forever Economy Reports
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-              Snapshot of the biggest gold markets and sharpest price moves for{' '}
+              Live house prices and regional quantity vs the last {days} days of
+              Blizzard AH snapshots for{' '}
               <span className="font-semibold text-amber-700 dark:text-amber-400">
                 {`${data.region} Forever — ${data.auctionHouseLabel}`}
               </span>{' '}
@@ -452,23 +595,48 @@ const EconomyReportView = ({
       {data.report ? (
         <div className={isLoading ? 'opacity-60 transition-opacity' : ''}>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <MoverCard
+            <PriceMoverCard
               title="Top 5 Spiking"
-              subtitle={`Active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs regional TSM average sale price`}
+              subtitle={`Active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs ${days}-day Blizzard regional median price`}
               items={data.report.topSpiking}
               variant="spiking"
               region={data.region}
               auctionHouseId={data.auctionHouseId}
-              emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking in price on this auction house right now.`}
+              emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking vs the last ${days} days of Blizzard prices on this auction house right now.`}
+              darkMode={darkmode}
             />
-            <MoverCard
+            <PriceMoverCard
               title="Top 5 Crashing"
-              subtitle={`Active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs regional TSM average sale price`}
+              subtitle={`Active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs ${days}-day Blizzard regional median price`}
               items={data.report.topCrashing}
               variant="crashing"
               region={data.region}
               auctionHouseId={data.auctionHouseId}
-              emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing in price on this auction house right now.`}
+              emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing vs the last ${days} days of Blizzard prices on this auction house right now.`}
+              darkMode={darkmode}
+            />
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <QuantityMoverCard
+              title="Top 5 Quantity Surplus"
+              subtitle={`Regional supply rising fastest vs ${days}-day Blizzard average — surplus that may pressure prices down`}
+              items={data.report.topQuantitySurplus}
+              variant="surplus"
+              region={data.region}
+              auctionHouseId={data.auctionHouseId}
+              emptyText={`No active items show a clear regional quantity surplus vs the last ${days} days right now.`}
+              darkMode={darkmode}
+            />
+            <QuantityMoverCard
+              title="Top 5 Quantity Shortage"
+              subtitle={`Regional supply falling fastest vs ${days}-day Blizzard average — shortages that may lift prices soon`}
+              items={data.report.topQuantityShortage}
+              variant="shortage"
+              region={data.region}
+              auctionHouseId={data.auctionHouseId}
+              emptyText={`No active items show a clear regional quantity shortage vs the last ${days} days right now.`}
+              darkMode={darkmode}
             />
           </div>
 
@@ -478,7 +646,7 @@ const EconomyReportView = ({
                 Top 10 Biggest Markets
               </h2>
               <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-                {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among items with ≥ ${ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day, with price movement vs historic TSM average.`}
+                {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among items with ≥ ${ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day. Historic avg is the ${days}-day Blizzard regional median.`}
               </p>
             </div>
 
@@ -504,7 +672,7 @@ const EconomyReportView = ({
                         Current Price
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
-                        Historic Avg
+                        {`${days}d Blizzard Avg`}
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
                         % Change
@@ -570,13 +738,13 @@ const EconomyReportView = ({
 
           <footer className="mt-4 rounded-lg bg-gray-50 px-4 py-3 text-xs text-gray-600 dark:bg-slate-900/70 dark:text-gray-400">
             <p>
-              {`Computed from the top ${
-                data.totalItemsEvaluated ?? 0
+              {`Computed from ${
+                data.totalItemsEvaluated ?? data.report.totalItemsEvaluated
               } markets matching ≥ ${ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${
                 data.region
               } Forever (${
                 data.auctionHouseLabel
-              }) via live commodity + single listings and regional TSM sale rates. Top 5 Crashing & Spiking also require ≥ ${Math.round(
+              }). Price crashing/spiking compares this house’s live min price to the ${days}-day Blizzard regional median from itemQuantity history. Quantity surplus/shortage compares latest regional supply to the same ${days}-day Blizzard average. Activity filters still use regional TSM sale rates. Top movers also require ≥ ${Math.round(
                 MIN_MOVER_HISTORIC_PRICE_GOLD * 100
               )}s historic price and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g daily gold volume. All prices keep full silver & copper precision.`}
             </p>
