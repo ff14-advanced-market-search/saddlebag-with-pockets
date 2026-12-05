@@ -770,9 +770,25 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(tableText).toContain('0g42s97c')
     expect(tableText).toContain('19g12s75c')
     expect(tableText).not.toContain('0g41s50c')
-    expect(tableText.indexOf('Sale Rate')).toBeLessThan(
-      tableText.lastIndexOf('Links')
-    )
+    const headerOrder = [
+      'Show in Chart',
+      'Item Name',
+      'Price V Quantity',
+      'Delta % (2026-11-08)',
+      'Min Price (2026-11-08)',
+      'TSM Sales (2026-11-08)',
+      'Marketshare',
+      'Quantity (2026-11-08)',
+      'TSM Price (2026-11-08)',
+      'Sale Rate',
+      'Links'
+    ]
+    let previousIndex = -1
+    for (const header of headerOrder) {
+      const index = tableText.indexOf(header)
+      expect(index).toBeGreaterThan(previousIndex)
+      previousIndex = index
+    }
     expect(tableHtml).toContain('flex-nowrap whitespace-nowrap')
     expect(tableHtml).not.toContain(
       'Listing min-price and quantity snapshots are not available yet'

@@ -99,13 +99,27 @@ export default function ForeverItemDetailsTable({
       },
       { columnId: 'itemName', header: 'Item Name' },
       {
-        columnId: 'price',
-        header: `Min Price${dateSuffix}`,
-        dataAccessor: (row) =>
-          getForeverWeekDataForTimestamp(row, selectedDate)?.p ?? null,
-        accessor: ({ row }) =>
-          renderGoldOrNA(getForeverWeekDataForTimestamp(row, selectedDate)?.p),
-        sortUndefined: 'last'
+        columnId: 'priceQuantity',
+        header: 'Price V Quantity',
+        accessor: ({ row }) => {
+          const hasWeeklyData = row.weekly_data.length > 0
+          return (
+            <button
+              type="button"
+              disabled={!hasWeeklyData}
+              onClick={(event) => {
+                event.stopPropagation()
+                onSelectItemForChart(row.itemID.toString())
+              }}
+              className="bg-black hover:bg-gray-800 text-white px-3 py-1 rounded text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+              {hasWeeklyData
+                ? 'Price V Quantity'
+                : isDaily
+                ? 'No daily data'
+                : 'No weekly data'}
+            </button>
+          )
+        }
       },
       {
         columnId: 'delta',
@@ -118,6 +132,35 @@ export default function ForeverItemDetailsTable({
               getForeverWeekDataForTimestamp(row, selectedDate)?.delta
             )
           ),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'price',
+        header: `Min Price${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverWeekDataForTimestamp(row, selectedDate)?.p ?? null,
+        accessor: ({ row }) =>
+          renderGoldOrNA(getForeverWeekDataForTimestamp(row, selectedDate)?.p),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'tsmQ',
+        header: `TSM Sales${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ ?? null,
+        accessor: ({ row }) =>
+          renderFormattedOrNA(
+            formatForeverCount(
+              getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ
+            )
+          ),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'marketshare',
+        header: 'Marketshare',
+        dataAccessor: (row) => row.marketshare ?? null,
+        accessor: ({ row }) => renderGoldOrNA(row.marketshare),
         sortUndefined: 'last'
       },
       {
@@ -142,49 +185,6 @@ export default function ForeverItemDetailsTable({
           renderGoldOrNA(
             getForeverWeekDataForTimestamp(row, selectedDate)?.tsmP
           ),
-        sortUndefined: 'last'
-      },
-      {
-        columnId: 'tsmQ',
-        header: `TSM Sales${dateSuffix}`,
-        dataAccessor: (row) =>
-          getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ ?? null,
-        accessor: ({ row }) =>
-          renderFormattedOrNA(
-            formatForeverCount(
-              getForeverWeekDataForTimestamp(row, selectedDate)?.tsmQ
-            )
-          ),
-        sortUndefined: 'last'
-      },
-      {
-        columnId: 'priceQuantity',
-        header: 'Price V Quantity',
-        accessor: ({ row }) => {
-          const hasWeeklyData = row.weekly_data.length > 0
-          return (
-            <button
-              type="button"
-              disabled={!hasWeeklyData}
-              onClick={(event) => {
-                event.stopPropagation()
-                onSelectItemForChart(row.itemID.toString())
-              }}
-              className="bg-black hover:bg-gray-800 text-white px-3 py-1 rounded text-sm disabled:opacity-40 disabled:cursor-not-allowed">
-              {hasWeeklyData
-                ? 'Price V Quantity'
-                : isDaily
-                ? 'No daily data'
-                : 'No weekly data'}
-            </button>
-          )
-        }
-      },
-      {
-        columnId: 'marketshare',
-        header: 'Marketshare',
-        dataAccessor: (row) => row.marketshare ?? null,
-        accessor: ({ row }) => renderGoldOrNA(row.marketshare),
         sortUndefined: 'last'
       },
       {
@@ -252,12 +252,12 @@ export default function ForeverItemDetailsTable({
         return {
           itemName: item.itemName,
           itemID: item.itemID,
-          price: formatForeverCsvGold(weekData?.p),
           delta: weekData?.delta ?? '',
-          quantity: weekData?.q ?? '',
-          tsmP: formatForeverCsvGold(weekData?.tsmP),
+          price: formatForeverCsvGold(weekData?.p),
           tsmQ: weekData?.tsmQ ?? '',
           marketshare: formatForeverCsvGold(item.marketshare),
+          quantity: weekData?.q ?? '',
+          tsmP: formatForeverCsvGold(weekData?.tsmP),
           saleRate: item.saleRate ?? ''
         }
       }),
@@ -305,12 +305,12 @@ export default function ForeverItemDetailsTable({
             columns={[
               { title: 'Item Name', value: 'itemName' },
               { title: 'Item ID', value: 'itemID' },
-              { title: `Min Price${dateSuffix}`, value: 'price' },
               { title: `Delta %${dateSuffix}`, value: 'delta' },
-              { title: `Quantity${dateSuffix}`, value: 'quantity' },
-              { title: `TSM Price${dateSuffix}`, value: 'tsmP' },
+              { title: `Min Price${dateSuffix}`, value: 'price' },
               { title: `TSM Sales${dateSuffix}`, value: 'tsmQ' },
               { title: 'Marketshare', value: 'marketshare' },
+              { title: `Quantity${dateSuffix}`, value: 'quantity' },
+              { title: `TSM Price${dateSuffix}`, value: 'tsmP' },
               { title: 'Sale Rate', value: 'saleRate' }
             ]}
             filename={`${selectedGroup}_forever_${
