@@ -1,6 +1,7 @@
 import type {
-  AxisLabelsFormatterContextObject,
+  AxisLabelsFormatterCallbackFunction,
   Options,
+  TooltipFormatterCallbackFunction,
   TooltipFormatterContextObject
 } from 'highcharts'
 import Highcharts from 'highcharts'
@@ -69,28 +70,26 @@ const formatTooltipHtml = (
   }
 }
 
-// Codacy UnusedCode treats TypeScript `this:` params as unused bindings, so
-// cast Highcharts callback context instead of declaring a typed this-parameter.
-function formatPriceAxisLabel(): string {
-  const ctx = this as AxisLabelsFormatterContextObject
-  return Number(ctx.value ?? 0).toLocaleString()
+// Contextual `this` comes from AxisLabelsFormatterCallbackFunction — no explicit
+// this-parameter (Codacy) and no unbound cast (CodeRabbit / noImplicitThis).
+const formatPriceAxisLabel: AxisLabelsFormatterCallbackFunction = function () {
+  return Number(this.value ?? 0).toLocaleString()
 }
 
-function formatQuantityAxisLabel(): string {
-  const ctx = this as AxisLabelsFormatterContextObject
-  return Number(ctx.value ?? 0).toLocaleString()
-}
+const formatQuantityAxisLabel: AxisLabelsFormatterCallbackFunction =
+  function () {
+    return Number(this.value ?? 0).toLocaleString()
+  }
 
 const createPriceQuantityTooltipFormatter = (
   itemName: string,
   weeklyData: WeeklyDataPoint[],
   isDarkMode: boolean,
   includeHour: boolean
-) =>
-  function (): string {
-    const ctx = this as { points?: TooltipFormatterContextObject[] }
+): TooltipFormatterCallbackFunction =>
+  function () {
     return formatTooltipHtml(
-      ctx.points ?? [],
+      this.points ?? [],
       itemName,
       weeklyData,
       isDarkMode,
@@ -244,7 +243,7 @@ export default function WeeklyPriceQuantityChart({
                 point.tsmP != null ? point.tsmP : null
               ),
               color: '#22c55e',
-              dashStyle: 'ShortDash',
+              dashStyle: 'ShortDash' as const,
               yAxis: 0,
               connectNulls: true
             }
@@ -260,7 +259,7 @@ export default function WeeklyPriceQuantityChart({
                 point.tsmQ != null ? point.tsmQ : null
               ),
               color: '#a855f7',
-              dashStyle: 'ShortDot',
+              dashStyle: 'ShortDot' as const,
               yAxis: 1,
               connectNulls: true
             }
