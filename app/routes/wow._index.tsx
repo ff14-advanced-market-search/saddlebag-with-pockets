@@ -240,6 +240,11 @@ export default function Index() {
                 className="inline-block bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-md shadow-md">
                 Learn More
               </a>
+              <a
+                href="/wow/economy-reports"
+                className="inline-block bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-md shadow-md">
+                Economy Reports
+              </a>
             </div>
           </div>
         </section>
