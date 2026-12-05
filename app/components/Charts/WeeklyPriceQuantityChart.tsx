@@ -69,14 +69,16 @@ const formatTooltipHtml = (
   }
 }
 
-function formatPriceAxisLabel(this: AxisLabelsFormatterContextObject): string {
-  return Number(this.value ?? 0).toLocaleString()
+// Codacy UnusedCode treats TypeScript `this:` params as unused bindings, so
+// cast Highcharts callback context instead of declaring a typed this-parameter.
+function formatPriceAxisLabel(): string {
+  const ctx = this as AxisLabelsFormatterContextObject
+  return Number(ctx.value ?? 0).toLocaleString()
 }
 
-function formatQuantityAxisLabel(
-  this: AxisLabelsFormatterContextObject
-): string {
-  return Number(this.value ?? 0).toLocaleString()
+function formatQuantityAxisLabel(): string {
+  const ctx = this as AxisLabelsFormatterContextObject
+  return Number(ctx.value ?? 0).toLocaleString()
 }
 
 const createPriceQuantityTooltipFormatter = (
@@ -85,10 +87,10 @@ const createPriceQuantityTooltipFormatter = (
   isDarkMode: boolean,
   includeHour: boolean
 ) =>
-  function (this: { points?: TooltipFormatterContextObject[] }): string {
-    const points = this.points
+  function (): string {
+    const ctx = this as { points?: TooltipFormatterContextObject[] }
     return formatTooltipHtml(
-      points ?? [],
+      ctx.points ?? [],
       itemName,
       weeklyData,
       isDarkMode,
