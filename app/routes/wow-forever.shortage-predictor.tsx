@@ -74,11 +74,14 @@ export const action = createForeverToolAction<Prediction>({
   schema: z.object({
     // Gold (4dp); Aetheryte converts gold→copper via *10000 like quantity-manipulation.
     desiredAvgPrice: parseFloatString,
-    desiredSalesPerDay: parseStringToNumber,
-    desiredPriceVsAvgPercent: parseStringToNumber,
-    desiredQuantityVsAvgPercent: parseStringToNumber,
+    desiredSalesPerDay: parseStringToNumber.pipe(z.number().int().min(0)),
+    desiredPriceVsAvgPercent: parseStringToNumber.pipe(z.number().int().min(0)),
+    desiredQuantityVsAvgPercent: parseStringToNumber.pipe(
+      z.number().int().min(0)
+    ),
     ...foreverCommoditySelectSchema
   }),
+
   callApi: (fields) =>
     WoWForeverShortagePredictor(
       withoutAuctionHouseId(fields) as ForeverShortagePredictorProps

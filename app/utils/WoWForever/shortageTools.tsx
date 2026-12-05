@@ -329,7 +329,8 @@ export const createForeverToolAction = <TRow,>({
 
 /**
  * Shared search-param form state + action result for Forever commodity tools.
- * Resyncs saved query with loader defaults when the form remounts (e.g. Search again).
+ * Syncs saved query from the loader only on mount/remount (e.g. Search again),
+ * so loader revalidation after a failed submit does not wipe in-progress edits.
  */
 export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
   loaderData: TForm,
@@ -342,9 +343,15 @@ export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
   useEffect(() => {
     setSearchParams({ ...loaderData })
     if (typeof window !== 'undefined') {
-      window.history.replaceState({}, '', getActionUrl(pageUrl, loaderData))
+      window.history.replaceState(
+        window.history.state,
+        '',
+        getActionUrl(pageUrl, loaderData)
+      )
     }
-  }, [loaderData, pageUrl])
+    // Remount-only: Search again navigates and remounts; keep pending edits otherwise.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount/remount sync
+  }, [])
 
   const handleFormChange = (name: string, value: string) => {
     handleSearchParamChange(name, value)

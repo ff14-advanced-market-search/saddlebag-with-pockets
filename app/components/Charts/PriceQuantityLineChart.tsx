@@ -1,16 +1,40 @@
 import type { Options, PointOptionsObject } from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
-import { format, subDays, subHours } from 'date-fns'
+import { format, subHours } from 'date-fns'
 
 export type PriceQuantitySampleInterval = 'hourly' | 'daily'
+
+const UTC_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec'
+] as const
 
 const getHourString = (index: number, arrayLength: number) => {
   return `${format(subHours(new Date(), arrayLength - index), 'HH')}:00`
 }
 
+/** Label daily samples from UTC day buckets so all timezones see the same date. */
 const getDayString = (index: number, arrayLength: number) => {
-  return format(subDays(new Date(), arrayLength - 1 - index), 'MMM d')
+  const now = new Date()
+  const utcDayStartMs = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate()
+  )
+  const offsetDays = arrayLength - 1 - index
+  const day = new Date(utcDayStartMs - offsetDays * 86_400_000)
+  return `${UTC_MONTHS[day.getUTCMonth()]} ${day.getUTCDate()}`
 }
 
 const labelForInterval = (

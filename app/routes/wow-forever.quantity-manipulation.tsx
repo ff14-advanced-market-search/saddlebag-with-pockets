@@ -81,12 +81,13 @@ export const action = createForeverToolAction<ManipulationItem>({
     // Gold (4dp); Aetheryte converts gold→copper via *10000.
     historicPrice: parseFloatString,
     salesPerDay: parseFloatString,
-    minQuantityChangePercent: parseStringToNumber,
-    minQuantitySwings: parseStringToNumber,
-    hoursToAnalyze: parseStringToNumber,
+    minQuantityChangePercent: parseStringToNumber.pipe(z.number().int().min(0)),
+    minQuantitySwings: parseStringToNumber.pipe(z.number().int().min(0)),
+    hoursToAnalyze: parseStringToNumber.pipe(z.number().int().min(24).max(672)),
     minPriceMultiplier: parseFloatString,
     ...foreverCommoditySelectSchema
   }),
+
   callApi: (fields) =>
     WoWForeverQuantityManipulation(
       withoutAuctionHouseId(fields) as ForeverQuantityManipulationProps
