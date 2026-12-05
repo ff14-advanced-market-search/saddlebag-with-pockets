@@ -224,32 +224,10 @@ export default function ForeverItemDetailsTable({
         sortUndefined: 'last'
       },
       {
-        columnId: 'marketValue',
-        header: 'Market Value',
-        dataAccessor: (row) => row.marketValue ?? null,
-        accessor: ({ row }) => renderGoldOrNA(row.marketValue),
-        sortUndefined: 'last'
-      },
-      {
-        columnId: 'tsmMarketValue',
-        header: 'TSM Market Value',
-        dataAccessor: (row) => row.tsmMarketValue ?? null,
-        accessor: ({ row }) => renderGoldOrNA(row.tsmMarketValue),
-        sortUndefined: 'last'
-      },
-      {
         columnId: 'historicPrice',
         header: 'TSM Avg Price',
         dataAccessor: (row) => row.historicPrice ?? null,
         accessor: ({ row }) => renderGoldOrNA(row.historicPrice),
-        sortUndefined: 'last'
-      },
-      {
-        columnId: 'salesPerDay',
-        header: 'TSM Sales/Day',
-        dataAccessor: (row) => row.salesPerDay ?? null,
-        accessor: ({ row }) =>
-          renderFormattedOrNA(formatForeverCount(row.salesPerDay)),
         sortUndefined: 'last'
       },
       {
@@ -287,10 +265,7 @@ export default function ForeverItemDetailsTable({
           tsmP: formatForeverCsvGold(weekData?.tsmP),
           tsmQ: weekData?.tsmQ ?? '',
           marketshare: formatForeverCsvGold(item.marketshare),
-          marketValue: formatForeverCsvGold(item.marketValue),
-          tsmMarketValue: formatForeverCsvGold(item.tsmMarketValue),
           historicPrice: formatForeverCsvGold(item.historicPrice),
-          salesPerDay: item.salesPerDay ?? '',
           saleRate: item.saleRate ?? ''
         }
       }),
@@ -346,10 +321,7 @@ export default function ForeverItemDetailsTable({
               { title: `TSM Price${dateSuffix}`, value: 'tsmP' },
               { title: `TSM Sales${dateSuffix}`, value: 'tsmQ' },
               { title: 'Marketshare', value: 'marketshare' },
-              { title: 'Market Value', value: 'marketValue' },
-              { title: 'TSM Market Value', value: 'tsmMarketValue' },
               { title: 'TSM Avg Price', value: 'historicPrice' },
-              { title: 'TSM Sales/Day', value: 'salesPerDay' },
               { title: 'Sale Rate', value: 'saleRate' }
             ]}
             filename={`${selectedGroup}_forever_${

@@ -760,11 +760,15 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     const tableText = tableHtml.replace(/<[^>]+>/g, '')
     expect(tableText).toContain('Min Price (2026-11-08)')
     expect(tableText).toContain('TSM Price (2026-11-08)')
+    expect(tableText).toContain('Marketshare')
+    expect(tableText).toContain('TSM Avg Price')
+    expect(tableText).toContain('Sale Rate')
+    expect(tableText).not.toContain('Market Value')
+    expect(tableText).not.toContain('TSM Market Value')
+    expect(tableText).not.toContain('TSM Sales/Day')
     expect(tableText).toContain('Copper Bar')
     expect(tableText).toContain('0g42s97c')
     expect(tableText).toContain('19g12s75c')
-    expect(tableText).toContain('20g75s25c')
-    expect(tableText).toContain('21g10s50c')
     expect(tableText).toContain('0g41s50c')
     expect(tableHtml).not.toContain(
       'Listing min-price and quantity snapshots are not available yet'
