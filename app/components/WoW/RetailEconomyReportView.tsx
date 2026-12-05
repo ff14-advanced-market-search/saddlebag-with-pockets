@@ -40,7 +40,6 @@ export interface RetailEconomyReportLoaderData {
 
 type CopyFeedback = 'link' | 'summary' | 'error' | null
 type MoverTone = 'spiking' | 'crashing' | 'surplus' | 'shortage'
-type MoverMetricsRenderer = (_item: RetailEconomyReportItem) => ReactNode
 
 const REGION_OPTIONS: { code: WoWServerRegion; title: string }[] = [
   { code: 'NA', title: 'NA Region' },
@@ -205,7 +204,7 @@ const MoverCard = ({
   emptyText: string
   darkMode: boolean
   percentKey: 'percentChange' | 'quantityPercentChange'
-  renderMetrics: MoverMetricsRenderer
+  renderMetrics: (item: RetailEconomyReportItem) => ReactNode
 }) => {
   const toneStyles =
     tone === 'spiking'
