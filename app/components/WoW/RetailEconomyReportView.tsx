@@ -56,33 +56,34 @@ const TABLE_COLUMNS: { label: string; align: 'left' | 'right' }[] = [
   { label: 'Est. Sales/Day', align: 'right' }
 ]
 
-const retailMoverTone = (
-  headerAccent: string,
-  iconAccent: string,
-  rising: boolean
-) => ({ headerAccent, iconAccent, rising })
-
-const MOVER_TONES: Record<MoverTone, ReturnType<typeof retailMoverTone>> = {
-  spiking: retailMoverTone(
-    'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40',
-    'text-emerald-600 dark:text-emerald-400',
-    true
-  ),
-  crashing: retailMoverTone(
-    'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40',
-    'text-red-600 dark:text-red-400',
-    false
-  ),
-  surplus: retailMoverTone(
-    'border-sky-200 bg-sky-50/80 dark:border-sky-900/70 dark:bg-sky-950/40',
-    'text-sky-600 dark:text-sky-400',
-    true
-  ),
-  shortage: retailMoverTone(
-    'border-violet-200 bg-violet-50/80 dark:border-violet-900/70 dark:bg-violet-950/40',
-    'text-violet-600 dark:text-violet-400',
-    false
-  )
+const MOVER_TONES: Record<
+  MoverTone,
+  { headerAccent: string; iconAccent: string; rising: boolean }
+> = {
+  spiking: {
+    headerAccent:
+      'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40',
+    iconAccent: 'text-emerald-600 dark:text-emerald-400',
+    rising: true
+  },
+  crashing: {
+    headerAccent:
+      'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40',
+    iconAccent: 'text-red-600 dark:text-red-400',
+    rising: false
+  },
+  surplus: {
+    headerAccent:
+      'border-sky-200 bg-sky-50/80 dark:border-sky-900/70 dark:bg-sky-950/40',
+    iconAccent: 'text-sky-600 dark:text-sky-400',
+    rising: true
+  },
+  shortage: {
+    headerAccent:
+      'border-violet-200 bg-violet-50/80 dark:border-violet-900/70 dark:bg-violet-950/40',
+    iconAccent: 'text-violet-600 dark:text-violet-400',
+    rising: false
+  }
 }
 
 const getChangeToneClass = (delta: number): string => {
