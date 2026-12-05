@@ -71,7 +71,13 @@ test('loader posts Forever listings with home AH from session defaults', async (
       currentSoldPerDay: 5,
       tsmSaleRate: 0.25,
       tsmAvgSalePrice: 5,
-      tsmSoldPerDay: 12.5
+      tsmSoldPerDay: 12.5,
+      // Pre-#444 responses normalize to empty chart series.
+      priceTimeData: [],
+      quantityTimeData: [],
+      avgQuantity: -1,
+      currentVsAvgQuantityPercent: 100,
+      quantityState: 'stable'
     }
   })
   expect(result).toBeTruthy()
@@ -79,6 +85,58 @@ test('loader posts Forever listings with home AH from session defaults', async (
     expect(result.data).not.toHaveProperty('historicPrice')
     expect(result.data).not.toHaveProperty('salesPerDay')
   }
+})
+
+test('loader keeps commodity chart series from Forever listings', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      data: {
+        itemID: 2840,
+        itemName: 'Copper Bar',
+        item_type: 'commodity',
+        minPrice: 0.38,
+        listingData: [{ price: 0.38, quantity: 20 }],
+        currentQuantity: 20,
+        currentSoldPerDay: 5,
+        currentMarketValue: 1,
+        historicMarketValue: 25,
+        percentChange: -92.4,
+        state: 'crashing',
+        link: 'https://saddlebagexchange.com/wow-forever/item-data/2840',
+        auctionHouseId: 111,
+        auctionHouseName: 'Alliance Auction House',
+        faction: 'alliance',
+        gameType: 'normal',
+        priceTimeData: [0.35, 0.38, 0.4],
+        quantityTimeData: [100, 80, 60],
+        avgQuantity: 80,
+        currentVsAvgQuantityPercent: 25,
+        quantityState: 'spiking'
+      }
+    })
+  })
+  global.fetch = fetchMock as typeof fetch
+
+  const result = await loader({
+    request: new Request(
+      'https://saddlebagexchange.com/wow-forever/item-data/2840'
+    ),
+    params: { itemId: '2840' },
+    context: {}
+  })
+
+  expect(result).toMatchObject({
+    region: 'NA',
+    data: {
+      itemID: 2840,
+      priceTimeData: [0.35, 0.38, 0.4],
+      quantityTimeData: [100, 80, 60],
+      avgQuantity: 80,
+      currentVsAvgQuantityPercent: 25,
+      quantityState: 'spiking'
+    }
+  })
 })
 
 test('loader honors auctionHouseId and region query overrides', async () => {

@@ -16,6 +16,8 @@ import {
   type WoWForeverRuleset
 } from '../../utils/WoWForever'
 import GoldPrice from '../WoW/GoldPrice'
+import { useTypedSelector } from '../../redux/useTypedSelector'
+import ForeverItemDataCharts from './ItemDataCharts'
 
 interface Metric {
   label: string
@@ -121,6 +123,11 @@ const MetricGrid = ({
 const liveMetrics = (listing: ForeverItemListing): (Metric | null)[] => [
   formatMetric('Minimum Price', listing.minPrice, { skip: -1, gold: true }),
   formatMetric('Current Quantity', listing.currentQuantity, { skip: -1 }),
+  formatMetric('Average Quantity', listing.avgQuantity, { skip: -1 }),
+  formatMetric('Avg v Current Quantity', listing.currentVsAvgQuantityPercent, {
+    skip: 100,
+    suffix: '%'
+  }),
   formatMetric('Current Sold Per Day', listing.currentSoldPerDay, {
     skip: -1
   }),
@@ -174,6 +181,7 @@ export default function ForeverItemDataDisplay({
   listing: ForeverItemListing
   region: WoWForeverRegion
 }>) {
+  const { darkmode } = useTypedSelector((state) => state.user)
   const houseLabel =
     listing.auctionHouseName || foreverAuctionHouseLabel(listing.auctionHouseId)
   const undermineLink = foreverUndermineItemUrl(
@@ -207,6 +215,7 @@ export default function ForeverItemDataDisplay({
         ) : null}
         <CustomButton link={wowheadLink} buttonText="View on Wowhead" />
       </div>
+      <ForeverItemDataCharts listing={listing} darkmode={darkmode} />
       {listing.listingData.length === 0 ? (
         <div className="my-8 text-center text-xl font-bold text-red-700 dark:text-red-300">
           Out of Stock on Selected Auction House
