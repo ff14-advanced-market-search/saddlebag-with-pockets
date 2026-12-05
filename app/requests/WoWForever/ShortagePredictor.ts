@@ -27,7 +27,7 @@ const WoWForeverShortagePredictor = async ({
   desiredPriceVsAvgPercent,
   desiredQuantityVsAvgPercent
 }: ForeverShortagePredictorProps): Promise<Response> =>
-  postForeverJson('/api/wow/forever/commodityfutures', {
+  postForeverJson('commodityfutures', {
     desired_avg_price: desiredAvgPrice,
     desired_sales_per_day: desiredSalesPerDay,
     itemQuality,

@@ -1,18 +1,19 @@
 import { address, UserAgent } from '~/requests/client/config'
 import { WOW_DISCORD_CONSENT } from '~/constants/wowDiscordConsent'
 
-const FOREVER_API_PREFIX = '/api/wow/forever/'
+export type ForeverJsonEndpoint = 'commodityfutures' | 'quantity-manipulation'
 
-/** Shared Forever authenticated JSON POST helper. */
+const FOREVER_JSON_URLS: Record<ForeverJsonEndpoint, string> = {
+  commodityfutures: `${address}/api/wow/forever/commodityfutures`,
+  'quantity-manipulation': `${address}/api/wow/forever/quantity-manipulation`
+}
+
+/** Shared Forever authenticated JSON POST helper (fixed endpoint allowlist). */
 export const postForeverJson = async (
-  path: string,
+  endpoint: ForeverJsonEndpoint,
   body: Record<string, unknown>
 ): Promise<Response> => {
-  if (!path.startsWith(FOREVER_API_PREFIX) || path.includes('://')) {
-    throw new Error(`Invalid Forever API path: ${path}`)
-  }
-
-  return fetch(`${address}${path}`, {
+  return fetch(FOREVER_JSON_URLS[endpoint], {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

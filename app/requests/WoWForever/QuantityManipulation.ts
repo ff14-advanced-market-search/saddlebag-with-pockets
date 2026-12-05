@@ -33,21 +33,18 @@ const WoWForeverQuantityManipulation = async ({
   itemSubClass,
   region
 }: ForeverQuantityManipulationProps): Promise<Response> => {
-  const response = await postForeverJson(
-    '/api/wow/forever/quantity-manipulation',
-    {
-      region,
-      itemQuality,
-      historicPrice,
-      salesPerDay,
-      min_quantity_change_percent: minQuantityChangePercent,
-      min_quantity_swings: minQuantitySwings,
-      hours_to_analyze: hoursToAnalyze,
-      min_price_multiplier: minPriceMultiplier,
-      item_class: itemClass,
-      item_subclass: itemSubClass
-    }
-  )
+  const response = await postForeverJson('quantity-manipulation', {
+    region,
+    itemQuality,
+    historicPrice,
+    salesPerDay,
+    min_quantity_change_percent: minQuantityChangePercent,
+    min_quantity_swings: minQuantitySwings,
+    hours_to_analyze: hoursToAnalyze,
+    min_price_multiplier: minPriceMultiplier,
+    item_class: itemClass,
+    item_subclass: itemSubClass
+  })
 
   if (!response.ok) {
     const errorData = (await response.json()) as ErrorResponse

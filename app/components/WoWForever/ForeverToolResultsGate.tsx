@@ -10,10 +10,10 @@ interface ForeverToolResultsGateProps<TRow> {
   results: ForeverToolActionSuccess<TRow>
   pageUrl: string
   emptyTitle: string
-  children: (
+  children(
     success: ForeverToolActionSuccess<TRow>,
     renderItemLink: ForeverItemLinkRenderer
-  ) => ReactNode
+  ): ReactNode
 }
 
 /**

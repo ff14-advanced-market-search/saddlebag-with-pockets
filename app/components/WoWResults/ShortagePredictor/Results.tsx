@@ -10,6 +10,7 @@ import { useTypedSelector } from '~/redux/useTypedSelector'
 import {
   ChartResultsPage,
   formatPercentCell,
+  itemLinkColumnAccessor,
   PriceQuantityChartButton,
   ResultsTableShell,
   type ChartSeries,
@@ -46,7 +47,7 @@ export interface ShortageResultsOptions {
   sortingOrder?: SortOrder<Prediction>[]
   hideUndermine?: boolean
   sampleInterval?: PriceQuantitySampleInterval
-  renderItemLink?: (...args: [number]) => ReactNode
+  renderItemLink?(itemId: number): ReactNode
 }
 
 interface ShortageResultsProps {
@@ -83,7 +84,7 @@ export const Results = ({
 interface PredictionTableProps {
   results: PredictionResponse
   options?: ShortageResultsOptions
-  onRowPress: (...args: [ChartSeries | null]) => void
+  onRowPress(chart: ChartSeries | null): void
 }
 
 const PredictionTable = ({
@@ -129,9 +130,7 @@ const PredictionTable = ({
     columnList.push({
       columnId: 'item_id',
       header: 'Item Data',
-      accessor: ({ row }) => (
-        <>{options.renderItemLink?.(row.item_id) ?? null}</>
-      )
+      accessor: itemLinkColumnAccessor(options.renderItemLink)
     })
   }
 

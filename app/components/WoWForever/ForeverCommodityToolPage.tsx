@@ -20,14 +20,14 @@ interface ForeverCommodityToolPageProps<
   pageDescription: string
   tip: string
   emptyTitle: string
-  renderResults: (
+  renderResults(
     success: ForeverToolActionSuccess<TRow>,
     renderItemLink: ForeverItemLinkRenderer
-  ) => ReactNode
-  children: (
+  ): ReactNode
+  children(
     loaderData: TForm,
     handleFormChange: ForeverFormChangeHandler
-  ) => ReactNode
+  ): ReactNode
 }
 
 /**

@@ -51,13 +51,12 @@ export const foreverCommoditySelectSchema = {
 }
 
 /** Drop auctionHouseId (UI-only) before calling Forever analysis APIs. */
-export const withoutAuctionHouseId = <T extends { auctionHouseId: number }>({
-  auctionHouseId,
-  ...apiPayload
-}: T): Omit<T, 'auctionHouseId'> => {
-  void auctionHouseId
-  return apiPayload
-}
+export const withoutAuctionHouseId = <T extends { auctionHouseId: number }>(
+  payload: T
+): Omit<T, 'auctionHouseId'> =>
+  Object.fromEntries(
+    Object.entries(payload).filter(([key]) => key !== 'auctionHouseId')
+  ) as Omit<T, 'auctionHouseId'>
 
 /** Parse a decimal string into a float (Sonar prefers Number.parseFloat). */
 export const parseFloatString = z
@@ -65,8 +64,12 @@ export const parseFloatString = z
   .min(1)
   .transform((value) => Number.parseFloat(value))
 
-export type ForeverItemLinkRenderer = (...args: [number]) => ReactNode
-export type ForeverFormChangeHandler = (...args: [string, string]) => void
+export type ForeverItemLinkRenderer = {
+  bivarianceHack(itemId: number): ReactNode
+}['bivarianceHack']
+export type ForeverFormChangeHandler = {
+  bivarianceHack(name: string, value: string): void
+}['bivarianceHack']
 
 export const normalizeForeverRegion = (
   value: string | null | undefined
@@ -252,9 +255,9 @@ interface ForeverToolValidatedFields {
   [key: string]: unknown
 }
 
-type ForeverToolApiCaller = (
-  ...args: [ForeverToolValidatedFields]
-) => Promise<Response>
+type ForeverToolApiCaller = {
+  bivarianceHack(fields: ForeverToolValidatedFields): Promise<Response>
+}['bivarianceHack']
 
 /**
  * Shared Forever commodity-tool action: zod parse → API call → typed JSON result.

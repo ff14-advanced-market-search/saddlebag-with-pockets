@@ -51,6 +51,14 @@ export const formatMultiplierCell = (value: unknown) => {
   return <p>{Number.isFinite(num) ? `${num.toFixed(2)}x` : '0.00x'}</p>
 }
 
+/** Module-level accessor so item-link cells stay JSX.Element|null without nested components. */
+export const itemLinkColumnAccessor =
+  <Row extends { item_id: number }>(
+    renderItemLink: (itemId: number) => ReactNode
+  ) =>
+  ({ row }: { row: Row }): JSX.Element | null =>
+    <>{renderItemLink(row.item_id) ?? null}</>
+
 export const ChartResultsPage = ({
   pageTitle,
   description,

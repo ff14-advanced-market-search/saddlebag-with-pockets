@@ -12,6 +12,7 @@ import {
   ChartResultsPage,
   formatMultiplierCell,
   formatPercentCell,
+  itemLinkColumnAccessor,
   PriceQuantityChartButton,
   ResultsTableShell,
   type ChartSeries,
@@ -49,7 +50,7 @@ export interface ManipulationResultsOptions {
   hideUndermine?: boolean
   hideRetailItemDataLink?: boolean
   sampleInterval?: PriceQuantitySampleInterval
-  renderItemLink?: (...args: [number]) => ReactNode
+  renderItemLink?(itemId: number): ReactNode
 }
 
 interface ManipulationResultsProps {
@@ -86,7 +87,7 @@ export const Results = ({
 interface ManipulationTableProps {
   results: ManipulationResponse
   options?: ManipulationResultsOptions
-  onRowPress: (...args: [ChartSeries | null]) => void
+  onRowPress(chart: ChartSeries | null): void
 }
 
 const ManipulationTable = ({
@@ -124,9 +125,7 @@ const ManipulationTable = ({
     columnList.push({
       columnId: 'item_id',
       header: 'Item Data',
-      accessor: ({ row }) => (
-        <>{options.renderItemLink?.(row.item_id) ?? null}</>
-      )
+      accessor: itemLinkColumnAccessor(options.renderItemLink)
     })
   } else if (!options?.hideRetailItemDataLink) {
     columnList.push({
