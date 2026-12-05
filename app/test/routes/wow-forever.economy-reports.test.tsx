@@ -334,6 +334,8 @@ test('page renders price and quantity report sections with Blizzard baseline cop
   expect(html).toContain('Copy Summary')
   expect(html).not.toContain('Copy Reddit Summary')
   expect(html).toContain('Download PDF')
+  expect(html).toContain('Show price vs quantity charts')
+  expect(html).toContain('aria-pressed="false"')
   expect(html).toContain('data-pdf-exclude="true"')
   expect(html).toContain(
     '<nav data-pdf-exclude="true" aria-label="Auction house selector"'

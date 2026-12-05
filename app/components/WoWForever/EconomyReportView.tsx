@@ -179,7 +179,8 @@ const MoverCard = ({
   auctionHouseId,
   emptyText,
   darkMode,
-  metricsKind
+  metricsKind,
+  showCharts
 }: {
   title: string
   subtitle: string
@@ -190,6 +191,7 @@ const MoverCard = ({
   emptyText: string
   darkMode: boolean
   metricsKind: 'price' | 'quantity'
+  showCharts: boolean
 }) => {
   let toneStyles = MOVER_TONES.shortage
   if (tone === 'spiking') {
@@ -261,7 +263,7 @@ const MoverCard = ({
                   </span>
                 </div>
 
-                {item.history.length > 0 ? (
+                {showCharts && item.history.length > 0 ? (
                   <HistoryChart item={item} darkMode={darkMode} />
                 ) : null}
               </li>
@@ -347,6 +349,7 @@ const EconomyReportView = ({
   const [copyFeedback, setCopyFeedback] = useState<
     'link' | 'summary' | 'error' | null
   >(null)
+  const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
       identityKey: `${data.region}:${data.auctionHouseId}`,
@@ -544,6 +547,19 @@ const EconomyReportView = ({
             </div>
           </div>
 
+          <button
+            type="button"
+            aria-pressed={showPriceQuantityCharts}
+            onClick={() => {
+              setShowPriceQuantityCharts((current) => !current)
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${pillClasses(
+              showPriceQuantityCharts
+            )}`}>
+            <ChartBarSquareIcon className="h-4 w-4" aria-hidden="true" />
+            Show price vs quantity charts
+          </button>
+
           {isLoading ? (
             <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
               Loading house data...
@@ -574,6 +590,7 @@ const EconomyReportView = ({
               emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking vs the last ${days} days of Blizzard prices on this auction house right now.`}
               darkMode={darkmode}
               metricsKind="price"
+              showCharts={showPriceQuantityCharts}
             />
             <MoverCard
               title="Top 5 Crashing"
@@ -585,6 +602,7 @@ const EconomyReportView = ({
               emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing vs the last ${days} days of Blizzard prices on this auction house right now.`}
               darkMode={darkmode}
               metricsKind="price"
+              showCharts={showPriceQuantityCharts}
             />
           </div>
 
@@ -599,6 +617,7 @@ const EconomyReportView = ({
               emptyText={`No active items show a clear regional quantity surplus vs the last ${days} days right now.`}
               darkMode={darkmode}
               metricsKind="quantity"
+              showCharts={showPriceQuantityCharts}
             />
             <MoverCard
               title="Top 5 Quantity Shortage"
@@ -610,6 +629,7 @@ const EconomyReportView = ({
               emptyText={`No active items show a clear regional quantity shortage vs the last ${days} days right now.`}
               darkMode={darkmode}
               metricsKind="quantity"
+              showCharts={showPriceQuantityCharts}
             />
           </div>
 
