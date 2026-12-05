@@ -587,7 +587,9 @@ const RetailEconomyReportView = ({
           <button
             type="button"
             aria-pressed={showPriceQuantityCharts}
-            onClick={() => setShowPriceQuantityCharts((current) => !current)}
+            onClick={() => {
+              setShowPriceQuantityCharts((current) => !current)
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
               showPriceQuantityCharts
                 ? 'bg-blue-600 text-white shadow-sm'
