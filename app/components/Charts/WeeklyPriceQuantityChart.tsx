@@ -16,15 +16,14 @@ interface WeeklyDataPoint {
   tsmQ?: number | null // optional TSM quantity/sales
 }
 
-// Format tooltip content with proper error handling
-const formatTooltip = (
+const formatTooltipHtml = (
   points: TooltipFormatterContextObject[],
   itemName: string,
   weeklyData: WeeklyDataPoint[],
   isDarkMode: boolean,
   includeHour: boolean
 ): string => {
-  if (!points?.length || !weeklyData?.length) return ''
+  if (!points.length || !weeklyData.length) return ''
 
   try {
     const point = points[0]
@@ -64,6 +63,34 @@ const formatTooltip = (
     console.error('Error formatting tooltip:', error)
     return ''
   }
+}
+
+const createPriceQuantityTooltipFormatter = (
+  itemName: string,
+  weeklyData: WeeklyDataPoint[],
+  isDarkMode: boolean,
+  includeHour: boolean
+) =>
+  function (this: { points?: TooltipFormatterContextObject[] }): string {
+    return formatTooltipHtml(
+      this.points ?? [],
+      itemName,
+      weeklyData,
+      isDarkMode,
+      includeHour
+    )
+  }
+
+const formatPriceAxisLabel = function (this: {
+  value?: string | number
+}): string {
+  return Number(this.value ?? 0).toLocaleString()
+}
+
+const formatQuantityAxisLabel = function (this: {
+  value?: string | number
+}): string {
+  return Number(this.value ?? 0).toLocaleString()
 }
 
 /**
@@ -133,9 +160,7 @@ export default function WeeklyPriceQuantityChart({
         },
         labels: {
           style: { color: styles.labelColor },
-          formatter: function () {
-            return (this.value as number).toLocaleString()
-          }
+          formatter: formatPriceAxisLabel
         },
         lineColor: styles.labelColor,
         gridLineColor: styles.gridLineColor
@@ -148,9 +173,7 @@ export default function WeeklyPriceQuantityChart({
         },
         labels: {
           style: { color: styles.labelColor },
-          formatter: function () {
-            return (this.value as number).toLocaleString()
-          }
+          formatter: formatQuantityAxisLabel
         },
         lineColor: styles.labelColor,
         gridLineColor: styles.gridLineColor,
@@ -176,15 +199,12 @@ export default function WeeklyPriceQuantityChart({
       style: {
         color: darkMode ? '#f3f4f6' : '#000000'
       },
-      formatter: function (this: { points?: TooltipFormatterContextObject[] }) {
-        return formatTooltip(
-          this.points || [],
-          itemName,
-          weeklyData,
-          darkMode,
-          hourly
-        )
-      },
+      formatter: createPriceQuantityTooltipFormatter(
+        itemName,
+        weeklyData,
+        darkMode,
+        hourly
+      ),
       padding: 8,
       shadow: true,
       borderWidth: 1,

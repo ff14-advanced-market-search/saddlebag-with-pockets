@@ -1,4 +1,4 @@
-export type EconomyHistoryTimestampParts = {
+export interface EconomyHistoryTimestampParts {
   year: string
   month: string
   day: string
@@ -6,7 +6,7 @@ export type EconomyHistoryTimestampParts = {
   hour: string | null
 }
 
-export type EconomyHistoryTimestampPoint = {
+export interface EconomyHistoryTimestampPoint {
   t: number
 }
 
@@ -54,7 +54,7 @@ export const parseEconomyHistoryTimestamp = (
 
 /** True when the series has multiple samples on at least one calendar day. */
 export const isHourlyEconomyHistorySeries = (
-  points: ReadonlyArray<EconomyHistoryTimestampPoint>
+  points: readonly EconomyHistoryTimestampPoint[]
 ): boolean => {
   if (points.length < 2) {
     if (points.length !== 1) {
@@ -119,7 +119,7 @@ export const formatEconomyHistoryAxisLabel = (
 }
 
 export const buildEconomyHistoryAxisCategories = (
-  points: ReadonlyArray<EconomyHistoryTimestampPoint>,
+  points: readonly EconomyHistoryTimestampPoint[],
   hourly = isHourlyEconomyHistorySeries(points)
 ): { categories: string[]; labelStep: number; hourly: boolean } => {
   const labelStep = economyHistoryAxisLabelStep(points.length, hourly)
