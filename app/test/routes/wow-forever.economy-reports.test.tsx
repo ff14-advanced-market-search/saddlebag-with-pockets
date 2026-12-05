@@ -248,6 +248,44 @@ test('loader surfaces API exceptions without losing region/house context', async
     auctionHouseLabel: 'PvP Horde (113)',
     exception: 'Economy report data unavailable'
   })
+
+  global.fetch = vi.fn().mockResolvedValue({
+    ok: false,
+    status: 503,
+    json: async () => ({ exception: '   ' })
+  }) as typeof fetch
+
+  const blankErrorResponse = (await loader({
+    request: new Request(`${REPORT_URL}?region=NA&auctionHouseId=111`),
+    params: {},
+    context: {}
+  })) as Response
+  const blankErrorPayload =
+    (await blankErrorResponse.json()) as ForeverEconomyReportLoaderData
+
+  expect(blankErrorPayload.region).toBe('NA')
+  expect(blankErrorPayload.auctionHouseId).toBe(111)
+  expect(blankErrorPayload.exception).toContain('503')
+
+  global.fetch = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ exception: '' })
+  }) as typeof fetch
+
+  const blankOkResponse = (await loader({
+    request: new Request(`${REPORT_URL}?region=EU&auctionHouseId=113`),
+    params: {},
+    context: {}
+  })) as Response
+  const blankOkPayload =
+    (await blankOkResponse.json()) as ForeverEconomyReportLoaderData
+
+  expect(blankOkPayload).toEqual({
+    region: 'EU',
+    auctionHouseId: 113,
+    auctionHouseLabel: 'PvP Horde (113)',
+    exception: 'Invalid Forever economy reports response'
+  })
 })
 
 test('page renders price and quantity report sections with Blizzard baseline copy', async () => {
