@@ -193,7 +193,8 @@ const MoverCard = ({
   region,
   emptyText,
   darkMode,
-  metricsKind
+  metricsKind,
+  showCharts
 }: {
   title: string
   subtitle: string
@@ -203,6 +204,7 @@ const MoverCard = ({
   emptyText: string
   darkMode: boolean
   metricsKind: 'price' | 'quantity'
+  showCharts: boolean
 }) => {
   let toneStyles = MOVER_TONES.shortage
   if (tone === 'spiking') {
@@ -266,7 +268,7 @@ const MoverCard = ({
                   </div>
                   <ChangePill percentChange={percentChange} size="md" />
                 </div>
-                {item.history.length > 0 ? (
+                {showCharts && item.history.length > 0 ? (
                   <HistoryChart item={item} darkMode={darkMode} />
                 ) : null}
               </li>
@@ -436,6 +438,7 @@ const RetailEconomyReportView = ({
   const { state: navState } = useNavigation()
   const pendingLoad = navState === 'loading'
   const [clipboardState, setClipboardState] = useState<CopyFeedback>(null)
+  const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
       identityKey: data.region,
@@ -581,6 +584,19 @@ const RetailEconomyReportView = ({
             </div>
           </div>
 
+          <button
+            type="button"
+            aria-pressed={showPriceQuantityCharts}
+            onClick={() => setShowPriceQuantityCharts((current) => !current)}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              showPriceQuantityCharts
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700'
+            }`}>
+            <ChartBarSquareIcon className="h-4 w-4" aria-hidden="true" />
+            Show price vs quantity charts
+          </button>
+
           <span className="text-xs text-gray-500 dark:text-gray-400">
             Region-wide retail commodities (Shortage Futures Blizzard history)
           </span>
@@ -666,6 +682,7 @@ const RetailEconomyReportView = ({
                   emptyText={card.emptyText}
                   darkMode={darkmode}
                   metricsKind={card.metricsKind}
+                  showCharts={showPriceQuantityCharts}
                 />
               ))}
             </div>

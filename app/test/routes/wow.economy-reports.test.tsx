@@ -334,6 +334,8 @@ test('page renders retail commodities report sections including quantity movers'
   expect(html).toContain('Copy Link')
   expect(html).toContain('Copy Summary')
   expect(html).toContain('Download PDF')
+  expect(html).toContain('Show price vs quantity charts')
+  expect(html).toContain('aria-pressed="false"')
   expect(html).toContain('Full Retail Marketshare')
   expect(html).toContain(
     '/wow/marketshare?region=EU&amp;commodity=on&amp;desiredSalesPerDay=100'
