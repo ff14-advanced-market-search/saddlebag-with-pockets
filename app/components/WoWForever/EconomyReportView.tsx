@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigation } from '@remix-run/react'
 import {
   ArrowDownTrayIcon,
@@ -179,8 +179,7 @@ const MoverCard = ({
   auctionHouseId,
   emptyText,
   darkMode,
-  percentKey,
-  renderMetrics
+  metricsKind
 }: {
   title: string
   subtitle: string
@@ -190,8 +189,7 @@ const MoverCard = ({
   auctionHouseId: number
   emptyText: string
   darkMode: boolean
-  percentKey: 'percentChange' | 'quantityPercentChange'
-  renderMetrics: (...args: [ForeverEconomyReportItem]) => ReactNode
+  metricsKind: 'price' | 'quantity'
 }) => {
   const toneStyles =
     tone === 'spiking'
@@ -229,9 +227,13 @@ const MoverCard = ({
         <ol className="divide-y divide-gray-100 dark:divide-slate-800">
           {items.map((item, index) => {
             const percentChange =
-              percentKey === 'quantityPercentChange'
+              metricsKind === 'quantity'
                 ? item.quantityPercentChange
                 : item.percentChange
+            const metrics =
+              metricsKind === 'quantity'
+                ? renderQuantityMetrics(item)
+                : renderPriceMetrics(item)
             return (
               <li key={item.itemID} className="px-4 py-3">
                 <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -247,7 +249,7 @@ const MoverCard = ({
                       </Link>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
-                      {renderMetrics(item)}
+                      {metrics}
                     </div>
                   </div>
 
@@ -571,8 +573,7 @@ const EconomyReportView = ({
               auctionHouseId={data.auctionHouseId}
               emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking vs the last ${days} days of Blizzard prices on this auction house right now.`}
               darkMode={darkmode}
-              percentKey="percentChange"
-              renderMetrics={renderPriceMetrics}
+              metricsKind="price"
             />
             <MoverCard
               title="Top 5 Crashing"
@@ -583,8 +584,7 @@ const EconomyReportView = ({
               auctionHouseId={data.auctionHouseId}
               emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing vs the last ${days} days of Blizzard prices on this auction house right now.`}
               darkMode={darkmode}
-              percentKey="percentChange"
-              renderMetrics={renderPriceMetrics}
+              metricsKind="price"
             />
           </div>
 
@@ -598,8 +598,7 @@ const EconomyReportView = ({
               auctionHouseId={data.auctionHouseId}
               emptyText={`No active items show a clear regional quantity surplus vs the last ${days} days right now.`}
               darkMode={darkmode}
-              percentKey="quantityPercentChange"
-              renderMetrics={renderQuantityMetrics}
+              metricsKind="quantity"
             />
             <MoverCard
               title="Top 5 Quantity Shortage"
@@ -610,8 +609,7 @@ const EconomyReportView = ({
               auctionHouseId={data.auctionHouseId}
               emptyText={`No active items show a clear regional quantity shortage vs the last ${days} days right now.`}
               darkMode={darkmode}
-              percentKey="quantityPercentChange"
-              renderMetrics={renderQuantityMetrics}
+              metricsKind="quantity"
             />
           </div>
 
