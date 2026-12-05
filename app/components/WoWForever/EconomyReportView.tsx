@@ -191,7 +191,7 @@ const MoverCard = ({
   emptyText: string
   darkMode: boolean
   percentKey: 'percentChange' | 'quantityPercentChange'
-  renderMetrics: (item: ForeverEconomyReportItem) => ReactNode
+  renderMetrics: (...args: [ForeverEconomyReportItem]) => ReactNode
 }) => {
   const toneStyles =
     tone === 'spiking'
