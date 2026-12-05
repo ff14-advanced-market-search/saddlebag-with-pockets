@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigation } from '@remix-run/react'
 import {
   ArrowDownTrayIcon,
@@ -75,106 +75,36 @@ const itemDataHref = (
 const historyDaysLabel = (report?: ForeverEconomyReport) =>
   report?.historyDays || ECONOMY_REPORT_HISTORY_DAYS
 
-const PriceMoverCard = ({
-  title,
-  subtitle,
-  items,
-  variant,
-  region,
-  auctionHouseId,
-  emptyText,
-  darkMode
-}: {
-  title: string
-  subtitle: string
-  items: Array<ForeverEconomyReportItem>
-  variant: 'spiking' | 'crashing'
-  region: WoWForeverRegion
-  auctionHouseId: number
-  emptyText: string
-  darkMode: boolean
-}) => {
-  const isSpiking = variant === 'spiking'
-  const Icon = isSpiking ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
-  const headerAccent = isSpiking
-    ? 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40'
-    : 'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40'
-  const iconAccent = isSpiking
-    ? 'text-emerald-600 dark:text-emerald-400'
-    : 'text-red-600 dark:text-red-400'
+type MoverTone = 'spiking' | 'crashing' | 'surplus' | 'shortage'
 
-  return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <div className={`border-b px-4 py-3 ${headerAccent}`}>
-        <div className="flex items-center gap-2">
-          <Icon
-            className={`h-5 w-5 shrink-0 ${iconAccent}`}
-            aria-hidden="true"
-          />
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-            {title}
-          </h2>
-        </div>
-        <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-          {subtitle}
-        </p>
-      </div>
-
-      {items.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
-          {emptyText}
-        </p>
-      ) : (
-        <ol className="divide-y divide-gray-100 dark:divide-slate-800">
-          {items.map((item, index) => (
-            <li key={item.itemID} className="px-4 py-3">
-              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
-                      #{index + 1}
-                    </span>
-                    <Link
-                      to={itemDataHref(item.itemID, region, auctionHouseId)}
-                      className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
-                      {item.itemName}
-                    </Link>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
-                    <span className="inline-flex items-baseline gap-1">
-                      <GoldPrice amount={item.historicPrice} />
-                      <span aria-hidden="true" className="text-gray-400">
-                        →
-                      </span>
-                      <GoldPrice amount={item.minPrice} />
-                    </span>
-                    <span className="text-gray-400 dark:text-gray-600">•</span>
-                    <span className="inline-flex items-baseline gap-1">
-                      <GoldPrice amount={item.currentMarketValue} />
-                      <span>/day</span>
-                    </span>
-                    <span className="text-gray-400 dark:text-gray-600">•</span>
-                    <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
-                  </div>
-                </div>
-
-                <span
-                  className={`inline-flex shrink-0 self-start rounded-full px-2.5 py-1 text-sm font-bold tabular-nums sm:self-center ${percentBadgeClasses(
-                    item.percentChange
-                  )}`}>
-                  {formatPercentChange(item.percentChange)}
-                </span>
-              </div>
-
-              {item.history.length > 0 ? (
-                <HistoryChart item={item} darkMode={darkMode} />
-              ) : null}
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  )
+const MOVER_TONES: Record<
+  MoverTone,
+  { headerAccent: string; iconAccent: string; rising: boolean }
+> = {
+  spiking: {
+    headerAccent:
+      'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40',
+    iconAccent: 'text-emerald-600 dark:text-emerald-400',
+    rising: true
+  },
+  crashing: {
+    headerAccent:
+      'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40',
+    iconAccent: 'text-red-600 dark:text-red-400',
+    rising: false
+  },
+  surplus: {
+    headerAccent:
+      'border-sky-200 bg-sky-50/80 dark:border-sky-900/70 dark:bg-sky-950/40',
+    iconAccent: 'text-sky-600 dark:text-sky-400',
+    rising: true
+  },
+  shortage: {
+    headerAccent:
+      'border-violet-200 bg-violet-50/80 dark:border-violet-900/70 dark:bg-violet-950/40',
+    iconAccent: 'text-violet-600 dark:text-violet-400',
+    rising: false
+  }
 }
 
 const HistoryChart = ({
@@ -205,33 +135,66 @@ const HistoryChart = ({
   )
 }
 
-const QuantityMoverCard = ({
+const renderPriceMetrics = (item: ForeverEconomyReportItem) => (
+  <>
+    <span className="inline-flex items-baseline gap-1">
+      <GoldPrice amount={item.historicPrice} />
+      <span aria-hidden="true" className="text-gray-400">
+        →
+      </span>
+      <GoldPrice amount={item.minPrice} />
+    </span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span className="inline-flex items-baseline gap-1">
+      <GoldPrice amount={item.currentMarketValue} />
+      <span>/day</span>
+    </span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+  </>
+)
+
+const renderQuantityMetrics = (item: ForeverEconomyReportItem) => (
+  <>
+    <span>
+      Qty {formatQuantity(item.avgQuantity)} →{' '}
+      {formatQuantity(item.regionalQuantity)}
+    </span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span className="inline-flex items-baseline gap-1">
+      <GoldPrice amount={item.minPrice} />
+      <span>now</span>
+    </span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+  </>
+)
+
+const MoverCard = ({
   title,
   subtitle,
   items,
-  variant,
+  tone,
   region,
   auctionHouseId,
   emptyText,
-  darkMode
+  darkMode,
+  percentKey,
+  renderMetrics
 }: {
   title: string
   subtitle: string
   items: Array<ForeverEconomyReportItem>
-  variant: 'surplus' | 'shortage'
+  tone: MoverTone
   region: WoWForeverRegion
   auctionHouseId: number
   emptyText: string
   darkMode: boolean
+  percentKey: 'percentChange' | 'quantityPercentChange'
+  renderMetrics: (item: ForeverEconomyReportItem) => ReactNode
 }) => {
-  const isSurplus = variant === 'surplus'
-  const Icon = isSurplus ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
-  const headerAccent = isSurplus
-    ? 'border-sky-200 bg-sky-50/80 dark:border-sky-900/70 dark:bg-sky-950/40'
-    : 'border-violet-200 bg-violet-50/80 dark:border-violet-900/70 dark:bg-violet-950/40'
-  const iconAccent = isSurplus
-    ? 'text-sky-600 dark:text-sky-400'
-    : 'text-violet-600 dark:text-violet-400'
+  const { headerAccent, iconAccent, rising } = MOVER_TONES[tone]
+  const Icon = rising ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
 
   return (
     <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
@@ -256,48 +219,41 @@ const QuantityMoverCard = ({
         </p>
       ) : (
         <ol className="divide-y divide-gray-100 dark:divide-slate-800">
-          {items.map((item, index) => (
-            <li key={item.itemID} className="px-4 py-3">
-              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
-                      #{index + 1}
-                    </span>
-                    <Link
-                      to={itemDataHref(item.itemID, region, auctionHouseId)}
-                      className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
-                      {item.itemName}
-                    </Link>
+          {items.map((item, index) => {
+            const percentChange = item[percentKey]
+            return (
+              <li key={item.itemID} className="px-4 py-3">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
+                        #{index + 1}
+                      </span>
+                      <Link
+                        to={itemDataHref(item.itemID, region, auctionHouseId)}
+                        className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
+                        {item.itemName}
+                      </Link>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
+                      {renderMetrics(item)}
+                    </div>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
-                    <span>
-                      Qty {formatQuantity(item.avgQuantity)} →{' '}
-                      {formatQuantity(item.regionalQuantity)}
-                    </span>
-                    <span className="text-gray-400 dark:text-gray-600">•</span>
-                    <span className="inline-flex items-baseline gap-1">
-                      <GoldPrice amount={item.minPrice} />
-                      <span>now</span>
-                    </span>
-                    <span className="text-gray-400 dark:text-gray-600">•</span>
-                    <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
-                  </div>
+
+                  <span
+                    className={`inline-flex shrink-0 self-start rounded-full px-2.5 py-1 text-sm font-bold tabular-nums sm:self-center ${percentBadgeClasses(
+                      percentChange
+                    )}`}>
+                    {formatPercentChange(percentChange)}
+                  </span>
                 </div>
 
-                <span
-                  className={`inline-flex shrink-0 self-start rounded-full px-2.5 py-1 text-sm font-bold tabular-nums sm:self-center ${percentBadgeClasses(
-                    item.quantityPercentChange
-                  )}`}>
-                  {formatPercentChange(item.quantityPercentChange)}
-                </span>
-              </div>
-
-              {item.history.length > 0 ? (
-                <HistoryChart item={item} darkMode={darkMode} />
-              ) : null}
-            </li>
-          ))}
+                {item.history.length > 0 ? (
+                  <HistoryChart item={item} darkMode={darkMode} />
+                ) : null}
+              </li>
+            )
+          })}
         </ol>
       )}
     </section>
@@ -595,48 +551,56 @@ const EconomyReportView = ({
       {data.report ? (
         <div className={isLoading ? 'opacity-60 transition-opacity' : ''}>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <PriceMoverCard
+            <MoverCard
               title="Top 5 Spiking"
               subtitle={`Active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs ${days}-day Blizzard regional median price`}
               items={data.report.topSpiking}
-              variant="spiking"
+              tone="spiking"
               region={data.region}
               auctionHouseId={data.auctionHouseId}
               emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking vs the last ${days} days of Blizzard prices on this auction house right now.`}
               darkMode={darkmode}
+              percentKey="percentChange"
+              renderMetrics={renderPriceMetrics}
             />
-            <PriceMoverCard
+            <MoverCard
               title="Top 5 Crashing"
               subtitle={`Active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs ${days}-day Blizzard regional median price`}
               items={data.report.topCrashing}
-              variant="crashing"
+              tone="crashing"
               region={data.region}
               auctionHouseId={data.auctionHouseId}
               emptyText={`No active items (${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing vs the last ${days} days of Blizzard prices on this auction house right now.`}
               darkMode={darkmode}
+              percentKey="percentChange"
+              renderMetrics={renderPriceMetrics}
             />
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <QuantityMoverCard
+            <MoverCard
               title="Top 5 Quantity Surplus"
               subtitle={`Regional supply rising fastest vs ${days}-day Blizzard average — surplus that may pressure prices down`}
               items={data.report.topQuantitySurplus}
-              variant="surplus"
+              tone="surplus"
               region={data.region}
               auctionHouseId={data.auctionHouseId}
               emptyText={`No active items show a clear regional quantity surplus vs the last ${days} days right now.`}
               darkMode={darkmode}
+              percentKey="quantityPercentChange"
+              renderMetrics={renderQuantityMetrics}
             />
-            <QuantityMoverCard
+            <MoverCard
               title="Top 5 Quantity Shortage"
               subtitle={`Regional supply falling fastest vs ${days}-day Blizzard average — shortages that may lift prices soon`}
               items={data.report.topQuantityShortage}
-              variant="shortage"
+              tone="shortage"
               region={data.region}
               auctionHouseId={data.auctionHouseId}
               emptyText={`No active items show a clear regional quantity shortage vs the last ${days} days right now.`}
               darkMode={darkmode}
+              percentKey="quantityPercentChange"
+              renderMetrics={renderQuantityMetrics}
             />
           </div>
 
