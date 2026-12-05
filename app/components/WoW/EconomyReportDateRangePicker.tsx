@@ -6,14 +6,12 @@ import {
   type EconomyReportMode
 } from '~/utils/economyReportDateRange'
 
-type HistoricalPathBuilder = (...args: [string]) => string
-
 interface EconomyReportDateRangePickerProps {
   mode: EconomyReportMode
   startDate?: string | null
   endDate?: string | null
   livePath: string
-  buildHistoricalPath: HistoricalPathBuilder
+  buildHistoricalPath: { (dateRangeSlug: string): string }
 }
 
 const EconomyReportDateRangePicker = ({
