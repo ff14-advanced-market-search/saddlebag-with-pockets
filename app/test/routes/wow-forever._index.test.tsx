@@ -19,5 +19,9 @@ describe('WoW Forever index route', () => {
     // Upload Timers remains accessible in the Tools & Features card grid below the hero
     expect(html).toContain('href="/wow-forever/upload-timers"')
     expect(html).toContain('Upload Timers')
+    expect(html).toContain('href="/wow-forever/shortage-predictor"')
+    expect(html).toContain('Commodity Shortage Futures')
+    expect(html).toContain('href="/wow-forever/quantity-manipulation"')
+    expect(html).toContain('Big Goblin Tracker')
   })
 })

@@ -448,6 +448,16 @@ const navGroups: Array<{
         name: 'Weekly Price Group Delta',
         href: '/wow-forever/weekly-price-group-delta-recommended',
         icon: ChartBarSquareIcon
+      },
+      {
+        name: 'Commodity Shortage Futures',
+        href: '/wow-forever/shortage-predictor',
+        icon: ChartBarSquareIcon
+      },
+      {
+        name: 'Big Goblin Tracker',
+        href: '/wow-forever/quantity-manipulation',
+        icon: ChartBarSquareIcon
       }
     ]
   },
