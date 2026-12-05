@@ -70,8 +70,6 @@ export interface RetailEconomyReportsProps {
   iLvl?: number
   expansionNumber?: number
   reportDate?: string
-  startDate?: string
-  endDate?: string
 }
 
 const VALID_MARKET_STATES = new Set<WoWMarketState>([
@@ -184,9 +182,7 @@ const WoWRetailEconomyReports = async ({
   itemSubClass = -1,
   iLvl = -1,
   expansionNumber = -1,
-  reportDate,
-  startDate,
-  endDate
+  reportDate
 }: RetailEconomyReportsProps): Promise<RetailEconomyReportsResponse> => {
   const requestBody: Record<string, unknown> = {
     discord_consent: WOW_DISCORD_CONSENT,
@@ -201,11 +197,6 @@ const WoWRetailEconomyReports = async ({
   }
   if (reportDate) {
     requestBody.report_date = reportDate
-  } else if (endDate) {
-    // Legacy: end date is the report date (start ignored by API lookback).
-    requestBody.report_date = endDate
-  } else if (startDate) {
-    requestBody.start_date = startDate
   }
 
   const response = await fetch(`${address}/api/wow/economy-reports`, {

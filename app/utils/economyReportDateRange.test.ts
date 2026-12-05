@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest'
 import {
   appendEconomyReportDateRangeSlug,
   buildEconomyReportFromReportDate,
-  formatDateRangeSlug,
   formatReportDateSlug,
   parseDateRangeSlug,
   parseIsoDateUtc,
@@ -15,22 +14,6 @@ describe('economyReportDateRange', () => {
     expect(day && formatReportDateSlug(day)).toBe('25-november-2026')
   })
 
-  test('formats same-month classicwowforever-style slug', () => {
-    const start = parseIsoDateUtc('2026-11-18')
-    const end = parseIsoDateUtc('2026-11-25')
-    expect(start && end && formatDateRangeSlug(start, end)).toBe(
-      '18-25-november-2026'
-    )
-  })
-
-  test('formats cross-month same-year slug', () => {
-    const start = parseIsoDateUtc('2026-11-25')
-    const end = parseIsoDateUtc('2026-12-02')
-    expect(start && end && formatDateRangeSlug(start, end)).toBe(
-      '25-november-2-december-2026'
-    )
-  })
-
   test('parses single-day slug as report date with 14-day lookback', () => {
     expect(parseDateRangeSlug('25-november-2026')).toEqual({
       reportDate: '2026-11-25',
@@ -40,19 +23,9 @@ describe('economyReportDateRange', () => {
     })
   })
 
-  test('parses legacy multi-day slugs using end as report date', () => {
-    expect(parseDateRangeSlug('18-25-november-2026')).toEqual({
-      reportDate: '2026-11-25',
-      startDate: '2026-11-12',
-      endDate: '2026-11-25',
-      slug: '25-november-2026'
-    })
-    expect(parseDateRangeSlug('25-november-2-december-2026')).toEqual({
-      reportDate: '2026-12-02',
-      startDate: '2026-11-19',
-      endDate: '2026-12-02',
-      slug: '2-december-2026'
-    })
+  test('rejects legacy multi-day slugs', () => {
+    expect(parseDateRangeSlug('18-25-november-2026')).toBeNull()
+    expect(parseDateRangeSlug('25-november-2-december-2026')).toBeNull()
   })
 
   test('rejects invalid report dates', () => {

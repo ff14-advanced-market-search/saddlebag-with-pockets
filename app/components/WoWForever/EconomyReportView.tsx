@@ -596,10 +596,10 @@ const EconomyReportView = ({
         </nav>
 
         <EconomyReportDateRangePicker
-          key={`${data.startDate ?? ''}|${data.endDate ?? ''}`}
+          key={data.endDate ?? 'live'}
           mode={mode}
-          startDate={data.startDate}
-          endDate={data.endDate}
+          reportDate={data.endDate}
+          windowStartDate={data.startDate}
           livePath={liveReportPath}
         />
       </header>

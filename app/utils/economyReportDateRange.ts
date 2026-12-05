@@ -73,30 +73,6 @@ export const formatReportDateSlug = (day: Date): string =>
     MONTH_NAMES[day.getUTCMonth()]
   }-${day.getUTCFullYear()}`
 
-/** @deprecated Prefer formatReportDateSlug for end-anchored report dates. */
-export const formatDateRangeSlug = (start: Date, end: Date): string => {
-  const startDay = start.getUTCDate()
-  const endDay = end.getUTCDate()
-  const startMonth = MONTH_NAMES[start.getUTCMonth()]
-  const endMonth = MONTH_NAMES[end.getUTCMonth()]
-  const startYear = start.getUTCFullYear()
-  const endYear = end.getUTCFullYear()
-
-  if (toIsoDateUtc(start) === toIsoDateUtc(end)) {
-    return formatReportDateSlug(start)
-  }
-
-  if (startMonth === endMonth && startYear === endYear) {
-    return `${startDay}-${endDay}-${startMonth}-${startYear}`
-  }
-
-  if (startYear === endYear) {
-    return `${startDay}-${startMonth}-${endDay}-${endMonth}-${startYear}`
-  }
-
-  return `${startDay}-${startMonth}-${startYear}-${endDay}-${endMonth}-${endYear}`
-}
-
 const buildUtcDate = (
   day: number,
   monthName: string,
@@ -129,53 +105,24 @@ const windowFromReportDate = (reportDay: Date): EconomyReportDateRange => {
 }
 
 /**
- * Parse classicwowforever-style slugs. Multi-day slugs use the end day as the
- * report date and expand to a fixed ~2-week lookback. Single-day slugs are the
- * preferred end-anchored form (e.g. 25-november-2026).
+ * Parse end-anchored report-date slugs only (e.g. 25-november-2026).
+ * Multi-day legacy slugs are not accepted.
  */
 export const parseDateRangeSlug = (
   slug: string | null | undefined
 ): EconomyReportDateRange | null => {
   if (!slug || typeof slug !== 'string') return null
   const parts = slug.trim().toLowerCase().split('-').filter(Boolean)
-  if (parts.length < 3) return null
-
-  let end: Date | null = null
-
+  if (parts.length !== 3) return null
   if (
-    parts.length === 6 &&
-    /^\d{4}$/.test(parts[2]) &&
-    /^\d{4}$/.test(parts[5])
+    !/^\d+$/.test(parts[0]) ||
+    !isMonthName(parts[1]) ||
+    !/^\d{4}$/.test(parts[2])
   ) {
-    // day-month-year-day-month-year → end is the second day
-    end = buildUtcDate(Number(parts[3]), parts[4], Number(parts[5]))
-  } else if (
-    parts.length === 5 &&
-    isMonthName(parts[1]) &&
-    isMonthName(parts[3]) &&
-    /^\d{4}$/.test(parts[4])
-  ) {
-    // day-month-day-month-year
-    end = buildUtcDate(Number(parts[2]), parts[3], Number(parts[4]))
-  } else if (
-    parts.length === 4 &&
-    /^\d+$/.test(parts[0]) &&
-    /^\d+$/.test(parts[1]) &&
-    isMonthName(parts[2]) &&
-    /^\d{4}$/.test(parts[3])
-  ) {
-    // day-day-month-year
-    end = buildUtcDate(Number(parts[1]), parts[2], Number(parts[3]))
-  } else if (
-    parts.length === 3 &&
-    /^\d+$/.test(parts[0]) &&
-    isMonthName(parts[1]) &&
-    /^\d{4}$/.test(parts[2])
-  ) {
-    // day-month-year (preferred end-anchored report date)
-    end = buildUtcDate(Number(parts[0]), parts[1], Number(parts[2]))
+    return null
   }
 
+  const end = buildUtcDate(Number(parts[0]), parts[1], Number(parts[2]))
   if (!end) return null
 
   const validationError = validateEconomyReportDate(end)
@@ -207,32 +154,9 @@ export const buildEconomyReportFromReportDate = (
   return { range: windowFromReportDate(reportDay) }
 }
 
-/** @deprecated Prefer buildEconomyReportFromReportDate. */
-export const buildEconomyReportDateRange = (
-  _startIso: string,
-  endIso: string
-): { range: EconomyReportDateRange } | { error: string } =>
-  buildEconomyReportFromReportDate(endIso)
-
 export const defaultHistoricalDraftReportDate = (): string => {
   const end = new Date(utcToday().getTime() - 24 * 60 * 60 * 1000)
   return toIsoDateUtc(end)
-}
-
-/** @deprecated Prefer defaultHistoricalDraftReportDate. */
-export const defaultHistoricalDraftRange = (): {
-  startDate: string
-  endDate: string
-} => {
-  const endIso = defaultHistoricalDraftReportDate()
-  const built = buildEconomyReportFromReportDate(endIso)
-  if ('error' in built) {
-    return { startDate: endIso, endDate: endIso }
-  }
-  return {
-    startDate: built.range.startDate,
-    endDate: built.range.endDate
-  }
 }
 
 export const parseDateRangeRouteParam = (

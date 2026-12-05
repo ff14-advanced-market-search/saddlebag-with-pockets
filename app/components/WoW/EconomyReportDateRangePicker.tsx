@@ -9,20 +9,20 @@ import {
 
 interface EconomyReportDateRangePickerProps {
   mode: EconomyReportMode
-  startDate?: string | null
-  endDate?: string | null
+  reportDate?: string | null
+  windowStartDate?: string | null
   livePath: string
 }
 
 const EconomyReportDateRangePicker = ({
   mode,
-  startDate,
-  endDate,
+  reportDate,
+  windowStartDate,
   livePath
 }: EconomyReportDateRangePickerProps) => {
   const navigate = useNavigate()
   const [draftReportDate, setDraftReportDate] = useState(
-    endDate ?? defaultHistoricalDraftReportDate()
+    reportDate ?? defaultHistoricalDraftReportDate()
   )
   const [error, setError] = useState<string | null>(null)
 
@@ -47,10 +47,10 @@ const EconomyReportDateRangePicker = ({
             Report date
           </p>
           <p className="mt-0.5 text-sm text-gray-700 dark:text-gray-200">
-            {mode === 'historical' && endDate
-              ? `Historical report date ${endDate} UTC (lookback ${
-                  startDate ?? '—'
-                } → ${endDate}, prices frozen at report date)`
+            {mode === 'historical' && reportDate
+              ? `Historical report date ${reportDate} UTC (lookback ${
+                  windowStartDate ?? '—'
+                } → ${reportDate}, prices frozen at report date)`
               : 'Live now vs past ~2 weeks of Blizzard history'}
           </p>
         </div>

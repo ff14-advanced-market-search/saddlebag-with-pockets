@@ -89,7 +89,7 @@ export const loader: LoaderFunction = async ({ request, params }) => {
       itemClass: -1,
       itemSubClass: -1,
       iLvl: -1,
-      reportDate: parsedRange?.reportDate ?? parsedRange?.endDate
+      reportDate: parsedRange?.reportDate
     })
 
     if ('exception' in result) {
