@@ -330,7 +330,7 @@ export const createForeverToolAction = <TRow,>({
 const foreverLoaderQueryKey = (loaderData: Record<string, string>) =>
   JSON.stringify(
     Object.keys(loaderData)
-      .sort()
+      .sort((left, right) => left.localeCompare(right))
       .map((key) => [key, loaderData[key]])
   )
 
