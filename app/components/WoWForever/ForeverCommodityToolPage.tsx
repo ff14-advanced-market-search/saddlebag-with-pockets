@@ -50,7 +50,7 @@ export default function ForeverCommodityToolPage<
   children
 }: Readonly<ForeverCommodityToolPageProps<TForm, TRow>>) {
   const loaderData = useLoaderData<TForm>()
-  const { searchParams, handleFormChange, results, loading } =
+  const { searchParams, handleFormChange, results, loading, formKey } =
     useForeverToolForm<TForm, TRow>(loaderData, pageUrl)
 
   if (results && isForeverToolDataResult(results)) {
@@ -72,7 +72,7 @@ export default function ForeverCommodityToolPage<
       action={getActionUrl(pageUrl, searchParams)}
       loading={loading}
       error={results && 'exception' in results ? results.exception : undefined}>
-      {children(loaderData, handleFormChange)}
+      <div key={formKey}>{children(searchParams, handleFormChange)}</div>
     </ForeverCommodityToolFormShell>
   )
 }

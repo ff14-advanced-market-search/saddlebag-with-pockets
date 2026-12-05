@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type {
   ActionFunction,
   LoaderFunction,
@@ -327,47 +327,50 @@ export const createForeverToolAction = <TRow,>({
   }
 }
 
-const foreverLoaderQueryKey = (loaderData: Record<string, string>) =>
+export const foreverLoaderQueryKey = (loaderData: Record<string, string>) =>
   JSON.stringify(
-    Object.keys(loaderData)
-      .sort((left, right) => left.localeCompare(right))
-      .map((key) => [key, loaderData[key]])
+    Object.entries(loaderData).sort(([left], [right]) =>
+      left.localeCompare(right)
+    )
   )
 
 /**
  * Shared search-param form state + action result for Forever commodity tools.
  * Follows a changed loader query (back/forward / Search again). Keeps pending
  * edits when revalidation returns the same query after a failed submit.
+ * `formKey` remounts uncontrolled selects when the loader query changes.
  */
 export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
   loaderData: TForm,
   pageUrl: string
 ) => {
   const transition = useNavigation()
+  const loaderQueryKey = foreverLoaderQueryKey(loaderData)
   const [searchParams, setSearchParams] = useState<TForm>({ ...loaderData })
-  const syncedLoaderQueryKey = useRef(foreverLoaderQueryKey(loaderData))
+  const [formKey, setFormKey] = useState(loaderQueryKey)
   const results = useActionData<ForeverToolActionResponse<TRow>>()
   const loading = transition.state === 'submitting'
+
+  if (loaderQueryKey !== formKey) {
+    setFormKey(loaderQueryKey)
+    setSearchParams({ ...loaderData })
+  }
+
   useEffect(() => {
-    const nextKey = foreverLoaderQueryKey(loaderData)
-    if (nextKey === syncedLoaderQueryKey.current) {
+    if (typeof window === 'undefined') {
       return
     }
-    syncedLoaderQueryKey.current = nextKey
-    setSearchParams({ ...loaderData })
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(
-        window.history.state,
-        '',
-        getActionUrl(pageUrl, loaderData)
-      )
-    }
-  }, [loaderData, pageUrl])
+    window.history.replaceState(
+      window.history.state,
+      '',
+      getActionUrl(pageUrl, loaderData)
+    )
+  }, [loaderQueryKey, pageUrl, loaderData])
 
   const handleFormChange = (name: string, value: string) => {
     handleSearchParamChange(name, value)
     setSearchParams((prev) => ({ ...prev, [name]: value }))
   }
 
-  return { searchParams, handleFormChange, results, loading }
+  return { searchParams, handleFormChange, results, loading, formKey }
 }
