@@ -3,6 +3,10 @@ import type {
   RetailEconomyReportPayload
 } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
+import {
+  formatEconomyReportWindowCopy,
+  type EconomyReportMode
+} from '~/utils/economyReportDateRange'
 
 export const RETAIL_ECONOMY_REPORTS_PATH = '/wow/economy-reports'
 export const RETAIL_TOP_MARKETS_LIMIT = 10
@@ -56,7 +60,7 @@ export const buildRetailEconomyReportPath = (
 ): string => {
   const params = new URLSearchParams({ region })
   const basePath = dateRangeSlug
-    ? `${RETAIL_ECONOMY_REPORTS_PATH}/${dateRangeSlug}`
+    ? `${RETAIL_ECONOMY_REPORTS_PATH}/${encodeURIComponent(dateRangeSlug)}`
     : RETAIL_ECONOMY_REPORTS_PATH
   return `${basePath}?${params.toString()}`
 }
@@ -155,20 +159,33 @@ const appendQuantityMoverSummarySection = (
 export const formatRetailEconomyReportSummary = ({
   region,
   report,
-  shareUrl
+  shareUrl,
+  mode = 'live',
+  startDate = null,
+  endDate = null
 }: {
   region: WoWServerRegion
   report: RetailEconomyReport
   shareUrl: string
+  mode?: EconomyReportMode
+  startDate?: string | null
+  endDate?: string | null
 }): string => {
   const regionLabel = getRetailRegionLabel(region)
   const days = report.historyDays || RETAIL_ECONOMY_REPORT_HISTORY_DAYS
+  const windowCopy = formatEconomyReportWindowCopy({
+    mode,
+    startDate,
+    endDate,
+    historyDays: days,
+    liveSuffix: 'Blizzard commodity AH history (Shortage Futures series)'
+  })
   const lines: string[] = [
     `WoW Retail Commodities Economy Report — ${regionLabel}`,
     `Minimum ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day and ≥ ${formatRetailGold(
       MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
     )} daily gold volume`,
-    `Price & quantity vs last ${days} days of Blizzard commodity AH history (Shortage Futures series)`,
+    `Price & quantity vs ${windowCopy}`,
     ''
   ]
 

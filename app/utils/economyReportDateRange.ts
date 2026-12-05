@@ -291,11 +291,14 @@ export const appendEconomyReportDateRangeSlug = (
   livePath: string,
   slug: string
 ): string => {
+  const encodedSlug = encodeURIComponent(slug)
   const queryIndex = livePath.indexOf('?')
   if (queryIndex < 0) {
-    return `${livePath}/${slug}`
+    return `${livePath}/${encodedSlug}`
   }
-  return `${livePath.slice(0, queryIndex)}/${slug}${livePath.slice(queryIndex)}`
+  return `${livePath.slice(0, queryIndex)}/${encodedSlug}${livePath.slice(
+    queryIndex
+  )}`
 }
 
 export const isOptionalNullableString = (value: unknown): boolean =>

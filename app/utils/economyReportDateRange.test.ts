@@ -65,5 +65,11 @@ describe('economyReportDateRange', () => {
         '18-25-november-2026'
       )
     ).toBe('/wow-forever/economy-reports/18-25-november-2026')
+    expect(
+      appendEconomyReportDateRangeSlug(
+        '/wow/economy-reports?region=NA',
+        '18-25-november-2026#x'
+      )
+    ).toBe('/wow/economy-reports/18-25-november-2026%23x?region=NA')
   })
 })

@@ -55,12 +55,17 @@ const REGION_OPTIONS: { code: WoWServerRegion; title: string }[] = [
   { code: 'EU', title: 'EU Region' }
 ]
 
-const TABLE_COLUMNS: { label: string; align: 'left' | 'right' }[] = [
+const retailBlizzardAvgColumnLabel = (historyDays: number): string =>
+  historyDays === 14 ? '2w Blizzard Avg' : `${historyDays}d Blizzard Avg`
+
+const retailTableColumns = (
+  historyDays: number
+): { label: string; align: 'left' | 'right' }[] => [
   { label: '#', align: 'left' },
   { label: 'Item', align: 'left' },
   { label: 'Daily Gold Earned', align: 'right' },
   { label: 'Current Price', align: 'right' },
-  { label: '2w Blizzard Avg', align: 'right' },
+  { label: retailBlizzardAvgColumnLabel(historyDays), align: 'right' },
   { label: '% Change', align: 'right' },
   { label: 'Est. Sales/Day', align: 'right' }
 ]
@@ -319,7 +324,7 @@ const BiggestMarketsTable = ({
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-slate-800">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-slate-800/70 dark:text-gray-400">
             <tr>
-              {TABLE_COLUMNS.map((col) => (
+              {retailTableColumns(historyDays).map((col) => (
                 <th
                   key={col.label}
                   scope="col"
@@ -507,7 +512,10 @@ const RetailEconomyReportView = ({
     const summaryText = formatRetailEconomyReportSummary({
       region: data.region,
       report: data.report,
-      shareUrl: resolveShareUrl()
+      shareUrl: resolveShareUrl(),
+      mode,
+      startDate: data.startDate,
+      endDate: data.endDate
     })
     void writeToClipboard(summaryText, 'summary')
   }
@@ -630,6 +638,7 @@ const RetailEconomyReportView = ({
         </nav>
 
         <EconomyReportDateRangePicker
+          key={`${data.startDate ?? ''}|${data.endDate ?? ''}`}
           mode={mode}
           startDate={data.startDate}
           endDate={data.endDate}
@@ -725,7 +734,11 @@ const RetailEconomyReportView = ({
           <footer className="mt-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-gray-400">
             {`Computed from ${
               data.totalItemsEvaluated ?? data.report.totalItemsEvaluated
-            } region-wide retail commodities matching ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${regionTitle}. Price crashing/spiking and quantity surplus/shortage compare live AH data to the last ${days} days of Blizzard commodity history (same series as Commodity Shortage Futures). Activity filters still use regional TSM sale rates. Top movers also require ≥ ${formatRetailGold(
+            } region-wide retail commodities matching ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${regionTitle}. ${
+              mode === 'historical' && data.startDate && data.endDate
+                ? `Price crashing/spiking and quantity surplus/shortage compare end-of-range AH values to the ${days}-day Blizzard commodity history for ${data.startDate} → ${data.endDate} UTC (same series as Commodity Shortage Futures).`
+                : `Price crashing/spiking and quantity surplus/shortage compare live AH data to the last ${days} days of Blizzard commodity history (same series as Commodity Shortage Futures).`
+            } Activity filters still use regional TSM sale rates. Top movers also require ≥ ${formatRetailGold(
               MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD
             )} Blizzard historic price and ≥ ${formatRetailGold(
               MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD

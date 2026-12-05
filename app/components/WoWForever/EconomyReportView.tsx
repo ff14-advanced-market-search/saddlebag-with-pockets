@@ -431,7 +431,10 @@ const EconomyReportView = ({
       region: data.region,
       auctionHouseId: data.auctionHouseId,
       report: data.report,
-      shareUrl: getShareUrl()
+      shareUrl: getShareUrl(),
+      mode,
+      startDate: data.startDate,
+      endDate: data.endDate
     })
     void copyText(summary, 'summary')
   }
@@ -593,6 +596,7 @@ const EconomyReportView = ({
         </nav>
 
         <EconomyReportDateRangePicker
+          key={`${data.startDate ?? ''}|${data.endDate ?? ''}`}
           mode={mode}
           startDate={data.startDate}
           endDate={data.endDate}
@@ -767,9 +771,11 @@ const EconomyReportView = ({
                 data.totalItemsEvaluated ?? data.report.totalItemsEvaluated
               } markets matching ≥ ${ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${
                 data.region
-              } Forever (${
-                data.auctionHouseLabel
-              }). Price crashing/spiking compares this house’s live min price to the ${days}-day Blizzard regional median from itemQuantity history. Quantity surplus/shortage compares latest regional supply to the same ${days}-day Blizzard average. Activity filters still use regional TSM sale rates. Top movers also require ≥ ${Math.round(
+              } Forever (${data.auctionHouseLabel}). ${
+                mode === 'historical' && data.startDate && data.endDate
+                  ? `Price crashing/spiking compares this house’s end-of-range min price to the ${days}-day Blizzard regional median from itemQuantity history for ${data.startDate} → ${data.endDate} UTC. Quantity surplus/shortage compares end-of-range regional supply to the same ${days}-day Blizzard average.`
+                  : `Price crashing/spiking compares this house’s live min price to the ${days}-day Blizzard regional median from itemQuantity history. Quantity surplus/shortage compares latest regional supply to the same ${days}-day Blizzard average.`
+              } Activity filters still use regional TSM sale rates. Top movers also require ≥ ${Math.round(
                 MIN_MOVER_HISTORIC_PRICE_GOLD * 100
               )}s historic price and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g daily gold volume. All prices keep full silver & copper precision.`}
             </p>
