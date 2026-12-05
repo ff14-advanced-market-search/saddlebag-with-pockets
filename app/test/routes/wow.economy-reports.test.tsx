@@ -276,6 +276,41 @@ test('loader surfaces API and HTTP errors without losing region context', async 
 
   expect(statusPayload.region).toBe('NA')
   expect(statusPayload.exception).toContain('503')
+
+  global.fetch = vi.fn().mockResolvedValue({
+    ok: false,
+    status: 503,
+    json: async () => ({ exception: '   ' })
+  }) as typeof fetch
+
+  const blankErrorResponse = (await loader({
+    request: new Request(`${REPORT_URL}?region=NA`),
+    params: {},
+    context: {}
+  })) as Response
+  const blankErrorPayload =
+    (await blankErrorResponse.json()) as RetailEconomyReportLoaderData
+
+  expect(blankErrorPayload.region).toBe('NA')
+  expect(blankErrorPayload.exception).toContain('503')
+
+  global.fetch = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ exception: '' })
+  }) as typeof fetch
+
+  const blankOkResponse = (await loader({
+    request: new Request(`${REPORT_URL}?region=EU`),
+    params: {},
+    context: {}
+  })) as Response
+  const blankOkPayload =
+    (await blankOkResponse.json()) as RetailEconomyReportLoaderData
+
+  expect(blankOkPayload).toEqual({
+    region: 'EU',
+    exception: 'Invalid retail economy reports response'
+  })
 })
 
 test('page renders retail commodities report sections including quantity movers', () => {

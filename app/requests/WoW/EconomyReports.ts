@@ -149,7 +149,7 @@ const isRetailEconomyReportsResponse = (
 ): body is RetailEconomyReportsResponse => {
   if (!isRecord(body)) return false
   if ('exception' in body) {
-    return typeof body.exception === 'string'
+    return typeof body.exception === 'string' && body.exception.trim() !== ''
   }
   return 'data' in body && isRetailEconomyReportPayload(body.data)
 }
@@ -191,7 +191,11 @@ const WoWRetailEconomyReports = async ({
   if (!response.ok) {
     try {
       const errorBody: unknown = await response.json()
-      if (isRecord(errorBody) && typeof errorBody.exception === 'string') {
+      if (
+        isRecord(errorBody) &&
+        typeof errorBody.exception === 'string' &&
+        errorBody.exception.trim() !== ''
+      ) {
         return { exception: errorBody.exception }
       }
     } catch {
