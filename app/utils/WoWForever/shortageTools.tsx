@@ -1,0 +1,307 @@
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import type {
+  ActionFunction,
+  LoaderFunction,
+  MetaFunction
+} from '@remix-run/cloudflare'
+import { json } from '@remix-run/cloudflare'
+import { useActionData, useNavigation } from '@remix-run/react'
+import type { ZodIssue, ZodTypeAny } from 'zod'
+import type { ShortageResultsOptions } from '~/components/WoWResults/ShortagePredictor/Results'
+import type { ManipulationResultsOptions } from '~/components/WoWResults/QuantityManipulation/Results'
+import ExternalLink from '~/components/utilities/ExternalLink'
+import { getUserSessionData } from '~/sessions.server'
+import {
+  getHomeForeverAuctionHouseId,
+  isEnabledForeverAuctionHouseId,
+  WOW_FOREVER_MARKETS,
+  type WoWForeverFaction,
+  type WoWForeverRegion,
+  type WoWForeverRuleset
+} from '~/utils/WoWForever'
+import { handleSearchParamChange } from '~/utils/urlSeachParamsHelpers'
+import { parseStringToNumber } from '~/utils/zodHelpers'
+import { z } from 'zod'
+
+export const FOREVER_REGION_OPTIONS = [
+  { label: 'North America (NA Forever)', value: 'NA' },
+  { label: 'Europe (EU Forever)', value: 'EU' }
+]
+
+export const FOREVER_AUCTION_HOUSE_OPTIONS = WOW_FOREVER_MARKETS.map(
+  ({ id, label }) => ({
+    label: `${label} (${id})`,
+    value: String(id)
+  })
+)
+
+export const FOREVER_REGION_SCHEMA = z.union([z.literal('NA'), z.literal('EU')])
+
+/** Shared Forever region/quality/category/AH zod fields for commodity tools. */
+export const foreverCommoditySelectSchema = {
+  itemQuality: parseStringToNumber,
+  itemClass: parseStringToNumber,
+  itemSubClass: parseStringToNumber,
+  region: FOREVER_REGION_SCHEMA,
+  auctionHouseId: parseStringToNumber
+}
+
+/** Drop auctionHouseId (UI-only) before calling Forever analysis APIs. */
+export const withoutAuctionHouseId = <T extends Record<string, unknown>>({
+  auctionHouseId: _auctionHouseId,
+  ...apiPayload
+}: T & { auctionHouseId: number }) => apiPayload
+
+/** Parse a decimal string into a float (Sonar prefers Number.parseFloat). */
+export const parseFloatString = z
+  .string()
+  .min(1)
+  .transform((value) => Number.parseFloat(value))
+
+export const normalizeForeverRegion = (
+  value: string | null | undefined
+): WoWForeverRegion => {
+  if (!value) return 'NA'
+  const upper = value.trim().toUpperCase()
+  if (upper === 'EU') return 'EU'
+  return 'NA'
+}
+
+export const resolveForeverAuctionHouseId = ({
+  rawHouseId,
+  faction,
+  ruleset
+}: {
+  rawHouseId: string | null
+  faction: WoWForeverFaction
+  ruleset: WoWForeverRuleset
+}): number => {
+  const defaultHouseId = getHomeForeverAuctionHouseId(faction, ruleset)
+  if (rawHouseId == null || rawHouseId.trim() === '') return defaultHouseId
+  const parsedHouseId = Number.parseInt(rawHouseId, 10)
+  if (
+    !Number.isNaN(parsedHouseId) &&
+    isEnabledForeverAuctionHouseId(parsedHouseId)
+  ) {
+    return parsedHouseId
+  }
+  return defaultHouseId
+}
+
+export const foreverItemDataPath = (
+  itemId: number,
+  region: WoWForeverRegion,
+  auctionHouseId: number
+) =>
+  `/wow-forever/item-data/${itemId}?region=${region}&auctionHouseId=${auctionHouseId}`
+
+export const foreverItemDataLink = (
+  itemId: number,
+  region: WoWForeverRegion,
+  auctionHouseId: number
+) => (
+  <ExternalLink
+    link={foreverItemDataPath(itemId, region, auctionHouseId)}
+    text="Item Data"
+    tooltip={`Forever item ${itemId}`}
+  />
+)
+
+export const foreverShortageResultsOptions = (
+  renderItemLink: (_itemId: number) => ReactNode
+): ShortageResultsOptions => ({
+  description:
+    'Uses regional Forever daily quantity and median price history (~14 days). Decline rate is day-over-day; charts show recent daily samples.',
+  chartColumnHeader: 'Daily History',
+  declineRateHeader: 'Qty Decline Rate (approx / hour)',
+  csvFilename: 'saddlebag_wow_forever_shortagePredictor.csv',
+  sortingOrder: [{ id: 'hours_til_shortage', desc: false }],
+  hideUndermine: true,
+  renderItemLink
+})
+
+export const foreverGoblinResultsOptions = (
+  renderItemLink: (_itemId: number) => ReactNode
+): ManipulationResultsOptions => ({
+  description:
+    'Uses regional Forever daily quantity and median price history. Hours-to-analyze maps to whole UTC days (336 hours ≈ 14 days).',
+  chartColumnHeader: 'Daily History',
+  csvFilename: 'saddlebag_wow_forever_quantity_manipulation.csv',
+  hideUndermine: true,
+  hideRetailItemDataLink: true,
+  renderItemLink
+})
+
+export const foreverToolMeta = ({
+  browserTitle,
+  description,
+  path
+}: {
+  browserTitle: string
+  description: string
+  path: string
+}): MetaFunction => {
+  return () => [
+    { charset: 'utf-8' },
+    { title: browserTitle },
+    { name: 'viewport', content: 'width=device-width,initial-scale=1' },
+    { name: 'description', content: description },
+    {
+      tagName: 'link',
+      rel: 'canonical',
+      href: `https://saddlebagexchange.com${path}`
+    }
+  ]
+}
+
+export const loadForeverToolHome = async (request: Request) => {
+  const session = await getUserSessionData(request)
+  const {
+    region: sessionRegion,
+    faction,
+    ruleset
+  } = session.getWoWForeverSessionData()
+  const params = new URL(request.url).searchParams
+  const region = normalizeForeverRegion(params.get('region') ?? sessionRegion)
+  const auctionHouseId = resolveForeverAuctionHouseId({
+    rawHouseId: params.get('auctionHouseId'),
+    faction,
+    ruleset
+  })
+  return { params, region, auctionHouseId }
+}
+
+export const paramOrDefault = (
+  params: URLSearchParams,
+  key: string,
+  fallback: string
+) => {
+  const value = params.get(key)
+  return value == null || value === '' ? fallback : value
+}
+
+export const formatZodMissingFields = (
+  issues: ZodIssue[],
+  inputMap: Record<string, string>
+) =>
+  `Missing: ${issues
+    .map(({ path }) =>
+      path.map((field) => inputMap[String(field)] ?? 'Unknown input error')
+    )
+    .join(', ')}`
+
+export interface ForeverToolActionFailure {
+  exception: string
+  region?: WoWForeverRegion
+  auctionHouseId?: number
+}
+
+export interface ForeverToolActionSuccess<TRow> {
+  data: TRow[]
+  region: WoWForeverRegion
+  auctionHouseId: number
+}
+
+export type ForeverToolActionResponse<TRow> =
+  | ForeverToolActionSuccess<TRow>
+  | ForeverToolActionFailure
+
+export const isForeverToolDataResult = <T extends { data: unknown[] }>(
+  value: T | ForeverToolActionFailure
+): value is T => 'data' in value && Array.isArray(value.data)
+
+/**
+ * Build a Forever commodity-tool loader from string defaults.
+ * `region` / `auctionHouseId` come from session + query; other keys from query or defaults.
+ */
+export const createForeverToolLoader = <T extends Record<string, string>>(
+  defaults: T
+): LoaderFunction => {
+  return async ({ request }) => {
+    const { params, region, auctionHouseId } = await loadForeverToolHome(
+      request
+    )
+    const loaded = { ...defaults } as T
+    for (const key of Object.keys(defaults) as Array<keyof T & string>) {
+      if (key === 'region') {
+        loaded[key] = region as T[typeof key]
+        continue
+      }
+      if (key === 'auctionHouseId') {
+        loaded[key] = String(auctionHouseId) as T[typeof key]
+        continue
+      }
+      loaded[key] = paramOrDefault(params, key, defaults[key]) as T[typeof key]
+    }
+    return loaded
+  }
+}
+
+interface ForeverToolValidatedFields {
+  auctionHouseId: number
+  region: WoWForeverRegion
+  [key: string]: unknown
+}
+
+/**
+ * Shared Forever commodity-tool action: zod parse → API call → typed JSON result.
+ */
+export const createForeverToolAction = <TRow,>({
+  schema,
+  inputMap,
+  callApi
+}: {
+  schema: ZodTypeAny
+  inputMap: Record<string, string>
+  callApi: (_fields: ForeverToolValidatedFields) => Promise<Response>
+}): ActionFunction => {
+  return async ({ request }) => {
+    const formPayload = Object.fromEntries(await request.formData())
+    const validInput = schema.safeParse(formPayload)
+
+    if (!validInput.success) {
+      return json<ForeverToolActionFailure>({
+        exception: formatZodMissingFields(validInput.error.issues, inputMap)
+      })
+    }
+
+    const fields = validInput.data as ForeverToolValidatedFields
+    const { auctionHouseId, region } = fields
+    const response = await callApi(fields)
+    const payload = await response.json()
+
+    if (!response.ok) {
+      return json<ForeverToolActionFailure>({
+        exception: JSON.stringify(payload, null, 2),
+        region,
+        auctionHouseId
+      })
+    }
+
+    return json<ForeverToolActionSuccess<TRow>>({
+      data: (payload as { data: TRow[] }).data,
+      region,
+      auctionHouseId
+    })
+  }
+}
+
+/**
+ * Shared search-param form state + action result for Forever commodity tools.
+ */
+export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
+  loaderData: TForm
+) => {
+  const transition = useNavigation()
+  const [searchParams, setSearchParams] = useState<TForm>({ ...loaderData })
+  const results = useActionData<ForeverToolActionResponse<TRow>>()
+  const loading = transition.state === 'submitting'
+
+  const handleFormChange = (name: string, value: string) => {
+    handleSearchParamChange(name, value)
+    setSearchParams((prev) => ({ ...prev, [name]: value }))
+  }
+
+  return { searchParams, handleFormChange, results, loading }
+}

@@ -1,13 +1,12 @@
-import { address, UserAgent } from '~/requests/client/config'
-import { WOW_DISCORD_CONSENT } from '~/constants/wowDiscordConsent'
 import type { WoWForeverRegion } from '~/utils/WoWForever'
-import type {
+import type { ErrorResponse } from '~/requests/WoW/QuantityManipulation'
+import { postForeverJson } from './postForeverJson'
+
+export type {
   ManipulationItem,
   ManipulationResponse,
   ErrorResponse
 } from '~/requests/WoW/QuantityManipulation'
-
-export type { ManipulationItem, ManipulationResponse, ErrorResponse }
 
 export interface ForeverQuantityManipulationProps {
   historicPrice: number
@@ -34,27 +33,19 @@ const WoWForeverQuantityManipulation = async ({
   itemSubClass,
   region
 }: ForeverQuantityManipulationProps): Promise<Response> => {
-  const response = await fetch(
-    `${address}/api/wow/forever/quantity-manipulation`,
+  const response = await postForeverJson(
+    '/api/wow/forever/quantity-manipulation',
     {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': UserAgent
-      },
-      body: JSON.stringify({
-        discord_consent: WOW_DISCORD_CONSENT,
-        region,
-        itemQuality,
-        historicPrice,
-        salesPerDay,
-        min_quantity_change_percent: minQuantityChangePercent,
-        min_quantity_swings: minQuantitySwings,
-        hours_to_analyze: hoursToAnalyze,
-        min_price_multiplier: minPriceMultiplier,
-        item_class: itemClass,
-        item_subclass: itemSubClass
-      })
+      region,
+      itemQuality,
+      historicPrice,
+      salesPerDay,
+      min_quantity_change_percent: minQuantityChangePercent,
+      min_quantity_swings: minQuantitySwings,
+      hours_to_analyze: hoursToAnalyze,
+      min_price_multiplier: minPriceMultiplier,
+      item_class: itemClass,
+      item_subclass: itemSubClass
     }
   )
 

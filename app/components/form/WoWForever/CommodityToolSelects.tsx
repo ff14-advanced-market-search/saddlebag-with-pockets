@@ -9,12 +9,19 @@ import {
   FOREVER_REGION_OPTIONS
 } from '~/utils/WoWForever/shortageTools'
 
-type CommodityToolSelectValues = {
+interface CommodityToolSelectValues {
   itemQuality: string
   itemClass: string
   itemSubClass: string
   region: string
   auctionHouseId: string
+}
+
+interface ForeverCommodityToolSelectsProps {
+  values: CommodityToolSelectValues
+  onChange: (_name: string, _value: string) => void
+  regionLabel?: string
+  auctionHouseLabel?: string
 }
 
 /**
@@ -25,12 +32,7 @@ export default function ForeverCommodityToolSelects({
   onChange,
   regionLabel = 'Region',
   auctionHouseLabel = 'Auction House (item links)'
-}: {
-  values: CommodityToolSelectValues
-  onChange: (name: string, value: string) => void
-  regionLabel?: string
-  auctionHouseLabel?: string
-}) {
+}: Readonly<ForeverCommodityToolSelectsProps>) {
   return (
     <>
       <ItemQualitySelect
