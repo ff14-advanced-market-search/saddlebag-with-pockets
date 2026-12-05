@@ -18,6 +18,27 @@ export interface SortOrder {
   desc: boolean
 }
 
+interface ChartResultsPageProps {
+  pageTitle: string
+  description?: string
+  chartModal: ReactNode
+  children: ReactNode
+}
+
+interface PriceQuantityChartButtonProps {
+  onPress: () => void
+}
+
+interface ResultsTableShellProps<Row extends object> {
+  data: Row[]
+  columnList: ColumnList<Row>[]
+  csvFilename: string
+  excludeCols: string[]
+  mobileColumnList: { columnId: string; header: string }[]
+  mobileSelectOptions: string[]
+  sortingOrder: SortOrder[]
+}
+
 export const formatPercentCell = (value: unknown, fallback = '—') => {
   const num =
     typeof value === 'number' ? value : Number.parseFloat(String(value))
@@ -35,12 +56,7 @@ export const ChartResultsPage = ({
   description,
   chartModal,
   children
-}: {
-  pageTitle: string
-  description?: string
-  chartModal: ReactNode
-  children: ReactNode
-}) => (
+}: Readonly<ChartResultsPageProps>) => (
   <PageWrapper>
     <>
       <ContentContainer>
@@ -59,9 +75,7 @@ export const ChartResultsPage = ({
 
 export const PriceQuantityChartButton = ({
   onPress
-}: {
-  onPress: () => void
-}) => (
+}: Readonly<PriceQuantityChartButtonProps>) => (
   <button
     type="button"
     className="inline-flex items-center rounded-md bg-black px-2.5 py-2 text-sm font-medium text-white"
@@ -80,15 +94,7 @@ export function ResultsTableShell<Row extends object>({
   mobileColumnList,
   mobileSelectOptions,
   sortingOrder
-}: {
-  data: Row[]
-  columnList: ColumnList<Row>[]
-  csvFilename: string
-  excludeCols: string[]
-  mobileColumnList: { columnId: string; header: string }[]
-  mobileSelectOptions: string[]
-  sortingOrder: SortOrder[]
-}) {
+}: Readonly<ResultsTableShellProps<Row>>) {
   const [globalFilter, setGlobalFilter] = useState('')
   const csvColumns = columnList
     .filter((col) => !excludeCols.includes(col.columnId))

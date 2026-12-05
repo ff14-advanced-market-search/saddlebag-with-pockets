@@ -6,7 +6,8 @@ import {
 import { getCommodityItemClasses } from '~/utils/WoWFilters/commodityClasses'
 import {
   FOREVER_AUCTION_HOUSE_OPTIONS,
-  FOREVER_REGION_OPTIONS
+  FOREVER_REGION_OPTIONS,
+  type ForeverFormChangeHandler
 } from '~/utils/WoWForever/shortageTools'
 
 interface CommodityToolSelectValues {
@@ -19,7 +20,7 @@ interface CommodityToolSelectValues {
 
 interface ForeverCommodityToolSelectsProps {
   values: CommodityToolSelectValues
-  onChange: (_name: string, _value: string) => void
+  onChange: ForeverFormChangeHandler
   regionLabel?: string
   auctionHouseLabel?: string
 }

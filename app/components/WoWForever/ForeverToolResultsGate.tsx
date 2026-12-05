@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import NoResults from '~/components/Common/NoResults'
 import {
   foreverItemDataLink,
+  type ForeverItemLinkRenderer,
   type ForeverToolActionSuccess
 } from '~/utils/WoWForever/shortageTools'
 
@@ -10,8 +11,8 @@ interface ForeverToolResultsGateProps<TRow> {
   pageUrl: string
   emptyTitle: string
   children: (
-    _success: ForeverToolActionSuccess<TRow>,
-    _renderItemLink: (_itemId: number) => ReactNode
+    success: ForeverToolActionSuccess<TRow>,
+    renderItemLink: ForeverItemLinkRenderer
   ) => ReactNode
 }
 
@@ -29,7 +30,7 @@ export default function ForeverToolResultsGate<TRow>({
   }
 
   const { region, auctionHouseId } = results
-  const renderItemLink = (itemId: number) =>
+  const renderItemLink: ForeverItemLinkRenderer = (itemId) =>
     foreverItemDataLink(itemId, region, auctionHouseId)
 
   return <>{children(results, renderItemLink)}</>

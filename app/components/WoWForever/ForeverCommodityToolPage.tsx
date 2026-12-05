@@ -5,6 +5,8 @@ import ForeverToolResultsGate from '~/components/WoWForever/ForeverToolResultsGa
 import {
   isForeverToolDataResult,
   useForeverToolForm,
+  type ForeverFormChangeHandler,
+  type ForeverItemLinkRenderer,
   type ForeverToolActionSuccess
 } from '~/utils/WoWForever/shortageTools'
 import { getActionUrl } from '~/utils/urlSeachParamsHelpers'
@@ -19,12 +21,12 @@ interface ForeverCommodityToolPageProps<
   tip: string
   emptyTitle: string
   renderResults: (
-    _success: ForeverToolActionSuccess<TRow>,
-    _renderItemLink: (_itemId: number) => ReactNode
+    success: ForeverToolActionSuccess<TRow>,
+    renderItemLink: ForeverItemLinkRenderer
   ) => ReactNode
   children: (
-    _loaderData: TForm,
-    _handleFormChange: (_name: string, _value: string) => void
+    loaderData: TForm,
+    handleFormChange: ForeverFormChangeHandler
   ) => ReactNode
 }
 

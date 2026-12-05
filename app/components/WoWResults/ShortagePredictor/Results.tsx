@@ -44,7 +44,7 @@ export interface ShortageResultsOptions {
   declineRateHeader?: string
   sortingOrder?: SortOrder[]
   hideUndermine?: boolean
-  renderItemLink?: (_itemId: number) => ReactNode
+  renderItemLink?: (...args: [number]) => ReactNode
 }
 
 interface ShortageResultsProps {
@@ -76,15 +76,17 @@ export const Results = ({
   )
 }
 
+interface PredictionTableProps {
+  results: PredictionResponse
+  options?: ShortageResultsOptions
+  onRowPress: (...args: [ChartSeries | null]) => void
+}
+
 const PredictionTable = ({
   results,
   options,
   onRowPress
-}: {
-  results: PredictionResponse
-  options?: ShortageResultsOptions
-  onRowPress: (chart: ChartSeries | null) => void
-}) => {
+}: Readonly<PredictionTableProps>) => {
   const { wowRealm } = useTypedSelector((state) => state.user)
   const OribosLink = getOribosLink(wowRealm.server.name, '', wowRealm.region)
   const sortingOrder = options?.sortingOrder ?? [{ id: 'quality', desc: true }]

@@ -48,16 +48,22 @@ export const foreverCommoditySelectSchema = {
 }
 
 /** Drop auctionHouseId (UI-only) before calling Forever analysis APIs. */
-export const withoutAuctionHouseId = <T extends Record<string, unknown>>({
-  auctionHouseId: _auctionHouseId,
-  ...apiPayload
-}: T & { auctionHouseId: number }) => apiPayload
+export const withoutAuctionHouseId = <T extends { auctionHouseId: number }>(
+  fields: T
+) => {
+  const apiPayload = { ...fields }
+  delete apiPayload.auctionHouseId
+  return apiPayload
+}
 
 /** Parse a decimal string into a float (Sonar prefers Number.parseFloat). */
 export const parseFloatString = z
   .string()
   .min(1)
   .transform((value) => Number.parseFloat(value))
+
+export type ForeverItemLinkRenderer = (...args: [number]) => ReactNode
+export type ForeverFormChangeHandler = (...args: [string, string]) => void
 
 export const normalizeForeverRegion = (
   value: string | null | undefined
@@ -109,7 +115,7 @@ export const foreverItemDataLink = (
 )
 
 export const foreverShortageResultsOptions = (
-  renderItemLink: (_itemId: number) => ReactNode
+  renderItemLink: ForeverItemLinkRenderer
 ): ShortageResultsOptions => ({
   description:
     'Uses regional Forever daily quantity and median price history (~14 days). Decline rate is day-over-day; charts show recent daily samples.',
@@ -122,7 +128,7 @@ export const foreverShortageResultsOptions = (
 })
 
 export const foreverGoblinResultsOptions = (
-  renderItemLink: (_itemId: number) => ReactNode
+  renderItemLink: ForeverItemLinkRenderer
 ): ManipulationResultsOptions => ({
   description:
     'Uses regional Forever daily quantity and median price history. Hours-to-analyze maps to whole UTC days (336 hours ≈ 14 days).',
@@ -222,19 +228,16 @@ export const createForeverToolLoader = <T extends Record<string, string>>(
     const { params, region, auctionHouseId } = await loadForeverToolHome(
       request
     )
-    const loaded = { ...defaults } as T
-    for (const key of Object.keys(defaults) as Array<keyof T & string>) {
+    const entries = Object.entries(defaults).map(([key, fallback]) => {
       if (key === 'region') {
-        loaded[key] = region as T[typeof key]
-        continue
+        return [key, region]
       }
       if (key === 'auctionHouseId') {
-        loaded[key] = String(auctionHouseId) as T[typeof key]
-        continue
+        return [key, String(auctionHouseId)]
       }
-      loaded[key] = paramOrDefault(params, key, defaults[key]) as T[typeof key]
-    }
-    return loaded
+      return [key, paramOrDefault(params, key, fallback)]
+    })
+    return Object.fromEntries(entries) as T
   }
 }
 
@@ -243,6 +246,10 @@ interface ForeverToolValidatedFields {
   region: WoWForeverRegion
   [key: string]: unknown
 }
+
+type ForeverToolApiCaller = (
+  ...args: [ForeverToolValidatedFields]
+) => Promise<Response>
 
 /**
  * Shared Forever commodity-tool action: zod parse → API call → typed JSON result.
@@ -254,7 +261,7 @@ export const createForeverToolAction = <TRow,>({
 }: {
   schema: ZodTypeAny
   inputMap: Record<string, string>
-  callApi: (_fields: ForeverToolValidatedFields) => Promise<Response>
+  callApi: ForeverToolApiCaller
 }): ActionFunction => {
   return async ({ request }) => {
     const formPayload = Object.fromEntries(await request.formData())

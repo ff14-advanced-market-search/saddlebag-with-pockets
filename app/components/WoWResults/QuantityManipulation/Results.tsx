@@ -46,7 +46,7 @@ export interface ManipulationResultsOptions {
   csvFilename?: string
   hideUndermine?: boolean
   hideRetailItemDataLink?: boolean
-  renderItemLink?: (_itemId: number) => ReactNode
+  renderItemLink?: (...args: [number]) => ReactNode
 }
 
 interface ManipulationResultsProps {
@@ -78,15 +78,17 @@ export const Results = ({
   )
 }
 
+interface ManipulationTableProps {
+  results: ManipulationResponse
+  options?: ManipulationResultsOptions
+  onRowPress: (...args: [ChartSeries | null]) => void
+}
+
 const ManipulationTable = ({
   results,
   options,
   onRowPress
-}: {
-  results: ManipulationResponse
-  options?: ManipulationResultsOptions
-  onRowPress: (chart: ChartSeries | null) => void
-}) => {
+}: Readonly<ManipulationTableProps>) => {
   const { wowRealm } = useTypedSelector((state) => state.user)
   const OribosLink = getOribosLink(wowRealm.server.name, '', wowRealm.region)
   const SaddlebagLink = getSaddlebagWoWLink('Item Data')
