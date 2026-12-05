@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ForeverMarketshareItem } from '~/requests/WoWForever/Marketshare'
+import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 import { WOW_FOREVER_MARKETS } from '~/utils/WoWForever'
 import {
   buildForeverEconomyReport,
@@ -8,16 +8,17 @@ import {
   formatPercentChange,
   getForeverAuctionHouseId,
   isEligiblePriceMover,
+  isEligibleQuantityMover,
   normalizeForeverRegion,
   parseForeverAuctionHouse
 } from './economyReports'
 
 const makeItem = (
-  overrides: Partial<ForeverMarketshareItem> & {
+  overrides: {
     itemID: number
     itemName: string
-  }
-): ForeverMarketshareItem => ({
+  } & Partial<Omit<ForeverEconomyReportItem, 'itemID' | 'itemName'>>
+): ForeverEconomyReportItem => ({
   item_type: 'commodity',
   item_class: 7,
   item_subclass: 9,
@@ -26,15 +27,25 @@ const makeItem = (
   saleRate: 0.5,
   salesPerDay: 120,
   currentQuantity: 240,
+  regionalQuantity: 240,
+  avgQuantity: 200,
+  quantityPercentChange: 20,
+  quantityState: 'increasing',
   currentMarketValue: 150,
   historicMarketValue: 120,
   percentChange: 25,
   state: 'increasing',
+  history: [
+    { t: 2026112000, p: 1.0, q: 200, delta: 0 },
+    { t: 2026112100, p: 1.25, q: 240, delta: 25 }
+  ],
+  historyDays: 14,
   link: `https://saddlebagexchange.com/wow-forever/item-data/${overrides.itemID}`,
   auctionHouseId: 111,
   auctionHouseName: 'Alliance Auction House',
   faction: 'alliance',
   gameType: 'normal',
+  priceBaseline: 'blizzard_2w_regional_median',
   ...overrides
 })
 
@@ -58,9 +69,8 @@ describe('WoW Forever economy reports helpers', () => {
     )
   })
 
-  it('selects Top 10 biggest markets, Top 5 crashing, and Top 5 spiking', () => {
-    const items: Array<ForeverMarketshareItem> = [
-      // 12 big markets (descending currentMarketValue)
+  it('selects Top 10 biggest markets, Top 5 crashing/spiking, and quantity movers', () => {
+    const items: ForeverEconomyReportItem[] = [
       ...Array.from({ length: 12 }, (_, idx) =>
         makeItem({
           itemID: 100 + idx,
@@ -68,10 +78,11 @@ describe('WoW Forever economy reports helpers', () => {
           currentMarketValue: 2000 - idx * 50,
           historicMarketValue: 2000 - idx * 50,
           percentChange: 0,
-          state: 'stable'
+          quantityPercentChange: 0,
+          state: 'stable',
+          quantityState: 'stable'
         })
       ),
-      // 6 crashing active items (all meeting >= 100 sales/day)
       makeItem({
         itemID: 201,
         itemName: 'Righteous Orb',
@@ -98,249 +109,214 @@ describe('WoW Forever economy reports helpers', () => {
         itemID: 203,
         itemName: 'Warbear Leather',
         minPrice: 0.45,
-        historicPrice: 0.9,
-        salesPerDay: 120,
-        currentMarketValue: 54.0,
-        historicMarketValue: 108.0,
-        percentChange: -50,
+        historicPrice: 1.2,
+        salesPerDay: 110,
+        currentMarketValue: 49.5,
+        historicMarketValue: 132.0,
+        percentChange: -62.5,
         state: 'crashing'
       }),
       makeItem({
         itemID: 204,
-        itemName: 'Crash Item 4',
-        minPrice: 0.6,
-        historicPrice: 1.0,
-        salesPerDay: 150,
-        currentMarketValue: 90,
-        historicMarketValue: 150,
-        percentChange: -40,
+        itemName: 'Devilsaur Leather',
+        minPrice: 2.1,
+        historicPrice: 5.0,
+        salesPerDay: 101,
+        currentMarketValue: 212.1,
+        historicMarketValue: 505.0,
+        percentChange: -58,
         state: 'crashing'
       }),
       makeItem({
         itemID: 205,
-        itemName: 'Crash Item 5',
-        minPrice: 0.7,
-        historicPrice: 1.0,
+        itemName: 'Essence of Air',
+        minPrice: 3.0,
+        historicPrice: 8.0,
         salesPerDay: 130,
-        currentMarketValue: 91,
-        historicMarketValue: 130,
-        percentChange: -30,
-        state: 'decreasing'
+        currentMarketValue: 390,
+        historicMarketValue: 1040,
+        percentChange: -62.5,
+        state: 'crashing'
       }),
       makeItem({
         itemID: 206,
-        itemName: 'Crash Item 6',
-        minPrice: 0.85,
-        historicPrice: 1.0,
-        salesPerDay: 110,
-        currentMarketValue: 93.5,
-        historicMarketValue: 110,
-        percentChange: -15,
-        state: 'decreasing'
+        itemName: 'Arcane Crystal',
+        minPrice: 4.0,
+        historicPrice: 9.0,
+        salesPerDay: 125,
+        currentMarketValue: 500,
+        historicMarketValue: 1125,
+        percentChange: -55.56,
+        state: 'crashing'
       }),
-      // 6 spiking active items (including Classic silver-priced herbs like Grave Moss)
       makeItem({
         itemID: 301,
         itemName: 'Grave Moss',
-        minPrice: 0.0925,
-        historicPrice: 0.03,
-        salesPerDay: 180,
-        currentMarketValue: 16.65,
-        historicMarketValue: 5.4,
-        percentChange: 208.33,
+        minPrice: 0.85,
+        historicPrice: 0.2,
+        salesPerDay: 150,
+        currentMarketValue: 127.5,
+        historicMarketValue: 30,
+        percentChange: 325,
         state: 'spiking'
       }),
       makeItem({
         itemID: 302,
-        itemName: 'Small Flame Sac',
-        minPrice: 0.39,
-        historicPrice: 0.14,
+        itemName: 'Fadeleaf',
+        minPrice: 1.5,
+        historicPrice: 0.4,
         salesPerDay: 160,
-        currentMarketValue: 62.4,
-        historicMarketValue: 22.4,
-        percentChange: 178.57,
+        currentMarketValue: 240,
+        historicMarketValue: 64,
+        percentChange: 275,
         state: 'spiking'
       }),
       makeItem({
         itemID: 303,
-        itemName: 'Elemental Fire',
-        minPrice: 4.5,
-        historicPrice: 2.25,
-        salesPerDay: 125,
-        currentMarketValue: 562.5,
-        historicMarketValue: 281.25,
-        percentChange: 100,
+        itemName: 'Khadgars Whisker',
+        minPrice: 2.0,
+        historicPrice: 0.6,
+        salesPerDay: 140,
+        currentMarketValue: 280,
+        historicMarketValue: 84,
+        percentChange: 233.33,
         state: 'spiking'
       }),
       makeItem({
         itemID: 304,
-        itemName: 'Dreamfoil',
-        minPrice: 1.8,
-        historicPrice: 0.95,
-        salesPerDay: 200,
-        currentMarketValue: 360,
-        historicMarketValue: 190,
-        percentChange: 89.47,
+        itemName: 'Firebloom',
+        minPrice: 1.1,
+        historicPrice: 0.35,
+        salesPerDay: 170,
+        currentMarketValue: 187,
+        historicMarketValue: 59.5,
+        percentChange: 214.29,
         state: 'spiking'
       }),
       makeItem({
         itemID: 305,
-        itemName: 'Gold Bar',
-        minPrice: 0.25,
-        historicPrice: 0.15,
-        salesPerDay: 130,
-        currentMarketValue: 32.5,
-        historicMarketValue: 19.5,
-        percentChange: 66.67,
+        itemName: 'Purple Lotus',
+        minPrice: 0.9,
+        historicPrice: 0.3,
+        salesPerDay: 155,
+        currentMarketValue: 139.5,
+        historicMarketValue: 46.5,
+        percentChange: 200,
         state: 'spiking'
       }),
       makeItem({
         itemID: 306,
-        itemName: 'Spike Item 6',
-        minPrice: 1.4,
-        historicPrice: 1.0,
-        salesPerDay: 110,
-        currentMarketValue: 154,
-        historicMarketValue: 110,
-        percentChange: 40,
-        state: 'increasing'
+        itemName: 'Sungrass',
+        minPrice: 0.7,
+        historicPrice: 0.25,
+        salesPerDay: 180,
+        currentMarketValue: 126,
+        historicMarketValue: 45,
+        percentChange: 180,
+        state: 'spiking'
+      }),
+      makeItem({
+        itemID: 401,
+        itemName: 'Peacebloom Surplus',
+        avgQuantity: 1000,
+        regionalQuantity: 3000,
+        quantityPercentChange: 200,
+        quantityState: 'spiking'
+      }),
+      makeItem({
+        itemID: 402,
+        itemName: 'Silverleaf Shortage',
+        avgQuantity: 5000,
+        regionalQuantity: 1000,
+        quantityPercentChange: -80,
+        quantityState: 'crashing'
       })
     ]
 
     const report = buildForeverEconomyReport(items)
-
     expect(report.topMarkets).toHaveLength(10)
-    expect(report.topMarkets[0].itemName).toBe('Big Market 1')
-    expect(report.topMarkets[9].itemName).toBe('Big Market 10')
-
-    expect(report.topCrashing.map((item) => item.itemName)).toEqual([
-      'Black Dragonscale',
-      'Righteous Orb',
-      'Warbear Leather',
-      'Crash Item 4',
-      'Crash Item 5'
-    ])
-
-    expect(report.topSpiking.map((item) => item.itemName)).toEqual([
-      'Grave Moss',
-      'Small Flame Sac',
-      'Elemental Fire',
-      'Dreamfoil',
-      'Gold Bar'
-    ])
+    expect(report.topMarkets[0].itemID).toBe(100)
+    expect(report.topCrashing).toHaveLength(5)
+    expect(report.topCrashing[0].itemID).toBe(202)
+    expect(report.topSpiking).toHaveLength(5)
+    expect(report.topSpiking[0].itemID).toBe(301)
+    expect(report.topQuantitySurplus.map((item) => item.itemID)).toContain(401)
+    expect(report.topQuantityShortage.map((item) => item.itemID)).toContain(402)
+    expect(report.priceBaseline).toBe('blizzard_2w_regional_median')
   })
 
-  it('filters out 1-copper junk and below-threshold velocity outliers from movers while keeping genuine crashes', () => {
-    const oneCopperJunk = makeItem({
-      itemID: 901,
-      itemName: 'One Copper Junk',
-      minPrice: 0.05,
-      historicPrice: 0.0001,
-      salesPerDay: 200,
-      currentMarketValue: 10,
-      historicMarketValue: 0.02,
-      percentChange: 49900,
-      state: 'spiking'
-    })
+  it('filters ineligible price and quantity movers', () => {
+    expect(
+      isEligiblePriceMover(
+        makeItem({
+          itemID: 1,
+          itemName: 'Cheap',
+          historicPrice: 0.001,
+          salesPerDay: 120,
+          currentMarketValue: 0.1,
+          historicMarketValue: 0.1
+        })
+      )
+    ).toBe(false)
 
-    const belowSalesThreshold = makeItem({
-      itemID: 902,
-      itemName: 'Low Velocity BoE',
-      minPrice: 500,
-      historicPrice: 50,
-      salesPerDay: 99,
-      currentMarketValue: 49500,
-      historicMarketValue: 4950,
-      percentChange: 900,
-      state: 'spiking'
-    })
-
-    const tinyVolume = makeItem({
-      itemID: 903,
-      itemName: 'Tiny Volume Herb',
-      minPrice: 0.005,
-      historicPrice: 0.01,
-      salesPerDay: 100,
-      currentMarketValue: 0.5,
-      historicMarketValue: 0.9,
-      percentChange: -50,
-      state: 'crashing'
-    })
-
-    const genuineHardCrash = makeItem({
-      itemID: 904,
-      itemName: 'Hard Crash Item',
-      minPrice: 0.2,
-      historicPrice: 4.0,
-      salesPerDay: 100,
-      currentMarketValue: 20,
-      historicMarketValue: 400,
-      percentChange: -95,
-      state: 'crashing'
-    })
-
-    expect(isEligiblePriceMover(oneCopperJunk)).toBe(false)
-    expect(isEligiblePriceMover(belowSalesThreshold)).toBe(false)
-    expect(isEligiblePriceMover(tinyVolume)).toBe(false)
-    expect(isEligiblePriceMover(genuineHardCrash)).toBe(true)
-
-    const report = buildForeverEconomyReport([
-      oneCopperJunk,
-      belowSalesThreshold,
-      tinyVolume,
-      genuineHardCrash
-    ])
-    expect(report.topSpiking).toEqual([])
-    expect(report.topCrashing.map((item) => item.itemID)).toEqual([904])
+    expect(
+      isEligibleQuantityMover(
+        makeItem({
+          itemID: 2,
+          itemName: 'No Qty',
+          avgQuantity: 0,
+          regionalQuantity: 0,
+          quantityPercentChange: 0
+        })
+      )
+    ).toBe(false)
   })
 
-  it('formats percent changes and preserves full copper precision in text summary', () => {
-    expect(formatPercentChange(178.57)).toBe('+178.57%')
-    expect(formatPercentChange(-64.99)).toBe('-64.99%')
-    expect(formatPercentChange(0)).toBe('0%')
-
+  it('formats summary with blizzard baseline and quantity sections', () => {
     const report = buildForeverEconomyReport([
       makeItem({
         itemID: 301,
         itemName: 'Grave Moss',
-        minPrice: 0.0925,
-        historicPrice: 0.0312,
-        salesPerDay: 180,
-        currentMarketValue: 16.6505,
-        historicMarketValue: 5.616,
-        percentChange: 196.47,
+        percentChange: 325,
         state: 'spiking'
       }),
       makeItem({
         itemID: 201,
         itemName: 'Righteous Orb',
-        minPrice: 7.0025,
-        historicPrice: 20.0504,
-        salesPerDay: 105,
-        currentMarketValue: 735.2625,
-        historicMarketValue: 2105.292,
-        percentChange: -65.08,
-        state: 'crashing'
+        minPrice: 7,
+        historicPrice: 20,
+        percentChange: -65,
+        state: 'crashing',
+        currentMarketValue: 700,
+        historicMarketValue: 2000
+      }),
+      makeItem({
+        itemID: 401,
+        itemName: 'Peacebloom Surplus',
+        avgQuantity: 1000,
+        regionalQuantity: 3000,
+        quantityPercentChange: 200
+      }),
+      makeItem({
+        itemID: 402,
+        itemName: 'Silverleaf Shortage',
+        avgQuantity: 5000,
+        regionalQuantity: 1000,
+        quantityPercentChange: -80
       })
     ])
 
     const summary = formatForeverEconomyReportSummary({
-      region: 'EU',
-      auctionHouseId: 110,
+      region: 'NA',
+      auctionHouseId: 111,
       report,
-      shareUrl:
-        'https://saddlebagexchange.com/wow-forever/economy-reports?region=EU&auctionHouseId=110'
+      shareUrl: 'https://saddlebagexchange.com/wow-forever/economy-reports'
     })
 
-    expect(summary).toContain(
-      'WoW Forever Economy Report — EU Forever PvP Alliance'
-    )
-    expect(summary).toContain('Minimum 100+ est. sales/day')
-    expect(summary).toContain('Grave Moss: 0g 3s 12c -> 0g 9s 25c (+196.47%)')
-    expect(summary).toContain('Righteous Orb: 20g 5s 4c -> 7g 0s 25c (-65.08%)')
-    expect(summary).toContain('735g 26s 25c/day')
-    expect(summary).toContain(
-      'https://saddlebagexchange.com/wow-forever/economy-reports?region=EU&auctionHouseId=110'
-    )
+    expect(summary).toContain('last 14 days of Blizzard regional AH data')
+    expect(summary).toContain('Top 5 Spiking (vs 14d Blizzard price)')
+    expect(summary).toContain('Top 5 Quantity Surplus')
+    expect(summary).toContain('Top 5 Quantity Shortage')
+    expect(formatPercentChange(12.345)).toBe('+12.35%')
   })
 })

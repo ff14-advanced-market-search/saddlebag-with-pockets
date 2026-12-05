@@ -5,7 +5,7 @@ import { PageWrapper } from '~/components/Common'
 import EconomyReportView, {
   type ForeverEconomyReportLoaderData
 } from '~/components/WoWForever/EconomyReportView'
-import WoWForeverMarketshare from '~/requests/WoWForever/Marketshare'
+import WoWForeverEconomyReports from '~/requests/WoWForever/EconomyReports'
 import { getUserSessionData } from '~/sessions.server'
 import {
   foreverAuctionHouseLabel,
@@ -13,7 +13,6 @@ import {
   isEnabledForeverAuctionHouseId
 } from '~/utils/WoWForever'
 import {
-  buildForeverEconomyReport,
   ECONOMY_REPORT_MIN_SALES_PER_DAY,
   ECONOMY_REPORTS_PATH,
   normalizeForeverRegion
@@ -27,7 +26,7 @@ export const meta: MetaFunction = () => {
     {
       name: 'description',
       content:
-        'Simplified WoW Forever Economy Reports showing the Top 10 biggest daily gold markets, Top 5 crashing items, and Top 5 spiking items for every region, ruleset, and faction.'
+        'WoW Forever Economy Reports comparing live auction house prices and regional quantity against the last 2 weeks of Blizzard AH snapshots — Top 10 markets, Top 5 price spikes/crashes, and Top 5 quantity surplus/shortage charts.'
     },
     {
       tagName: 'link',
@@ -63,10 +62,9 @@ export const loader: LoaderFunction = async ({ request }) => {
   const auctionHouseLabel = foreverAuctionHouseLabel(auctionHouseId)
 
   try {
-    const result = await WoWForeverMarketshare({
+    const result = await WoWForeverEconomyReports({
       auctionHouseId,
       region,
-      desiredAvgPrice: 0,
       desiredSalesPerDay: ECONOMY_REPORT_MIN_SALES_PER_DAY,
       itemQuality: 1,
       requiredLevel: -1,
@@ -84,13 +82,12 @@ export const loader: LoaderFunction = async ({ request }) => {
       })
     }
 
-    const report = buildForeverEconomyReport(result.data)
     return json<ForeverEconomyReportLoaderData>({
       region,
       auctionHouseId,
       auctionHouseLabel,
-      report,
-      totalItemsEvaluated: result.data.length
+      report: result.data,
+      totalItemsEvaluated: result.data.totalItemsEvaluated
     })
   } catch {
     return json<ForeverEconomyReportLoaderData>({
@@ -98,12 +95,12 @@ export const loader: LoaderFunction = async ({ request }) => {
       auctionHouseId,
       auctionHouseLabel,
       exception:
-        'Failed to load WoW Forever economy report data. POST /api/wow/forever/marketshare may not be available right now.'
+        'Failed to load WoW Forever economy report data. POST /api/wow/forever/economy-reports may not be available right now.'
     })
   }
 }
 
-export default function WoWForeverEconomyReports() {
+export default function WoWForeverEconomyReportsPage() {
   const data = useLoaderData<ForeverEconomyReportLoaderData>()
 
   return (

@@ -79,11 +79,13 @@ const formatTooltip = (
 export default function WeeklyPriceQuantityChart({
   weeklyData,
   darkMode,
-  itemName
+  itemName,
+  height = 400
 }: {
   weeklyData: WeeklyDataPoint[]
   darkMode: boolean
   itemName: string
+  height?: number
 }) {
   const styles = darkMode
     ? {
@@ -105,7 +107,7 @@ export default function WeeklyPriceQuantityChart({
     chart: {
       type: 'line',
       backgroundColor: styles.backgroundColor,
-      height: 400,
+      height,
       style: {
         fontFamily:
           '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',

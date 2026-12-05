@@ -1,4 +1,7 @@
-import type { ForeverMarketshareItem } from '~/requests/WoWForever/Marketshare'
+import type {
+  ForeverEconomyReportItem,
+  ForeverEconomyReportPayload
+} from '~/requests/WoWForever/EconomyReports'
 import { formatGoldText } from '~/utils/WoW/formatGold'
 import {
   WOW_FOREVER_MARKETS,
@@ -10,6 +13,7 @@ export const ECONOMY_REPORTS_PATH = '/wow-forever/economy-reports'
 export const TOP_MARKETS_LIMIT = 10
 export const TOP_MOVERS_LIMIT = 5
 export const ECONOMY_REPORT_MIN_SALES_PER_DAY = 100
+export const ECONOMY_REPORT_HISTORY_DAYS = 14
 
 /**
  * Active-market eligibility thresholds for Top 5 Crashing / Spiking lists so
@@ -21,10 +25,10 @@ export const MIN_MOVER_DAILY_VOLUME_GOLD = 1
 
 export type WoWForeverMarketFaction = 'alliance' | 'horde' | 'neutral'
 
-export const WOW_FOREVER_REPORT_FACTIONS: Array<{
+export const WOW_FOREVER_REPORT_FACTIONS: {
   value: WoWForeverMarketFaction
   label: string
-}> = [
+}[] = [
   { value: 'alliance', label: 'Alliance' },
   { value: 'horde', label: 'Horde' },
   { value: 'neutral', label: 'Neutral' }
@@ -101,14 +105,11 @@ export const foreverAuctionHouseShortName = (
   return market ? market.label : `House ${auctionHouseId}`
 }
 
-export interface ForeverEconomyReport {
-  topMarkets: Array<ForeverMarketshareItem>
-  topCrashing: Array<ForeverMarketshareItem>
-  topSpiking: Array<ForeverMarketshareItem>
-  eligibleMoverCount: number
-}
+export type ForeverEconomyReport = ForeverEconomyReportPayload
 
-export const isEligiblePriceMover = (item: ForeverMarketshareItem): boolean => {
+export const isEligiblePriceMover = (
+  item: ForeverEconomyReportItem
+): boolean => {
   if (
     !Number.isFinite(item.percentChange) ||
     !Number.isFinite(item.minPrice) ||
@@ -129,9 +130,39 @@ export const isEligiblePriceMover = (item: ForeverMarketshareItem): boolean => {
   )
 }
 
+export const isEligibleQuantityMover = (
+  item: ForeverEconomyReportItem
+): boolean => {
+  if (
+    !Number.isFinite(item.quantityPercentChange) ||
+    !Number.isFinite(item.avgQuantity) ||
+    !Number.isFinite(item.regionalQuantity) ||
+    !Number.isFinite(item.salesPerDay) ||
+    !Number.isFinite(item.historicPrice)
+  ) {
+    return false
+  }
+
+  return (
+    item.avgQuantity > 0 &&
+    item.regionalQuantity >= 0 &&
+    item.salesPerDay >= MIN_MOVER_SALES_PER_DAY &&
+    item.historicPrice >= MIN_MOVER_HISTORIC_PRICE_GOLD
+  )
+}
+
+/**
+ * Client-side assembly helper for tests/fixtures. Production reports come
+ * pre-assembled from POST /api/wow/forever/economy-reports.
+ */
 export const buildForeverEconomyReport = (
-  items: ReadonlyArray<ForeverMarketshareItem>
+  items: readonly ForeverEconomyReportItem[],
+  options?: {
+    historyDays?: number
+  }
 ): ForeverEconomyReport => {
+  const historyDays = options?.historyDays ?? ECONOMY_REPORT_HISTORY_DAYS
+
   const topMarkets = items
     .filter(
       (item) =>
@@ -146,9 +177,10 @@ export const buildForeverEconomyReport = (
     )
     .slice(0, TOP_MARKETS_LIMIT)
 
-  const eligibleMovers = items.filter(isEligiblePriceMover)
+  const eligiblePriceMovers = items.filter(isEligiblePriceMover)
+  const eligibleQuantityMovers = items.filter(isEligibleQuantityMover)
 
-  const topCrashing = eligibleMovers
+  const topCrashing = eligiblePriceMovers
     .filter((item) => item.percentChange < 0)
     .sort(
       (a, b) =>
@@ -159,7 +191,7 @@ export const buildForeverEconomyReport = (
     )
     .slice(0, TOP_MOVERS_LIMIT)
 
-  const topSpiking = eligibleMovers
+  const topSpiking = eligiblePriceMovers
     .filter((item) => item.percentChange > 0)
     .sort(
       (a, b) =>
@@ -170,11 +202,40 @@ export const buildForeverEconomyReport = (
     )
     .slice(0, TOP_MOVERS_LIMIT)
 
+  const topQuantitySurplus = eligibleQuantityMovers
+    .filter((item) => item.quantityPercentChange > 0)
+    .sort(
+      (a, b) =>
+        b.quantityPercentChange - a.quantityPercentChange ||
+        b.regionalQuantity - a.regionalQuantity ||
+        b.salesPerDay - a.salesPerDay ||
+        a.itemID - b.itemID
+    )
+    .slice(0, TOP_MOVERS_LIMIT)
+
+  const topQuantityShortage = eligibleQuantityMovers
+    .filter((item) => item.quantityPercentChange < 0)
+    .sort(
+      (a, b) =>
+        a.quantityPercentChange - b.quantityPercentChange ||
+        b.avgQuantity - a.avgQuantity ||
+        b.salesPerDay - a.salesPerDay ||
+        a.itemID - b.itemID
+    )
+    .slice(0, TOP_MOVERS_LIMIT)
+
   return {
+    historyDays,
+    priceBaseline: 'blizzard_2w_regional_median',
+    quantityBaseline: 'blizzard_2w_regional_quantity',
     topMarkets,
     topCrashing,
     topSpiking,
-    eligibleMoverCount: eligibleMovers.length
+    topQuantitySurplus,
+    topQuantityShortage,
+    eligiblePriceMoverCount: eligiblePriceMovers.length,
+    eligibleQuantityMoverCount: eligibleQuantityMovers.length,
+    totalItemsEvaluated: items.length
   }
 }
 
@@ -194,6 +255,11 @@ export const formatSalesPerDay = (salesPerDay: number): string => {
   })
 }
 
+export const formatQuantity = (quantity: number): string => {
+  if (!Number.isFinite(quantity)) return '—'
+  return Math.round(quantity).toLocaleString()
+}
+
 export const formatForeverEconomyReportSummary = ({
   region,
   auctionHouseId,
@@ -206,14 +272,16 @@ export const formatForeverEconomyReportSummary = ({
   shareUrl: string
 }): string => {
   const houseName = foreverAuctionHouseShortName(auctionHouseId)
-  const lines: Array<string> = [
+  const historyDays = report.historyDays || ECONOMY_REPORT_HISTORY_DAYS
+  const lines: string[] = [
     `WoW Forever Economy Report — ${region} Forever ${houseName}`,
     `Minimum ${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day`,
+    `Price & quantity vs last ${historyDays} days of Blizzard regional AH data`,
     ''
   ]
 
   if (report.topSpiking.length > 0) {
-    lines.push('Top 5 Spiking:')
+    lines.push(`Top 5 Spiking (vs ${historyDays}d Blizzard price):`)
     report.topSpiking.forEach((item, index) => {
       lines.push(
         `${index + 1}. ${item.itemName}: ${formatGoldText(
@@ -227,13 +295,41 @@ export const formatForeverEconomyReportSummary = ({
   }
 
   if (report.topCrashing.length > 0) {
-    lines.push('Top 5 Crashing:')
+    lines.push(`Top 5 Crashing (vs ${historyDays}d Blizzard price):`)
     report.topCrashing.forEach((item, index) => {
       lines.push(
         `${index + 1}. ${item.itemName}: ${formatGoldText(
           item.historicPrice
         )} -> ${formatGoldText(item.minPrice)} (${formatPercentChange(
           item.percentChange
+        )})`
+      )
+    })
+    lines.push('')
+  }
+
+  if (report.topQuantitySurplus.length > 0) {
+    lines.push(`Top 5 Quantity Surplus (vs ${historyDays}d Blizzard qty):`)
+    report.topQuantitySurplus.forEach((item, index) => {
+      lines.push(
+        `${index + 1}. ${item.itemName}: ${formatQuantity(
+          item.avgQuantity
+        )} -> ${formatQuantity(item.regionalQuantity)} (${formatPercentChange(
+          item.quantityPercentChange
+        )})`
+      )
+    })
+    lines.push('')
+  }
+
+  if (report.topQuantityShortage.length > 0) {
+    lines.push(`Top 5 Quantity Shortage (vs ${historyDays}d Blizzard qty):`)
+    report.topQuantityShortage.forEach((item, index) => {
+      lines.push(
+        `${index + 1}. ${item.itemName}: ${formatQuantity(
+          item.avgQuantity
+        )} -> ${formatQuantity(item.regionalQuantity)} (${formatPercentChange(
+          item.quantityPercentChange
         )})`
       )
     })
