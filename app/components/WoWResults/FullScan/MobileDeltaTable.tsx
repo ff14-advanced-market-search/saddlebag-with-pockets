@@ -84,6 +84,16 @@ const MobileDeltaTable = ({
     return [...filteredData].sort((a, b) => {
       const aValue = col?.dataAccessor ? col.dataAccessor(a) : a[columnSort]
       const bValue = col?.dataAccessor ? col.dataAccessor(b) : b[columnSort]
+      const aMissing = aValue == null
+      const bMissing = bValue == null
+      if (aMissing || bMissing) {
+        if (aMissing && bMissing) return 0
+        if (col?.sortUndefined === false) return 0
+        // 'last' (and default): missing rows stay after valued rows in both directions
+        const missingLast = col?.sortUndefined !== 'first'
+        if (aMissing) return missingLast ? 1 : -1
+        return missingLast ? -1 : 1
+      }
       if (typeof aValue === 'number' && typeof bValue === 'number') {
         return desc ? bValue - aValue : aValue - bValue
       }

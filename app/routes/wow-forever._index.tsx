@@ -44,6 +44,13 @@ const recommendedQueries = [
     href: '/wow-forever/marketshare/recommended'
   },
   {
+    name: 'Weekly Price Group Delta',
+    description:
+      'Track weekly price changes and copper-precision market trends across Classic herbs, bars, leather, cloth, raid flasks, and custom price groups.',
+    Icon: ChartBarSquareIcon,
+    href: '/wow-forever/weekly-price-group-delta-recommended'
+  },
+  {
     name: 'Upload Timers',
     description:
       'See when Blizzard last updated each WoW Forever auction house, including single listings and commodities.',

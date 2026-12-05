@@ -6,9 +6,12 @@ import { formatCopperAmount, goldToCoins } from '../../utils/WoW/formatGold'
  * Expects a gold amount (API prices with up to 4 copper decimals of precision).
  */
 export default function GoldPrice({
-  amount
+  amount,
+  nowrap = false
 }: Readonly<{
   amount: number
+  /** Keep g/s/c on one line (Forever tables). Default wraps like retail. */
+  nowrap?: boolean
 }>): ReactNode {
   if (!Number.isFinite(amount)) {
     return <span>—</span>
@@ -18,7 +21,10 @@ export default function GoldPrice({
   const negative = amount < 0
 
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-x-1 font-semibold tabular-nums">
+    <span
+      className={`inline-flex items-baseline gap-x-1 font-semibold tabular-nums ${
+        nowrap ? 'flex-nowrap whitespace-nowrap' : 'flex-wrap'
+      }`}>
       {negative ? (
         <span className="text-red-600 dark:text-red-400">-</span>
       ) : null}
