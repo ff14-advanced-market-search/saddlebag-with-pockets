@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
 import EconomyReportDateRangePicker from '~/components/WoW/EconomyReportDateRangePicker'
+import EconomyReportExceptionBanner from '~/components/WoW/EconomyReportExceptionBanner'
 import GoldPrice from '~/components/WoW/GoldPrice'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -605,12 +606,7 @@ const EconomyReportView = ({
       </header>
 
       {data.exception ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200">
-          <p className="font-semibold">Unable to load economy report</p>
-          <p className="mt-1">{data.exception}</p>
-        </div>
+        <EconomyReportExceptionBanner exception={data.exception} />
       ) : null}
 
       {data.report ? (

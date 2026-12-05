@@ -1,6 +1,12 @@
 import { address, UserAgent } from '../client/config'
 import { WOW_DISCORD_CONSENT } from '../../constants/wowDiscordConsent'
 import {
+  isEconomyHistoryPoint,
+  isMarketState,
+  isNullableNumber,
+  isRecord
+} from '~/requests/economyReportGuards'
+import {
   isEconomyReportMode,
   isOptionalNullableString
 } from '~/utils/economyReportDateRange'
@@ -79,35 +85,6 @@ export interface ForeverEconomyReportsProps {
   reportDate?: string
 }
 
-const VALID_MARKET_STATES = new Set<WoWMarketState>([
-  'spiking',
-  'increasing',
-  'stable',
-  'decreasing',
-  'crashing'
-])
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-
-const isNullableNumber = (value: unknown): value is number | null =>
-  value === null || typeof value === 'number'
-
-const isMarketState = (value: unknown): value is WoWMarketState =>
-  typeof value === 'string' && VALID_MARKET_STATES.has(value as WoWMarketState)
-
-const isHistoryPoint = (
-  value: unknown
-): value is ForeverEconomyHistoryPoint => {
-  if (!isRecord(value)) return false
-  return (
-    typeof value.t === 'number' &&
-    typeof value.p === 'number' &&
-    typeof value.q === 'number' &&
-    typeof value.delta === 'number'
-  )
-}
-
 const isForeverEconomyReportItem = (
   value: unknown
 ): value is ForeverEconomyReportItem => {
@@ -132,7 +109,7 @@ const isForeverEconomyReportItem = (
     typeof value.percentChange === 'number' &&
     isMarketState(value.state) &&
     Array.isArray(value.history) &&
-    value.history.every(isHistoryPoint) &&
+    value.history.every(isEconomyHistoryPoint) &&
     typeof value.historyDays === 'number' &&
     typeof value.link === 'string' &&
     typeof value.auctionHouseId === 'number' &&

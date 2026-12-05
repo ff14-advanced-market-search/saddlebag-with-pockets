@@ -1,10 +1,8 @@
 import type { vi } from 'vitest'
 import { expect } from 'vitest'
 
-/** End-anchored report-date slug (preferred). */
+/** End-anchored report-date slug. */
 export const HISTORICAL_DATE_RANGE_SLUG = '25-november-2026'
-/** Legacy multi-day slug still accepted; end day becomes the report date. */
-export const HISTORICAL_LEGACY_DATE_RANGE_SLUG = '18-25-november-2026'
 export const HISTORICAL_REPORT_DATE = '2026-11-25'
 export const HISTORICAL_START_DATE = '2026-11-12'
 export const HISTORICAL_END_DATE = '2026-11-25'
