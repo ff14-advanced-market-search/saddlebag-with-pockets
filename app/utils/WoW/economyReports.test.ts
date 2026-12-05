@@ -124,6 +124,9 @@ describe('Retail WoW commodities economy reports helpers', () => {
     expect(buildRetailEconomyReportPath('EU')).toBe(
       '/wow/economy-reports?region=EU'
     )
+    expect(buildRetailEconomyReportPath('EU', '18-25-november-2026')).toBe(
+      '/wow/economy-reports/18-25-november-2026?region=EU'
+    )
     expect(buildRetailMarketshareHref('NA')).toBe(
       '/wow/marketshare?region=NA&commodity=on&desiredSalesPerDay=100'
     )

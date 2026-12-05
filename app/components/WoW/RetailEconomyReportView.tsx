@@ -10,9 +10,11 @@ import {
   LinkIcon
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
+import EconomyReportDateRangePicker from '~/components/WoW/EconomyReportDateRangePicker'
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
 import { useTypedSelector } from '~/redux/useTypedSelector'
+import type { EconomyReportMode } from '~/utils/economyReportDateRange'
 import { usePageStyledPdfExport } from '~/utils/pdf/usePageStyledPdfExport'
 import {
   buildRetailEconomyReportPath,
@@ -36,6 +38,10 @@ export interface RetailEconomyReportLoaderData {
   report?: RetailEconomyReport
   totalItemsEvaluated?: number
   exception?: string
+  mode?: EconomyReportMode
+  startDate?: string | null
+  endDate?: string | null
+  dateRangeSlug?: string | null
 }
 
 type CopyFeedback = 'link' | 'summary' | 'error' | null
@@ -439,9 +445,11 @@ const RetailEconomyReportView = ({
   const pendingLoad = navState === 'loading'
   const [clipboardState, setClipboardState] = useState<CopyFeedback>(null)
   const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
+  const mode: EconomyReportMode = data.mode || 'live'
+  const dateRangeSlug = data.dateRangeSlug || null
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
-      identityKey: data.region,
+      identityKey: `${data.region}:${dateRangeSlug || 'live'}`,
       report: data.report,
       isLoading: pendingLoad
     })
@@ -453,9 +461,14 @@ const RetailEconomyReportView = ({
   }, [clipboardState])
 
   const regionTitle = getRetailRegionLabel(data.region)
-  const canonicalPath = buildRetailEconomyReportPath(data.region)
+  const canonicalPath = buildRetailEconomyReportPath(data.region, dateRangeSlug)
+  const liveReportPath = buildRetailEconomyReportPath(data.region)
   const fullMarketshareUrl = buildRetailMarketshareHref(data.region)
   const days = data.report?.historyDays || RETAIL_ECONOMY_REPORT_HISTORY_DAYS
+  const windowCopy =
+    mode === 'historical' && data.startDate && data.endDate
+      ? `historical window ${data.startDate} → ${data.endDate} UTC (prices frozen at end of range)`
+      : `the last ${days} days of Blizzard commodity AH history`
 
   const resolveShareUrl = () => {
     const base =
@@ -525,7 +538,7 @@ const RetailEconomyReportView = ({
               <span className="font-semibold text-blue-700 dark:text-blue-400">
                 {`${regionTitle} Commodities`}
               </span>{' '}
-              {`(${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day), compared to the last ${days} days of Blizzard commodity AH history.`}
+              {`(${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day), compared to ${windowCopy}.`}
             </p>
           </div>
 
@@ -575,7 +588,7 @@ const RetailEconomyReportView = ({
                 return (
                   <Link
                     key={code}
-                    to={buildRetailEconomyReportPath(code)}
+                    to={buildRetailEconomyReportPath(code, dateRangeSlug)}
                     className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${stateClasses}`}>
                     {title}
                   </Link>
@@ -609,6 +622,16 @@ const RetailEconomyReportView = ({
             </span>
           ) : null}
         </nav>
+
+        <EconomyReportDateRangePicker
+          mode={mode}
+          startDate={data.startDate}
+          endDate={data.endDate}
+          livePath={liveReportPath}
+          buildHistoricalPath={(slug) =>
+            buildRetailEconomyReportPath(data.region, slug)
+          }
+        />
       </header>
 
       {data.exception ? (

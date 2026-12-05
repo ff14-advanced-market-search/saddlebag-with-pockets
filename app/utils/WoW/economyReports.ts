@@ -51,10 +51,14 @@ export const getRetailRegionLabel = (region: WoWServerRegion): string =>
   region === 'EU' ? 'EU Region' : 'NA Region'
 
 export const buildRetailEconomyReportPath = (
-  region: WoWServerRegion
+  region: WoWServerRegion,
+  dateRangeSlug?: string | null
 ): string => {
   const params = new URLSearchParams({ region })
-  return `${RETAIL_ECONOMY_REPORTS_PATH}?${params.toString()}`
+  const basePath = dateRangeSlug
+    ? `${RETAIL_ECONOMY_REPORTS_PATH}/${dateRangeSlug}`
+    : RETAIL_ECONOMY_REPORTS_PATH
+  return `${basePath}?${params.toString()}`
 }
 
 export const buildRetailMarketshareHref = (region: WoWServerRegion): string =>

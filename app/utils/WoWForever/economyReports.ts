@@ -87,13 +87,17 @@ export const normalizeForeverRegion = (
 
 export const buildForeverEconomyReportPath = (
   region: WoWForeverRegion,
-  auctionHouseId: number
+  auctionHouseId: number,
+  dateRangeSlug?: string | null
 ): string => {
   const params = new URLSearchParams({
     region,
     auctionHouseId: String(auctionHouseId)
   })
-  return `${ECONOMY_REPORTS_PATH}?${params.toString()}`
+  const basePath = dateRangeSlug
+    ? `${ECONOMY_REPORTS_PATH}/${dateRangeSlug}`
+    : ECONOMY_REPORTS_PATH
+  return `${basePath}?${params.toString()}`
 }
 
 export const foreverAuctionHouseShortName = (

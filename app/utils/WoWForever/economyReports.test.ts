@@ -67,6 +67,11 @@ describe('WoW Forever economy reports helpers', () => {
     expect(buildForeverEconomyReportPath('EU', 110)).toBe(
       '/wow-forever/economy-reports?region=EU&auctionHouseId=110'
     )
+    expect(
+      buildForeverEconomyReportPath('EU', 110, '18-25-november-2026')
+    ).toBe(
+      '/wow-forever/economy-reports/18-25-november-2026?region=EU&auctionHouseId=110'
+    )
   })
 
   it('selects Top 10 biggest markets, Top 5 crashing/spiking, and quantity movers', () => {

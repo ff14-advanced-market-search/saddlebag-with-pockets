@@ -6,7 +6,9 @@ import { WOW_DISCORD_CONSENT } from '~/constants/wowDiscordConsent'
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import { loader as robotsLoader } from '~/routes/[robots.txt]'
 import { loader as sitemapLoader } from '~/routes/[sitemap.xml]'
-import WoWRetailEconomyReports, { loader } from '~/routes/wow.economy-reports'
+import WoWRetailEconomyReports, {
+  loader
+} from '~/routes/wow.economy-reports._index'
 import type { RetailEconomyReport } from '~/utils/WoW/economyReports'
 
 const REPORT_URL = 'https://saddlebagexchange.com/wow/economy-reports'
@@ -21,6 +23,25 @@ vi.mock('@remix-run/react', async () => {
     ...(actual as Record<string, unknown>),
     useLoaderData: () => mockedLoaderData,
     useNavigation: () => ({ state: mockedNavigationState }),
+    useNavigate: () => () => undefined,
+    Form: ({
+      children,
+      className,
+      onSubmit
+    }: {
+      children: ReactNode
+      className?: string
+      onSubmit?: (event: { preventDefault: () => void }) => void
+    }) => (
+      <form
+        className={className}
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSubmit?.(event)
+        }}>
+        {children}
+      </form>
+    ),
     Link: ({
       to,
       children,
@@ -210,6 +231,51 @@ test('loader defaults to retail WoW session region and posts to /api/wow/economy
   ).toEqual([1002])
 })
 
+test('loader posts historical start_date/end_date from date-range slug', async () => {
+  const historicalReport = {
+    ...sampleReport(),
+    mode: 'historical' as const,
+    historyDays: 8,
+    startDate: '2026-11-18',
+    endDate: '2026-11-25',
+    dateRangeSlug: '18-25-november-2026'
+  }
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ data: historicalReport })
+  })
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(`${REPORT_URL}?region=EU`),
+    params: { dateRange: '18-25-november-2026' },
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as RetailEconomyReportLoaderData
+
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
+    start_date: '2026-11-18',
+    end_date: '2026-11-25'
+  })
+  expect(payload.mode).toBe('historical')
+  expect(payload.dateRangeSlug).toBe('18-25-november-2026')
+})
+
+test('loader rejects invalid historical date-range slugs', async () => {
+  const fetchMock = vi.fn()
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(REPORT_URL),
+    params: { dateRange: 'bad-slug' },
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as RetailEconomyReportLoaderData
+
+  expect(fetchMock).not.toHaveBeenCalled()
+  expect(payload.exception).toContain('Invalid historical date range')
+})
+
 test('loader honors EU and US region params', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
@@ -257,6 +323,7 @@ test('loader surfaces API and HTTP errors without losing region context', async 
 
   expect(payload).toEqual({
     region: 'EU',
+    mode: 'live',
     exception: 'Commodity stats temporarily unavailable'
   })
 
@@ -309,6 +376,7 @@ test('loader surfaces API and HTTP errors without losing region context', async 
 
   expect(blankOkPayload).toEqual({
     region: 'EU',
+    mode: 'live',
     exception: 'Invalid retail economy reports response'
   })
 })
@@ -336,6 +404,8 @@ test('page renders retail commodities report sections including quantity movers'
   expect(html).toContain('Download PDF')
   expect(html).toContain('Show price vs quantity charts')
   expect(html).toContain('aria-pressed="false"')
+  expect(html).toContain('Report window')
+  expect(html).toContain('View historical')
   expect(html).toContain('Full Retail Marketshare')
   expect(html).toContain(
     '/wow/marketshare?region=EU&amp;commodity=on&amp;desiredSalesPerDay=100'

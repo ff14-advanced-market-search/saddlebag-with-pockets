@@ -43,8 +43,12 @@ export interface ForeverEconomyReportPayload {
   historyDays: number
   priceBaseline: string
   quantityBaseline: string
+  mode?: 'live' | 'historical'
   windowStart?: number
   windowEndExclusive?: number
+  startDate?: string | null
+  endDate?: string | null
+  dateRangeSlug?: string | null
   topMarkets: ForeverEconomyReportItem[]
   topSpiking: ForeverEconomyReportItem[]
   topCrashing: ForeverEconomyReportItem[]
@@ -68,6 +72,8 @@ export interface ForeverEconomyReportsProps {
   itemClass?: number
   itemSubClass?: number
   iLvl?: number
+  startDate?: string
+  endDate?: string
 }
 
 const VALID_MARKET_STATES = new Set<WoWMarketState>([
@@ -134,14 +140,25 @@ const isForeverEconomyReportItem = (
   )
 }
 
+const isOptionalNullableString = (value: unknown): boolean =>
+  value === undefined || value === null || typeof value === 'string'
+
 const isForeverEconomyReportPayload = (
   value: unknown
 ): value is ForeverEconomyReportPayload => {
   if (!isRecord(value)) return false
+  const modeOk =
+    value.mode === undefined ||
+    value.mode === 'live' ||
+    value.mode === 'historical'
   return (
     typeof value.historyDays === 'number' &&
     typeof value.priceBaseline === 'string' &&
     typeof value.quantityBaseline === 'string' &&
+    modeOk &&
+    isOptionalNullableString(value.startDate) &&
+    isOptionalNullableString(value.endDate) &&
+    isOptionalNullableString(value.dateRangeSlug) &&
     Array.isArray(value.topMarkets) &&
     value.topMarkets.every(isForeverEconomyReportItem) &&
     Array.isArray(value.topSpiking) &&
@@ -180,25 +197,33 @@ const WoWForeverEconomyReports = async ({
   requiredLevel = -1,
   itemClass = -1,
   itemSubClass = -1,
-  iLvl = -1
+  iLvl = -1,
+  startDate,
+  endDate
 }: ForeverEconomyReportsProps): Promise<ForeverEconomyReportsResponse> => {
+  const requestBody: Record<string, unknown> = {
+    discord_consent: WOW_DISCORD_CONSENT,
+    auctionHouseId,
+    region,
+    desired_sales_per_day: desiredSalesPerDay,
+    itemQuality,
+    required_level: requiredLevel,
+    item_class: itemClass,
+    item_subclass: itemSubClass,
+    ilvl: iLvl
+  }
+  if (startDate && endDate) {
+    requestBody.start_date = startDate
+    requestBody.end_date = endDate
+  }
+
   const response = await fetch(`${address}/api/wow/forever/economy-reports`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'User-Agent': UserAgent
     },
-    body: JSON.stringify({
-      discord_consent: WOW_DISCORD_CONSENT,
-      auctionHouseId,
-      region,
-      desired_sales_per_day: desiredSalesPerDay,
-      itemQuality,
-      required_level: requiredLevel,
-      item_class: itemClass,
-      item_subclass: itemSubClass,
-      ilvl: iLvl
-    })
+    body: JSON.stringify(requestBody)
   })
 
   if (!response.ok) {
