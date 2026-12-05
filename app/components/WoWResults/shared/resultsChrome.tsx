@@ -13,8 +13,8 @@ export interface ChartSeries {
   title: string
 }
 
-export interface SortOrder {
-  id: string
+export type SortOrder<Row extends object = object> = {
+  id: keyof Row & string
   desc: boolean
 }
 
@@ -36,7 +36,7 @@ interface ResultsTableShellProps<Row extends object> {
   excludeCols: string[]
   mobileColumnList: { columnId: string; header: string }[]
   mobileSelectOptions: string[]
-  sortingOrder: SortOrder[]
+  sortingOrder: SortOrder<Row>[]
 }
 
 export const formatPercentCell = (value: unknown, fallback = '—') => {
@@ -60,12 +60,14 @@ export const ChartResultsPage = ({
   <PageWrapper>
     <>
       <ContentContainer>
-        <Title title={pageTitle} />
-        {description ? (
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-            {description}
-          </p>
-        ) : null}
+        <>
+          <Title title={pageTitle} />
+          {description ? (
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+              {description}
+            </p>
+          ) : null}
+        </>
       </ContentContainer>
       {children}
       {chartModal}

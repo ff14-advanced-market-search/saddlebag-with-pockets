@@ -1,36 +1,53 @@
 import type { Options, PointOptionsObject } from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
-import { format, subHours } from 'date-fns'
+import { format, subDays, subHours } from 'date-fns'
+
+export type PriceQuantitySampleInterval = 'hourly' | 'daily'
 
 const getHourString = (index: number, arrayLength: number) => {
   return `${format(subHours(new Date(), arrayLength - index), 'HH')}:00`
 }
 
+const getDayString = (index: number, arrayLength: number) => {
+  return format(subDays(new Date(), arrayLength - 1 - index), 'MMM d')
+}
+
+const labelForInterval = (
+  sampleInterval: PriceQuantitySampleInterval,
+  index: number,
+  arrayLength: number
+) =>
+  sampleInterval === 'daily'
+    ? getDayString(index, arrayLength)
+    : getHourString(index, arrayLength)
+
+const titleForInterval = (
+  itemName: string,
+  sampleInterval: PriceQuantitySampleInterval,
+  sampleCount: number
+) => {
+  if (sampleInterval === 'daily') {
+    return `${itemName} Price & Quantity previous ${sampleCount} days`
+  }
+  return `${itemName} Price & Quantity previous 24 hours`
+}
+
 /**
- * Renders a line chart displaying price and quantity over the previous 24 hours.
- * @example
- * PriceQuantityLineChart({ prices: [10, 20], quantities: [5, 15], darkMode: true, itemName: 'Product A' })
- * Renders the line chart component with the specified data and styles.
- * @param {Array<number>} prices - Array representing price points over the past 24 hours.
- * @param {Array<number>} quantities - Array representing quantity points over the past 24 hours.
- * @param {boolean} darkMode - Boolean flag to determine if dark mode styling should be applied.
- * @param {string} itemName - Name of the item being represented in the chart.
- * @returns {JSX.Element} Returns a Highcharts React component.
- * @description
- *   - Automatically adjusts styling based on the darkMode flag to enhance visibility.
- *   - Constructs X-axis labels dynamically based on the 24-hour period.
+ * Renders a line chart displaying price and quantity over hourly or daily samples.
  */
 export default function PriceQuantityLineChart({
   prices,
   quantities,
   darkMode,
-  itemName
+  itemName,
+  sampleInterval = 'hourly'
 }: {
   prices: Array<number>
   quantities: Array<number>
   darkMode: boolean
   itemName: string
+  sampleInterval?: PriceQuantitySampleInterval
 }) {
   const styles = darkMode
     ? {
@@ -41,7 +58,7 @@ export default function PriceQuantityLineChart({
     : {}
 
   const xAxisCategories = prices.map((_, index, array) =>
-    getHourString(index, array.length)
+    labelForInterval(sampleInterval, index, array.length)
   )
 
   const options: Options = {
@@ -55,7 +72,7 @@ export default function PriceQuantityLineChart({
       itemHoverStyle: { color: styles?.hoverColor }
     },
     title: {
-      text: `${itemName} Price & Quanitity previous 24 hours`,
+      text: titleForInterval(itemName, sampleInterval, prices.length),
       style: { color: styles?.color }
     },
     yAxis: [
@@ -87,7 +104,7 @@ export default function PriceQuantityLineChart({
     series: [
       {
         data: prices.map<PointOptionsObject>((amount, index, array) => {
-          return [getHourString(index, array.length), amount]
+          return [labelForInterval(sampleInterval, index, array.length), amount]
         }),
         name: 'Minimum Price',
         type: 'area',
@@ -96,7 +113,7 @@ export default function PriceQuantityLineChart({
       },
       {
         data: quantities.map<PointOptionsObject>((amount, index, array) => {
-          return [getHourString(index, array.length), amount]
+          return [labelForInterval(sampleInterval, index, array.length), amount]
         }),
         name: 'Total Quantity',
         type: 'line',

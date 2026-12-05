@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ColumnList } from '~/components/Tables/FullTable'
 import { getOribosLink } from '~/components/utilities/getOribosLink'
+import type { PriceQuantitySampleInterval } from '~/components/Charts/PriceQuantityLineChart'
 import type {
   Prediction,
   PredictionResponse
@@ -42,8 +43,9 @@ export interface ShortageResultsOptions {
   chartColumnHeader?: string
   csvFilename?: string
   declineRateHeader?: string
-  sortingOrder?: SortOrder[]
+  sortingOrder?: SortOrder<Prediction>[]
   hideUndermine?: boolean
+  sampleInterval?: PriceQuantitySampleInterval
   renderItemLink?: (...args: [number]) => ReactNode
 }
 
@@ -58,7 +60,9 @@ export const Results = ({
   pageTitle,
   options
 }: Readonly<ShortageResultsProps>) => {
-  const { ChartModal, setChartData } = useChartModal()
+  const { ChartModal, setChartData } = useChartModal(
+    options?.sampleInterval ?? 'hourly'
+  )
 
   return (
     <ChartResultsPage
@@ -89,7 +93,9 @@ const PredictionTable = ({
 }: Readonly<PredictionTableProps>) => {
   const { wowRealm } = useTypedSelector((state) => state.user)
   const OribosLink = getOribosLink(wowRealm.server.name, '', wowRealm.region)
-  const sortingOrder = options?.sortingOrder ?? [{ id: 'quality', desc: true }]
+  const sortingOrder: SortOrder<Prediction>[] = options?.sortingOrder ?? [
+    { id: 'quality', desc: true }
+  ]
 
   const columnList: ColumnList<Prediction>[] = [
     { columnId: 'item_name', header: 'Item Name' },
@@ -123,7 +129,9 @@ const PredictionTable = ({
     columnList.push({
       columnId: 'item_id',
       header: 'Item Data',
-      accessor: ({ row }) => options.renderItemLink?.(row.item_id) ?? null
+      accessor: ({ row }) => (
+        <>{options.renderItemLink?.(row.item_id) ?? null}</>
+      )
     })
   }
 

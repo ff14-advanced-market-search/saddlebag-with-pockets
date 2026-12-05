@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type {
   ActionFunction,
   LoaderFunction,
@@ -20,7 +20,10 @@ import {
   type WoWForeverRegion,
   type WoWForeverRuleset
 } from '~/utils/WoWForever'
-import { handleSearchParamChange } from '~/utils/urlSeachParamsHelpers'
+import {
+  getActionUrl,
+  handleSearchParamChange
+} from '~/utils/urlSeachParamsHelpers'
 import { parseStringToNumber } from '~/utils/zodHelpers'
 import { z } from 'zod'
 
@@ -48,11 +51,11 @@ export const foreverCommoditySelectSchema = {
 }
 
 /** Drop auctionHouseId (UI-only) before calling Forever analysis APIs. */
-export const withoutAuctionHouseId = <T extends { auctionHouseId: number }>(
-  fields: T
-) => {
-  const apiPayload = { ...fields }
-  delete apiPayload.auctionHouseId
+export const withoutAuctionHouseId = <T extends { auctionHouseId: number }>({
+  auctionHouseId,
+  ...apiPayload
+}: T): Omit<T, 'auctionHouseId'> => {
+  void auctionHouseId
   return apiPayload
 }
 
@@ -124,6 +127,7 @@ export const foreverShortageResultsOptions = (
   csvFilename: 'saddlebag_wow_forever_shortagePredictor.csv',
   sortingOrder: [{ id: 'hours_til_shortage', desc: false }],
   hideUndermine: true,
+  sampleInterval: 'daily',
   renderItemLink
 })
 
@@ -136,6 +140,7 @@ export const foreverGoblinResultsOptions = (
   csvFilename: 'saddlebag_wow_forever_quantity_manipulation.csv',
   hideUndermine: true,
   hideRetailItemDataLink: true,
+  sampleInterval: 'daily',
   renderItemLink
 })
 
@@ -275,35 +280,63 @@ export const createForeverToolAction = <TRow,>({
 
     const fields = validInput.data as ForeverToolValidatedFields
     const { auctionHouseId, region } = fields
-    const response = await callApi(fields)
-    const payload = await response.json()
 
-    if (!response.ok) {
+    try {
+      const response = await callApi(fields)
+      let payload: unknown
+      try {
+        payload = await response.json()
+      } catch {
+        return json<ForeverToolActionFailure>({
+          exception: `Upstream returned non-JSON response (HTTP ${response.status}).`,
+          region,
+          auctionHouseId
+        })
+      }
+
+      if (!response.ok) {
+        return json<ForeverToolActionFailure>({
+          exception: JSON.stringify(payload, null, 2),
+          region,
+          auctionHouseId
+        })
+      }
+
+      return json<ForeverToolActionSuccess<TRow>>({
+        data: (payload as { data: TRow[] }).data,
+        region,
+        auctionHouseId
+      })
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unexpected Forever API error'
       return json<ForeverToolActionFailure>({
-        exception: JSON.stringify(payload, null, 2),
+        exception: message,
         region,
         auctionHouseId
       })
     }
-
-    return json<ForeverToolActionSuccess<TRow>>({
-      data: (payload as { data: TRow[] }).data,
-      region,
-      auctionHouseId
-    })
   }
 }
 
 /**
  * Shared search-param form state + action result for Forever commodity tools.
+ * Resyncs saved query with loader defaults when the form remounts (e.g. Search again).
  */
 export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
-  loaderData: TForm
+  loaderData: TForm,
+  pageUrl: string
 ) => {
   const transition = useNavigation()
   const [searchParams, setSearchParams] = useState<TForm>({ ...loaderData })
   const results = useActionData<ForeverToolActionResponse<TRow>>()
   const loading = transition.state === 'submitting'
+  useEffect(() => {
+    setSearchParams({ ...loaderData })
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', getActionUrl(pageUrl, loaderData))
+    }
+  }, [loaderData, pageUrl])
 
   const handleFormChange = (name: string, value: string) => {
     handleSearchParamChange(name, value)

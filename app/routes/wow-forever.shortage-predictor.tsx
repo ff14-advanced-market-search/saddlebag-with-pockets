@@ -21,7 +21,7 @@ import { parseStringToNumber } from '~/utils/zodHelpers'
 
 const PAGE_URL = '/wow-forever/shortage-predictor'
 
-interface FormValues {
+type FormValues = {
   desiredAvgPrice: string
   desiredSalesPerDay: string
   itemQuality: string

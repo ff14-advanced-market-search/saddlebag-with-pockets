@@ -47,7 +47,7 @@ export default function ForeverCommodityToolPage<
 }: Readonly<ForeverCommodityToolPageProps<TForm, TRow>>) {
   const loaderData = useLoaderData<TForm>()
   const { searchParams, handleFormChange, results, loading } =
-    useForeverToolForm<TForm, TRow>(loaderData)
+    useForeverToolForm<TForm, TRow>(loaderData, pageUrl)
 
   if (results && isForeverToolDataResult(results)) {
     return (

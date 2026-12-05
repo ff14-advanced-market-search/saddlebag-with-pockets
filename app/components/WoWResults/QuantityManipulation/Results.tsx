@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { ColumnList } from '~/components/Tables/FullTable'
 import { getOribosLink } from '~/components/utilities/getOribosLink'
 import { getSaddlebagWoWLink } from '~/components/utilities/getSaddlebagWoWLink'
+import type { PriceQuantitySampleInterval } from '~/components/Charts/PriceQuantityLineChart'
 import type {
   ManipulationItem,
   ManipulationResponse
@@ -13,7 +14,8 @@ import {
   formatPercentCell,
   PriceQuantityChartButton,
   ResultsTableShell,
-  type ChartSeries
+  type ChartSeries,
+  type SortOrder
 } from '../shared/resultsChrome'
 import { useChartModal } from './useChartModal'
 
@@ -46,6 +48,7 @@ export interface ManipulationResultsOptions {
   csvFilename?: string
   hideUndermine?: boolean
   hideRetailItemDataLink?: boolean
+  sampleInterval?: PriceQuantitySampleInterval
   renderItemLink?: (...args: [number]) => ReactNode
 }
 
@@ -60,7 +63,9 @@ export const Results = ({
   pageTitle,
   options
 }: Readonly<ManipulationResultsProps>) => {
-  const { ChartModal, setChartData } = useChartModal()
+  const { ChartModal, setChartData } = useChartModal(
+    options?.sampleInterval ?? 'hourly'
+  )
 
   return (
     <ChartResultsPage
@@ -92,6 +97,9 @@ const ManipulationTable = ({
   const { wowRealm } = useTypedSelector((state) => state.user)
   const OribosLink = getOribosLink(wowRealm.server.name, '', wowRealm.region)
   const SaddlebagLink = getSaddlebagWoWLink('Item Data')
+  const sortingOrder: SortOrder<ManipulationItem>[] = [
+    { id: 'volatility', desc: true }
+  ]
 
   const columnList: ColumnList<ManipulationItem>[] = [
     { columnId: 'item_name', header: 'Item Name' },
@@ -116,7 +124,9 @@ const ManipulationTable = ({
     columnList.push({
       columnId: 'item_id',
       header: 'Item Data',
-      accessor: ({ row }) => options.renderItemLink?.(row.item_id) ?? null
+      accessor: ({ row }) => (
+        <>{options.renderItemLink?.(row.item_id) ?? null}</>
+      )
     })
   } else if (!options?.hideRetailItemDataLink) {
     columnList.push({
@@ -179,7 +189,7 @@ const ManipulationTable = ({
       excludeCols={excludeCols}
       mobileColumnList={mobileColumnList}
       mobileSelectOptions={mobileSelectOptions}
-      sortingOrder={[{ id: 'volatility', desc: true }]}
+      sortingOrder={sortingOrder}
     />
   )
 }

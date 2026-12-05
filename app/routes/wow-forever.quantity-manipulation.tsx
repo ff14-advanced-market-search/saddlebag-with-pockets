@@ -21,7 +21,7 @@ import { parseStringToNumber } from '~/utils/zodHelpers'
 
 const PAGE_URL = '/wow-forever/quantity-manipulation'
 
-interface FormValues {
+type FormValues = {
   historicPrice: string
   salesPerDay: string
   minQuantityChangePercent: string
@@ -78,7 +78,8 @@ export const loader = createForeverToolLoader(defaultFormValues)
 export const action = createForeverToolAction<ManipulationItem>({
   inputMap,
   schema: z.object({
-    historicPrice: parseStringToNumber,
+    // Gold (4dp); Aetheryte converts gold→copper via *10000.
+    historicPrice: parseFloatString,
     salesPerDay: parseFloatString,
     minQuantityChangePercent: parseStringToNumber,
     minQuantitySwings: parseStringToNumber,
