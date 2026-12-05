@@ -11,7 +11,7 @@ interface EconomyReportDateRangePickerProps {
   startDate?: string | null
   endDate?: string | null
   livePath: string
-  buildHistoricalPath: (dateRangeSlug: string) => string
+  buildHistoricalPath: (_slug: string) => string
 }
 
 const EconomyReportDateRangePicker = ({

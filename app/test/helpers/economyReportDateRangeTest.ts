@@ -1,4 +1,4 @@
-import type { vi } from 'vitest';
+import type { vi } from 'vitest'
 import { expect } from 'vitest'
 
 export const HISTORICAL_DATE_RANGE_SLUG = '18-25-november-2026'

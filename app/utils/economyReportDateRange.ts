@@ -63,7 +63,7 @@ const utcToday = (): Date => {
 }
 
 const monthIndexFromName = (monthName: string): number =>
-  MONTH_NAMES.findIndex((entry) => entry === monthName)
+  (MONTH_NAMES as readonly string[]).indexOf(monthName)
 
 const isMonthName = (value: string): value is (typeof MONTH_NAMES)[number] =>
   monthIndexFromName(value) >= 0
