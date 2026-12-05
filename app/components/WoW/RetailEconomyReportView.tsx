@@ -193,8 +193,8 @@ const renderQuantityMetrics = (item: RetailEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span className="inline-flex items-baseline gap-1">
-      <GoldAmount value={item.minPrice} />
-      <span>now</span>
+      <GoldAmount value={item.currentMarketValue} />
+      <span>/day</span>
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
