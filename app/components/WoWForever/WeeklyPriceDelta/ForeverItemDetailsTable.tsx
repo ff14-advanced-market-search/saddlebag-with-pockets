@@ -181,6 +181,28 @@ export default function ForeverItemDetailsTable({
         }
       },
       {
+        columnId: 'marketshare',
+        header: 'Marketshare',
+        dataAccessor: (row) => row.marketshare ?? null,
+        accessor: ({ row }) => renderGoldOrNA(row.marketshare),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'historicPrice',
+        header: 'TSM Avg Price',
+        dataAccessor: (row) => row.historicPrice ?? null,
+        accessor: ({ row }) => renderGoldOrNA(row.historicPrice),
+        sortUndefined: 'last'
+      },
+      {
+        columnId: 'saleRate',
+        header: 'Sale Rate',
+        dataAccessor: (row) => row.saleRate ?? null,
+        accessor: ({ row }) =>
+          renderFormattedOrNA(formatForeverRate(row.saleRate)),
+        sortUndefined: 'last'
+      },
+      {
         columnId: 'links',
         header: 'Links',
         accessor: ({ row }) => {
@@ -215,28 +237,6 @@ export default function ForeverItemDetailsTable({
             </div>
           )
         }
-      },
-      {
-        columnId: 'marketshare',
-        header: 'Marketshare',
-        dataAccessor: (row) => row.marketshare ?? null,
-        accessor: ({ row }) => renderGoldOrNA(row.marketshare),
-        sortUndefined: 'last'
-      },
-      {
-        columnId: 'historicPrice',
-        header: 'TSM Avg Price',
-        dataAccessor: (row) => row.historicPrice ?? null,
-        accessor: ({ row }) => renderGoldOrNA(row.historicPrice),
-        sortUndefined: 'last'
-      },
-      {
-        columnId: 'saleRate',
-        header: 'Sale Rate',
-        dataAccessor: (row) => row.saleRate ?? null,
-        accessor: ({ row }) =>
-          renderFormattedOrNA(formatForeverRate(row.saleRate)),
-        sortUndefined: 'last'
       }
     ],
     [

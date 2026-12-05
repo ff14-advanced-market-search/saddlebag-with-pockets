@@ -770,6 +770,9 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(tableText).toContain('0g42s97c')
     expect(tableText).toContain('19g12s75c')
     expect(tableText).toContain('0g41s50c')
+    expect(tableText.indexOf('Sale Rate')).toBeLessThan(
+      tableText.lastIndexOf('Links')
+    )
     expect(tableHtml).not.toContain(
       'Listing min-price and quantity snapshots are not available yet'
     )
