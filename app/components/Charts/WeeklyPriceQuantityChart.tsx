@@ -1,23 +1,19 @@
 import type { Options, TooltipFormatterContextObject } from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
+import {
+  buildEconomyHistoryAxisCategories,
+  formatEconomyHistoryTimestamp,
+  isHourlyEconomyHistorySeries
+} from '~/utils/WoW/economyHistoryChart'
 
 interface WeeklyDataPoint {
   p: number // price
   q: number // quantity
-  t: number // timestamp
+  t: number // timestamp (YYYYMMDD, YYYYMMDD00, or hourly YYYYMMDDHH)
   delta: number // price change %
   tsmP?: number | null // optional TSM price
   tsmQ?: number | null // optional TSM quantity/sales
-}
-
-// Format timestamp into YYYY-MM-DD
-const formatTimestamp = (timestamp: number) => {
-  const dateStr = timestamp.toString().padStart(8, '0') // Ensure 8 digits
-  const year = dateStr.slice(0, 4)
-  const month = dateStr.slice(4, 6)
-  const day = dateStr.slice(6, 8)
-  return `${year}-${month}-${day}`
 }
 
 // Format tooltip content with proper error handling
@@ -25,7 +21,8 @@ const formatTooltip = (
   points: TooltipFormatterContextObject[],
   itemName: string,
   weeklyData: WeeklyDataPoint[],
-  isDarkMode: boolean
+  isDarkMode: boolean,
+  includeHour: boolean
 ): string => {
   if (!points?.length || !weeklyData?.length) return ''
 
@@ -38,12 +35,14 @@ const formatTooltip = (
 
     const labelColor = isDarkMode ? '#9ca3af' : '#666666' // gray-400 in dark mode
     const data = weeklyData[index]
+    const whenLabel = includeHour ? 'Time' : 'Date'
     return `<div style="min-width: 150px; color: ${
       isDarkMode ? '#f3f4f6' : '#000000'
     };">
       <b>${itemName}</b><br/>
-      <span style="color: ${labelColor};">Date:</span> ${formatTimestamp(
-      data.t
+      <span style="color: ${labelColor};">${whenLabel}:</span> ${formatEconomyHistoryTimestamp(
+      data.t,
+      { includeHour }
     )}<br/>
       <span style="color: ${labelColor};">Min Price:</span> ${data.p.toLocaleString()}<br/>
       <span style="color: ${labelColor};">Quantity:</span> ${data.q.toLocaleString()}<br/>
@@ -68,9 +67,10 @@ const formatTooltip = (
 }
 
 /**
- * Displays a dual-axis line chart of weekly minimum price and total quantity for a given item, with dark mode support.
+ * Displays a dual-axis line chart of price and quantity history, with dark mode support.
+ * Accepts daily or hourly `t` values; dense hourly series use day-scale axis ticks.
  *
- * @param weeklyData - Array of weekly data points containing price, quantity, timestamp, and price change percentage.
+ * @param weeklyData - Array of data points containing price, quantity, timestamp, and price change percentage.
  * @param darkMode - Whether to render the chart in dark mode.
  * @param itemName - Name of the item to display in the chart title and tooltips.
  *
@@ -102,6 +102,12 @@ export default function WeeklyPriceQuantityChart({
         gridLineColor: '#e2e8f0',
         labelColor: '#666666'
       }
+
+  const hourly = isHourlyEconomyHistorySeries(weeklyData)
+  const { categories, labelStep } = buildEconomyHistoryAxisCategories(
+    weeklyData,
+    hourly
+  )
 
   const options: Options = {
     chart: {
@@ -152,10 +158,14 @@ export default function WeeklyPriceQuantityChart({
       }
     ],
     xAxis: {
-      categories: weeklyData.map((point) => formatTimestamp(point.t)),
+      categories,
       labels: {
-        style: { color: styles.labelColor }
+        style: { color: styles.labelColor },
+        step: labelStep,
+        rotation: hourly && weeklyData.length > 48 ? -45 : 0,
+        autoRotation: hourly ? [-45] : undefined
       },
+      tickInterval: labelStep > 1 ? labelStep : undefined,
       lineColor: styles.labelColor,
       gridLineColor: styles.gridLineColor
     },
@@ -167,7 +177,13 @@ export default function WeeklyPriceQuantityChart({
         color: darkMode ? '#f3f4f6' : '#000000'
       },
       formatter: function (this: { points?: TooltipFormatterContextObject[] }) {
-        return formatTooltip(this.points || [], itemName, weeklyData, darkMode)
+        return formatTooltip(
+          this.points || [],
+          itemName,
+          weeklyData,
+          darkMode,
+          hourly
+        )
       },
       padding: 8,
       shadow: true,

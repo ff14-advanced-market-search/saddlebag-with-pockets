@@ -36,8 +36,9 @@ const makeItem = (
   percentChange: 100,
   state: 'spiking',
   history: [
-    { t: 2026112000, p: 1, q: 200, delta: 0 },
-    { t: 2026112100, p: 2, q: 240, delta: 100 }
+    { t: 2026112012, p: 1, q: 200, delta: 0 },
+    { t: 2026112013, p: 1.2, q: 210, delta: 20 },
+    { t: 2026112112, p: 2, q: 240, delta: 66.67 }
   ],
   historyDays: 14,
   link: `https://saddlebagexchange.com/wow/item-data/${overrides.itemID}`,

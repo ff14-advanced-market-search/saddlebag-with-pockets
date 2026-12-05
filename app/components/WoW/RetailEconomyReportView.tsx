@@ -153,12 +153,14 @@ const HistoryChart = ({
     return null
   }
 
+  // Retail economy history is hourly YYYYMMDDHH (~336 pts); chart auto-thins axis ticks.
   return (
     <div className="mt-2 rounded-md border border-slate-200/80 p-1 dark:border-slate-700/80">
       <WeeklyPriceQuantityChart
         weeklyData={item.history}
         darkMode={darkMode}
         itemName={item.itemName}
+        height={280}
       />
     </div>
   )
