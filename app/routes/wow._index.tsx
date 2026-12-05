@@ -225,7 +225,7 @@ export default function Index() {
               Lightning-fast cross-realm auction sniper - Get the best deals
               seconds after they appear!
             </p>
-            <div className="mt-8 flex justify-center space-x-4">
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
               <a
                 href="https://github.com/ff14-advanced-market-search/AzerothAuctionAssassin/releases/latest"
                 target="_blank"
@@ -239,6 +239,11 @@ export default function Index() {
                 rel="noopener noreferrer"
                 className="inline-block bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-md shadow-md">
                 Learn More
+              </a>
+              <a
+                href="/wow/economy-reports"
+                className="inline-block bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-md shadow-md">
+                Economy Reports
               </a>
             </div>
           </div>
