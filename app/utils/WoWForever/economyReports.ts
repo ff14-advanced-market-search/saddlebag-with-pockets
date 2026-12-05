@@ -156,7 +156,7 @@ export const isEligibleQuantityMover = (
  * pre-assembled from POST /api/wow/forever/economy-reports.
  */
 export const buildForeverEconomyReport = (
-  items: ReadonlyForeverEconomyReportItem[],
+  items: readonly ForeverEconomyReportItem[],
   options?: {
     historyDays?: number
   }
