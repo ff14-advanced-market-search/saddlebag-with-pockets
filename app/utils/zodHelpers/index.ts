@@ -2,9 +2,23 @@ import type { ZodError, ZodLiteral, ZodNever, Primitive } from 'zod'
 
 import z from 'zod'
 
-/** Parse a complete numeric string (supports exponent notation like `1e2`). */
+/**
+ * Parse a complete numeric string (supports exponent notation like `1e2`).
+ * Empty / whitespace-only strings stay NaN so list parsers reject `"1,,2"`.
+ */
 export const parseNumber = (value: unknown) => {
-  const n = typeof value === 'number' ? value : Number(value)
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : Number.NaN
+  }
+  if (typeof value !== 'string') {
+    const n = Number(value)
+    return Number.isFinite(n) ? n : Number.NaN
+  }
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return Number.NaN
+  }
+  const n = Number(trimmed)
   return Number.isFinite(n) ? n : Number.NaN
 }
 

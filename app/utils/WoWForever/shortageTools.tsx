@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   ActionFunction,
   LoaderFunction,
@@ -327,10 +327,17 @@ export const createForeverToolAction = <TRow,>({
   }
 }
 
+const foreverLoaderQueryKey = (loaderData: Record<string, string>) =>
+  JSON.stringify(
+    Object.keys(loaderData)
+      .sort()
+      .map((key) => [key, loaderData[key]])
+  )
+
 /**
  * Shared search-param form state + action result for Forever commodity tools.
- * Syncs saved query from the loader only on mount/remount (e.g. Search again),
- * so loader revalidation after a failed submit does not wipe in-progress edits.
+ * Follows a changed loader query (back/forward / Search again). Keeps pending
+ * edits when revalidation returns the same query after a failed submit.
  */
 export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
   loaderData: TForm,
@@ -338,9 +345,15 @@ export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
 ) => {
   const transition = useNavigation()
   const [searchParams, setSearchParams] = useState<TForm>({ ...loaderData })
+  const syncedLoaderQueryKey = useRef(foreverLoaderQueryKey(loaderData))
   const results = useActionData<ForeverToolActionResponse<TRow>>()
   const loading = transition.state === 'submitting'
   useEffect(() => {
+    const nextKey = foreverLoaderQueryKey(loaderData)
+    if (nextKey === syncedLoaderQueryKey.current) {
+      return
+    }
+    syncedLoaderQueryKey.current = nextKey
     setSearchParams({ ...loaderData })
     if (typeof window !== 'undefined') {
       window.history.replaceState(
@@ -349,9 +362,7 @@ export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
         getActionUrl(pageUrl, loaderData)
       )
     }
-    // Remount-only: Search again navigates and remounts; keep pending edits otherwise.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount/remount sync
-  }, [])
+  }, [loaderData, pageUrl])
 
   const handleFormChange = (name: string, value: string) => {
     handleSearchParamChange(name, value)
