@@ -30,6 +30,14 @@ export const meta: MetaFunction = () => {
 
 const recommendedQueries = [
   {
+    name: 'Ultra Fast Azeroth Auction Assassin Sniper',
+    description:
+      'Try our standalone Azeroth Auction Assassin Sniper, designed to snipe across all factions and game modes for the best deals seconds after the Blizzard AH API updates so you get there first!',
+    Icon: DocumentMagnifyingGlassIcon,
+    href: 'https://github.com/ff14-advanced-market-search/AzerothAuctionAssassin/blob/main/README.md',
+    external: true
+  },
+  {
     name: 'Economy Reports',
     description:
       'Quick, shareable snapshots of the Top 10 biggest gold markets, Top 5 spiking items, and Top 5 crashing items across every WoW Forever region, ruleset, and faction.',
@@ -70,14 +78,6 @@ const recommendedQueries = [
       'See when Blizzard last updated each WoW Forever auction house, including single listings and commodities.',
     Icon: ClockIcon,
     href: '/wow-forever/upload-timers'
-  },
-  {
-    name: 'Ultra Fast Azeroth Auction Assassin Sniper',
-    description:
-      'Try our standalone Azeroth Auction Assassin Sniper, designed to snipe across all factions and game modes for the best deals seconds after the Blizzard AH API updates so you get there first!',
-    Icon: DocumentMagnifyingGlassIcon,
-    href: 'https://github.com/ff14-advanced-market-search/AzerothAuctionAssassin/blob/main/README.md',
-    external: true
   }
 ]
 
@@ -104,8 +104,15 @@ export default function Index() {
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
               <a
-                href="/wow-forever/economy-reports"
+                href="https://github.com/ff14-advanced-market-search/AzerothAuctionAssassin/blob/main/README.md"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-block bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 px-6 rounded-md shadow-md">
+                Azeroth Auction Assassin
+              </a>
+              <a
+                href="/wow-forever/economy-reports"
+                className="inline-block bg-amber-700 hover:bg-amber-800 text-white font-semibold py-3 px-6 rounded-md shadow-md">
                 Economy Reports
               </a>
               <a
@@ -132,7 +139,12 @@ export default function Index() {
 
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               {recommendedQueries.map((query) => (
-                <a key={query.name} href={query.href} className="block">
+                <a
+                  key={query.name}
+                  href={query.href}
+                  target={query.external ? '_blank' : undefined}
+                  rel={query.external ? 'noopener noreferrer' : undefined}
+                  className="block">
                   <div className="h-full p-6 bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 hover:bg-amber-50 dark:hover:bg-amber-900/50">
                     <div className="flex items-center mb-4">
                       <query.Icon className="h-6 w-6 text-amber-500 dark:text-amber-400" />
