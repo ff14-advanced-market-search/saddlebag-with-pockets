@@ -42,7 +42,7 @@ const renderGoldOrNA = (amount: number | null | undefined) => {
   if (amount == null || !Number.isFinite(amount)) {
     return <span className="text-gray-400 dark:text-gray-500">N/A</span>
   }
-  return <GoldPrice amount={amount} />
+  return <GoldPrice amount={amount} nowrap />
 }
 
 const renderFormattedOrNA = (formatted: string) => (

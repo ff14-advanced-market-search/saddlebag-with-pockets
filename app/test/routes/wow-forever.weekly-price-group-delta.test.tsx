@@ -773,6 +773,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(tableText.indexOf('Sale Rate')).toBeLessThan(
       tableText.lastIndexOf('Links')
     )
+    expect(tableHtml).toContain('flex-nowrap whitespace-nowrap')
     expect(tableHtml).not.toContain(
       'Listing min-price and quantity snapshots are not available yet'
     )
