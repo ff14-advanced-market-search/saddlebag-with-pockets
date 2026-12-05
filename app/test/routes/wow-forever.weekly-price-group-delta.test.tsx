@@ -761,15 +761,15 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(tableText).toContain('Min Price (2026-11-08)')
     expect(tableText).toContain('TSM Price (2026-11-08)')
     expect(tableText).toContain('Marketshare')
-    expect(tableText).toContain('TSM Avg Price')
     expect(tableText).toContain('Sale Rate')
+    expect(tableText).not.toContain('TSM Avg Price')
     expect(tableText).not.toContain('Market Value')
     expect(tableText).not.toContain('TSM Market Value')
     expect(tableText).not.toContain('TSM Sales/Day')
     expect(tableText).toContain('Copper Bar')
     expect(tableText).toContain('0g42s97c')
     expect(tableText).toContain('19g12s75c')
-    expect(tableText).toContain('0g41s50c')
+    expect(tableText).not.toContain('0g41s50c')
     expect(tableText.indexOf('Sale Rate')).toBeLessThan(
       tableText.lastIndexOf('Links')
     )
@@ -908,14 +908,17 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     const tsmOnlyTableText = tsmOnlyTableHtml.replace(/<[^>]+>/g, '')
     expect(tsmOnlyTableText).toContain('Min Price (2026-11-08)')
     expect(tsmOnlyTableText).toContain('TSM Price (2026-11-08)')
-    expect(tsmOnlyTableText).toContain('TSM Avg Price')
     expect(tsmOnlyTableText).toContain('Sale Rate')
+    expect(tsmOnlyTableText).not.toContain('TSM Avg Price')
     expect(tsmOnlyTableText).toContain('0g44s25c')
-    expect(tsmOnlyTableText).toContain('0g40s50c')
+    expect(tsmOnlyTableText).not.toContain('0g40s50c')
     expect(tsmOnlyTableText).toContain('0.42')
     expect(tsmOnlyTableText).toContain('N/A')
     expect(tsmOnlyTableHtml).toContain(
       'Listing min-price and quantity snapshots are not available yet for this week.'
+    )
+    expect(tsmOnlyTableHtml).toContain(
+      'TSM Price, TSM Sales, and Sale Rate columns are shown where available.'
     )
 
     const tsmOnlyPoints = tsmOnlyData.Bars.item_data['2840'].weekly_data

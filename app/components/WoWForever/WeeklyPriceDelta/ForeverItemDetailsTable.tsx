@@ -188,13 +188,6 @@ export default function ForeverItemDetailsTable({
         sortUndefined: 'last'
       },
       {
-        columnId: 'historicPrice',
-        header: 'TSM Avg Price',
-        dataAccessor: (row) => row.historicPrice ?? null,
-        accessor: ({ row }) => renderGoldOrNA(row.historicPrice),
-        sortUndefined: 'last'
-      },
-      {
         columnId: 'saleRate',
         header: 'Sale Rate',
         dataAccessor: (row) => row.saleRate ?? null,
@@ -265,7 +258,6 @@ export default function ForeverItemDetailsTable({
           tsmP: formatForeverCsvGold(weekData?.tsmP),
           tsmQ: weekData?.tsmQ ?? '',
           marketshare: formatForeverCsvGold(item.marketshare),
-          historicPrice: formatForeverCsvGold(item.historicPrice),
           saleRate: item.saleRate ?? ''
         }
       }),
@@ -291,9 +283,7 @@ export default function ForeverItemDetailsTable({
         const point = getForeverWeekDataForTimestamp(item, selectedDate)
         return (
           (point?.tsmP != null && Number.isFinite(point.tsmP)) ||
-          (item.historicPrice != null &&
-            Number.isFinite(item.historicPrice) &&
-            item.historicPrice > 0) ||
+          (point?.tsmQ != null && Number.isFinite(point.tsmQ)) ||
           (item.saleRate != null && Number.isFinite(item.saleRate))
         )
       }),
@@ -321,7 +311,6 @@ export default function ForeverItemDetailsTable({
               { title: `TSM Price${dateSuffix}`, value: 'tsmP' },
               { title: `TSM Sales${dateSuffix}`, value: 'tsmQ' },
               { title: 'Marketshare', value: 'marketshare' },
-              { title: 'TSM Avg Price', value: 'historicPrice' },
               { title: 'Sale Rate', value: 'saleRate' }
             ]}
             filename={`${selectedGroup}_forever_${
@@ -370,8 +359,8 @@ export default function ForeverItemDetailsTable({
       {data.length > 0 && !hasListingDataForSelectedDate && hasTsmData && (
         <div className="mb-4 rounded-md bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 px-3 py-2 text-xs text-amber-900 dark:text-amber-100">
           Listing min-price and quantity snapshots are not available yet for
-          this {isDaily ? 'date' : 'week'}. TSM Price, TSM Avg Price, and Sale
-          Rate columns are shown where available.
+          this {isDaily ? 'date' : 'week'}. TSM Price, TSM Sales, and Sale Rate
+          columns are shown where available.
         </div>
       )}
 
