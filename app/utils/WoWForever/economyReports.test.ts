@@ -67,6 +67,16 @@ describe('WoW Forever economy reports helpers', () => {
     expect(buildForeverEconomyReportPath('EU', 110)).toBe(
       '/wow-forever/economy-reports?region=EU&auctionHouseId=110'
     )
+    expect(
+      buildForeverEconomyReportPath('EU', 110, '18-25-november-2026')
+    ).toBe(
+      '/wow-forever/economy-reports/18-25-november-2026?region=EU&auctionHouseId=110'
+    )
+    expect(
+      buildForeverEconomyReportPath('EU', 110, '18-25-november-2026#x')
+    ).toBe(
+      '/wow-forever/economy-reports/18-25-november-2026%23x?region=EU&auctionHouseId=110'
+    )
   })
 
   it('selects Top 10 biggest markets, Top 5 crashing/spiking, and quantity movers', () => {
@@ -345,5 +355,20 @@ describe('WoW Forever economy reports helpers', () => {
     expect(summary).toContain('Top 5 Quantity Surplus')
     expect(summary).toContain('Top 5 Quantity Shortage')
     expect(formatPercentChange(12.345)).toBe('+12.35%')
+
+    const historicalSummary = formatForeverEconomyReportSummary({
+      region: 'NA',
+      auctionHouseId: 111,
+      report: { ...report, historyDays: 14 },
+      shareUrl:
+        'https://saddlebagexchange.com/wow-forever/economy-reports/25-november-2026',
+      mode: 'historical',
+      startDate: '2026-11-12',
+      endDate: '2026-11-25'
+    })
+    expect(historicalSummary).toContain(
+      'report date 2026-11-25 UTC (window 2026-11-12 → 2026-11-25, prices frozen at report date)'
+    )
+    expect(historicalSummary).not.toContain('last 14 days')
   })
 })

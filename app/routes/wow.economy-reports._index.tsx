@@ -8,6 +8,10 @@ import RetailEconomyReportView, {
 import fetchRetailEconomyReports from '~/requests/WoW/EconomyReports'
 import { getUserSessionData } from '~/sessions.server'
 import {
+  buildEconomyReportWindowFields,
+  parseDateRangeRouteParam
+} from '~/utils/economyReportDateRange'
+import {
   normalizeRetailRegion,
   RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY,
   RETAIL_ECONOMY_REPORTS_PATH
@@ -31,12 +35,24 @@ export const meta: MetaFunction = () => {
   ]
 }
 
-export const loader: LoaderFunction = async ({ request }) => {
+export const loader: LoaderFunction = async ({ request, params }) => {
   const session = await getUserSessionData(request)
   const { region: sessionRegion } = session.getWoWSessionData()
 
-  const params = new URL(request.url).searchParams
-  const region = normalizeRetailRegion(params.get('region')) ?? sessionRegion
+  const searchParams = new URL(request.url).searchParams
+  const region =
+    normalizeRetailRegion(searchParams.get('region')) ?? sessionRegion
+  const { rawSlug, parsedRange } = parseDateRangeRouteParam(params.dateRange)
+
+  if (rawSlug && !parsedRange) {
+    return json<RetailEconomyReportLoaderData>({
+      region,
+      mode: 'historical',
+      dateRangeSlug: rawSlug,
+      exception:
+        'Invalid historical report date. Use an end-anchored UTC slug such as 25-november-2026 (legacy multi-day slugs still work via their end day).'
+    })
+  }
 
   try {
     const result = await fetchRetailEconomyReports({
@@ -47,12 +63,14 @@ export const loader: LoaderFunction = async ({ request }) => {
       itemClass: -1,
       itemSubClass: -1,
       iLvl: -1,
-      expansionNumber: -1
+      expansionNumber: -1,
+      reportDate: parsedRange?.reportDate ?? parsedRange?.endDate
     })
 
     if ('exception' in result) {
       return json<RetailEconomyReportLoaderData>({
         region,
+        ...buildEconomyReportWindowFields({ parsedRange }),
         exception: result.exception
       })
     }
@@ -60,11 +78,19 @@ export const loader: LoaderFunction = async ({ request }) => {
     return json<RetailEconomyReportLoaderData>({
       region,
       report: result.data,
-      totalItemsEvaluated: result.data.totalItemsEvaluated
+      totalItemsEvaluated: result.data.totalItemsEvaluated,
+      ...buildEconomyReportWindowFields({
+        parsedRange,
+        apiMode: result.data.mode,
+        apiStartDate: result.data.startDate,
+        apiEndDate: result.data.endDate,
+        apiDateRangeSlug: result.data.dateRangeSlug
+      })
     })
   } catch {
     return json<RetailEconomyReportLoaderData>({
       region,
+      ...buildEconomyReportWindowFields({ parsedRange }),
       exception:
         'Failed to load WoW retail commodities economy report data. POST /api/wow/economy-reports may not be available right now.'
     })

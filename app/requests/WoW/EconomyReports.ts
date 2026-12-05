@@ -1,5 +1,9 @@
 import { address, UserAgent } from '../client/config'
 import { WOW_DISCORD_CONSENT } from '../../constants/wowDiscordConsent'
+import {
+  isEconomyReportMode,
+  isOptionalNullableString
+} from '~/utils/economyReportDateRange'
 import type { WoWMarketState, WoWServerRegion } from './types'
 
 export interface RetailEconomyHistoryPoint {
@@ -38,6 +42,10 @@ export interface RetailEconomyReportPayload {
   historyHours?: number
   priceBaseline: string
   quantityBaseline: string
+  mode?: 'live' | 'historical'
+  startDate?: string | null
+  endDate?: string | null
+  dateRangeSlug?: string | null
   topMarkets: RetailEconomyReportItem[]
   topSpiking: RetailEconomyReportItem[]
   topCrashing: RetailEconomyReportItem[]
@@ -61,6 +69,9 @@ export interface RetailEconomyReportsProps {
   itemSubClass?: number
   iLvl?: number
   expansionNumber?: number
+  reportDate?: string
+  startDate?: string
+  endDate?: string
 }
 
 const VALID_MARKET_STATES = new Set<WoWMarketState>([
@@ -124,10 +135,15 @@ const isRetailEconomyReportPayload = (
   value: unknown
 ): value is RetailEconomyReportPayload => {
   if (!isRecord(value)) return false
+  const modeOk = value.mode === undefined || isEconomyReportMode(value.mode)
   return (
     typeof value.historyDays === 'number' &&
     typeof value.priceBaseline === 'string' &&
     typeof value.quantityBaseline === 'string' &&
+    modeOk &&
+    isOptionalNullableString(value.startDate) &&
+    isOptionalNullableString(value.endDate) &&
+    isOptionalNullableString(value.dateRangeSlug) &&
     Array.isArray(value.topMarkets) &&
     value.topMarkets.every(isRetailEconomyReportItem) &&
     Array.isArray(value.topSpiking) &&
@@ -167,25 +183,38 @@ const WoWRetailEconomyReports = async ({
   itemClass = -1,
   itemSubClass = -1,
   iLvl = -1,
-  expansionNumber = -1
+  expansionNumber = -1,
+  reportDate,
+  startDate,
+  endDate
 }: RetailEconomyReportsProps): Promise<RetailEconomyReportsResponse> => {
+  const requestBody: Record<string, unknown> = {
+    discord_consent: WOW_DISCORD_CONSENT,
+    region,
+    desired_sales_per_day: desiredSalesPerDay,
+    itemQuality,
+    required_level: requiredLevel,
+    item_class: itemClass,
+    item_subclass: itemSubClass,
+    ilvl: iLvl,
+    expansion_number: expansionNumber
+  }
+  if (reportDate) {
+    requestBody.report_date = reportDate
+  } else if (endDate) {
+    // Legacy: end date is the report date (start ignored by API lookback).
+    requestBody.report_date = endDate
+  } else if (startDate) {
+    requestBody.start_date = startDate
+  }
+
   const response = await fetch(`${address}/api/wow/economy-reports`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'User-Agent': UserAgent
     },
-    body: JSON.stringify({
-      discord_consent: WOW_DISCORD_CONSENT,
-      region,
-      desired_sales_per_day: desiredSalesPerDay,
-      itemQuality,
-      required_level: requiredLevel,
-      item_class: itemClass,
-      item_subclass: itemSubClass,
-      ilvl: iLvl,
-      expansion_number: expansionNumber
-    })
+    body: JSON.stringify(requestBody)
   })
 
   if (!response.ok) {

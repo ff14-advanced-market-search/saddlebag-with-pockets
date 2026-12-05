@@ -10,9 +10,14 @@ import {
   LinkIcon
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
+import EconomyReportDateRangePicker from '~/components/WoW/EconomyReportDateRangePicker'
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
 import { useTypedSelector } from '~/redux/useTypedSelector'
+import {
+  formatEconomyReportWindowCopy,
+  type EconomyReportMode
+} from '~/utils/economyReportDateRange'
 import { usePageStyledPdfExport } from '~/utils/pdf/usePageStyledPdfExport'
 import {
   buildRetailEconomyReportPath,
@@ -36,6 +41,10 @@ export interface RetailEconomyReportLoaderData {
   report?: RetailEconomyReport
   totalItemsEvaluated?: number
   exception?: string
+  mode?: EconomyReportMode
+  startDate?: string | null
+  endDate?: string | null
+  dateRangeSlug?: string | null
 }
 
 type CopyFeedback = 'link' | 'summary' | 'error' | null
@@ -46,12 +55,17 @@ const REGION_OPTIONS: { code: WoWServerRegion; title: string }[] = [
   { code: 'EU', title: 'EU Region' }
 ]
 
-const TABLE_COLUMNS: { label: string; align: 'left' | 'right' }[] = [
+const retailBlizzardAvgColumnLabel = (historyDays: number): string =>
+  historyDays === 14 ? '2w Blizzard Avg' : `${historyDays}d Blizzard Avg`
+
+const retailTableColumns = (
+  historyDays: number
+): { label: string; align: 'left' | 'right' }[] => [
   { label: '#', align: 'left' },
   { label: 'Item', align: 'left' },
   { label: 'Daily Gold Earned', align: 'right' },
   { label: 'Current Price', align: 'right' },
-  { label: '2w Blizzard Avg', align: 'right' },
+  { label: retailBlizzardAvgColumnLabel(historyDays), align: 'right' },
   { label: '% Change', align: 'right' },
   { label: 'Est. Sales/Day', align: 'right' }
 ]
@@ -310,7 +324,7 @@ const BiggestMarketsTable = ({
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-slate-800">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-slate-800/70 dark:text-gray-400">
             <tr>
-              {TABLE_COLUMNS.map((col) => (
+              {retailTableColumns(historyDays).map((col) => (
                 <th
                   key={col.label}
                   scope="col"
@@ -439,9 +453,11 @@ const RetailEconomyReportView = ({
   const pendingLoad = navState === 'loading'
   const [clipboardState, setClipboardState] = useState<CopyFeedback>(null)
   const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
+  const mode: EconomyReportMode = data.mode ?? 'live'
+  const dateRangeSlug = data.dateRangeSlug ?? null
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
-      identityKey: data.region,
+      identityKey: `${data.region}:${dateRangeSlug ?? 'live'}`,
       report: data.report,
       isLoading: pendingLoad
     })
@@ -453,9 +469,17 @@ const RetailEconomyReportView = ({
   }, [clipboardState])
 
   const regionTitle = getRetailRegionLabel(data.region)
-  const canonicalPath = buildRetailEconomyReportPath(data.region)
+  const canonicalPath = buildRetailEconomyReportPath(data.region, dateRangeSlug)
+  const liveReportPath = buildRetailEconomyReportPath(data.region)
   const fullMarketshareUrl = buildRetailMarketshareHref(data.region)
   const days = data.report?.historyDays || RETAIL_ECONOMY_REPORT_HISTORY_DAYS
+  const windowCopy = formatEconomyReportWindowCopy({
+    mode,
+    startDate: data.startDate,
+    endDate: data.endDate,
+    historyDays: days,
+    liveSuffix: 'Blizzard commodity AH history'
+  })
 
   const resolveShareUrl = () => {
     const base =
@@ -488,7 +512,10 @@ const RetailEconomyReportView = ({
     const summaryText = formatRetailEconomyReportSummary({
       region: data.region,
       report: data.report,
-      shareUrl: resolveShareUrl()
+      shareUrl: resolveShareUrl(),
+      mode,
+      startDate: data.startDate,
+      endDate: data.endDate
     })
     void writeToClipboard(summaryText, 'summary')
   }
@@ -525,7 +552,7 @@ const RetailEconomyReportView = ({
               <span className="font-semibold text-blue-700 dark:text-blue-400">
                 {`${regionTitle} Commodities`}
               </span>{' '}
-              {`(${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day), compared to the last ${days} days of Blizzard commodity AH history.`}
+              {`(${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day), compared to ${windowCopy}.`}
             </p>
           </div>
 
@@ -575,7 +602,7 @@ const RetailEconomyReportView = ({
                 return (
                   <Link
                     key={code}
-                    to={buildRetailEconomyReportPath(code)}
+                    to={buildRetailEconomyReportPath(code, dateRangeSlug)}
                     className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${stateClasses}`}>
                     {title}
                   </Link>
@@ -609,6 +636,14 @@ const RetailEconomyReportView = ({
             </span>
           ) : null}
         </nav>
+
+        <EconomyReportDateRangePicker
+          key={`${data.startDate ?? ''}|${data.endDate ?? ''}`}
+          mode={mode}
+          startDate={data.startDate}
+          endDate={data.endDate}
+          livePath={liveReportPath}
+        />
       </header>
 
       {data.exception ? (
@@ -699,7 +734,11 @@ const RetailEconomyReportView = ({
           <footer className="mt-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-gray-400">
             {`Computed from ${
               data.totalItemsEvaluated ?? data.report.totalItemsEvaluated
-            } region-wide retail commodities matching ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${regionTitle}. Price crashing/spiking and quantity surplus/shortage compare live AH data to the last ${days} days of Blizzard commodity history (same series as Commodity Shortage Futures). Activity filters still use regional TSM sale rates. Top movers also require ≥ ${formatRetailGold(
+            } region-wide retail commodities matching ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${regionTitle}. ${
+              mode === 'historical' && data.startDate && data.endDate
+                ? `Price crashing/spiking and quantity surplus/shortage compare end-of-range AH values to the ${days}-day Blizzard commodity history for ${data.startDate} → ${data.endDate} UTC (same series as Commodity Shortage Futures).`
+                : `Price crashing/spiking and quantity surplus/shortage compare live AH data to the last ${days} days of Blizzard commodity history (same series as Commodity Shortage Futures).`
+            } Activity filters still use regional TSM sale rates. Top movers also require ≥ ${formatRetailGold(
               MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD
             )} Blizzard historic price and ≥ ${formatRetailGold(
               MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD

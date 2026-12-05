@@ -124,6 +124,12 @@ describe('Retail WoW commodities economy reports helpers', () => {
     expect(buildRetailEconomyReportPath('EU')).toBe(
       '/wow/economy-reports?region=EU'
     )
+    expect(buildRetailEconomyReportPath('EU', '18-25-november-2026')).toBe(
+      '/wow/economy-reports/18-25-november-2026?region=EU'
+    )
+    expect(buildRetailEconomyReportPath('EU', '18-25-november-2026#x')).toBe(
+      '/wow/economy-reports/18-25-november-2026%23x?region=EU'
+    )
     expect(buildRetailMarketshareHref('NA')).toBe(
       '/wow/marketshare?region=NA&commodity=on&desiredSalesPerDay=100'
     )
@@ -156,7 +162,9 @@ describe('Retail WoW commodities economy reports helpers', () => {
     expect(summary).toContain(
       'WoW Retail Commodities Economy Report — NA Region'
     )
-    expect(summary).toContain('Blizzard commodity AH history')
+    expect(summary).toContain(
+      'last 14 days of Blizzard commodity AH history (Shortage Futures series)'
+    )
     expect(summary).toContain('Top 5 Spiking:')
     expect(summary).toContain('Spike Herb: 1g -> 3g (+200%)')
     expect(summary).toContain('Top 5 Crashing:')
@@ -167,5 +175,22 @@ describe('Retail WoW commodities economy reports helpers', () => {
     expect(summary).toContain('Shortage Leather: qty 400 -> 100 (-75%)')
     expect(summary).toContain('Top 10 Biggest Markets')
     expect(summary).toContain('Big Market: 5,000g/day')
+  })
+
+  it('formats historical clipboard summary with selected date boundaries', () => {
+    const summary = formatRetailEconomyReportSummary({
+      region: 'NA',
+      report: { ...sampleReport(), historyDays: 14 },
+      shareUrl:
+        'https://saddlebagexchange.com/wow/economy-reports/25-november-2026',
+      mode: 'historical',
+      startDate: '2026-11-12',
+      endDate: '2026-11-25'
+    })
+
+    expect(summary).toContain(
+      'report date 2026-11-25 UTC (window 2026-11-12 → 2026-11-25, prices frozen at report date)'
+    )
+    expect(summary).not.toContain('last 14 days')
   })
 })

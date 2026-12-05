@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { ForeverEconomyReportLoaderData } from '~/components/WoWForever/EconomyReportView'
@@ -7,7 +6,14 @@ import { loader as robotsLoader } from '~/routes/[robots.txt]'
 import { loader as sitemapLoader } from '~/routes/[sitemap.xml]'
 import WoWForeverEconomyReports, {
   loader
-} from '~/routes/wow-forever.economy-reports'
+} from '~/routes/wow-forever.economy-reports._index'
+import {
+  expectHistoricalDateRangeRequest,
+  HISTORICAL_DATE_RANGE_SLUG,
+  HISTORICAL_END_DATE,
+  HISTORICAL_START_DATE,
+  withHistoricalDates
+} from '~/test/helpers/economyReportDateRangeTest'
 import { buildForeverEconomyReport } from '~/utils/WoWForever/economyReports'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 
@@ -19,23 +25,16 @@ let mockedNavigationState: 'idle' | 'loading' = 'idle'
 
 vi.mock('@remix-run/react', async () => {
   const actual = await vi.importActual('@remix-run/react')
+  const { MockEconomyReportForm, MockEconomyReportLink } = await import(
+    '~/test/helpers/economyReportRemixMocks'
+  )
   return {
     ...(actual as Record<string, unknown>),
     useLoaderData: () => mockedLoaderData,
     useNavigation: () => ({ state: mockedNavigationState }),
-    Link: ({
-      to,
-      children,
-      className
-    }: {
-      to: string
-      children: ReactNode
-      className?: string
-    }) => (
-      <a href={to} className={className}>
-        {children}
-      </a>
-    )
+    useNavigate: () => () => undefined,
+    Form: MockEconomyReportForm,
+    Link: MockEconomyReportLink
   }
 })
 
@@ -121,8 +120,8 @@ const sampleItems: ForeverEconomyReportItem[] = [
     item_type: 'commodity',
     item_class: 7,
     item_subclass: 7,
-    minPrice: 0.005,
-    historicPrice: 0.0001,
+    minPrice: 0.5,
+    historicPrice: 0.4,
     saleRate: 0.8,
     salesPerDay: 250,
     currentQuantity: 312,
@@ -130,13 +129,14 @@ const sampleItems: ForeverEconomyReportItem[] = [
     avgQuantity: 4500,
     quantityPercentChange: 11.11,
     quantityState: 'stable',
-    currentMarketValue: 1.25,
-    historicMarketValue: 0.025,
-    percentChange: 4900,
-    state: 'spiking',
+    // >= 100g current daily gold floor
+    currentMarketValue: 125,
+    historicMarketValue: 100,
+    percentChange: 25,
+    state: 'increasing',
     history: [
-      { t: 2026112000, p: 0.0001, q: 4500, delta: 0 },
-      { t: 2026112700, p: 0.005, q: 5000, delta: 4900 }
+      { t: 2026112000, p: 0.4, q: 4500, delta: 0 },
+      { t: 2026112700, p: 0.5, q: 5000, delta: 25 }
     ],
     historyDays: 14,
     link: 'https://saddlebagexchange.com/wow-forever/item-data/2840',
@@ -187,16 +187,55 @@ test('loader defaults to Forever session house and posts to /api/wow/forever/eco
   expect(payload.report?.topMarkets.map((item) => item.itemID)).toEqual([
     12811, 13465, 2840
   ])
-  expect(payload.report?.topSpiking.map((item) => item.itemID)).toEqual([13465])
+  expect(payload.report?.topSpiking.map((item) => item.itemID)).toEqual([
+    13465, 2840
+  ])
   expect(payload.report?.topCrashing.map((item) => item.itemID)).toEqual([
     12811
   ])
   expect(payload.report?.topQuantitySurplus.map((item) => item.itemID)).toEqual(
-    [13465]
+    [13465, 2840]
   )
   expect(
     payload.report?.topQuantityShortage.map((item) => item.itemID)
   ).toEqual([12811])
+})
+
+test('loader posts historical report_date from date-range slug', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ data: withHistoricalDates(sampleReport) })
+  })
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(`${REPORT_URL}?region=EU&auctionHouseId=110`),
+    params: { dateRange: HISTORICAL_DATE_RANGE_SLUG },
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as ForeverEconomyReportLoaderData
+
+  expectHistoricalDateRangeRequest(fetchMock)
+  expect(payload.mode).toBe('historical')
+  expect(payload.dateRangeSlug).toBe(HISTORICAL_DATE_RANGE_SLUG)
+  expect(payload.startDate).toBe(HISTORICAL_START_DATE)
+  expect(payload.endDate).toBe(HISTORICAL_END_DATE)
+})
+
+test('loader rejects invalid historical date-range slugs', async () => {
+  const fetchMock = vi.fn()
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(REPORT_URL),
+    params: { dateRange: 'not-a-valid-slug' },
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as ForeverEconomyReportLoaderData
+
+  expect(fetchMock).not.toHaveBeenCalled()
+  expect(payload.exception).toContain('Invalid historical report date')
+  expect(payload.dateRangeSlug).toBe('not-a-valid-slug')
 })
 
 test('loader honors region and auctionHouseId params and ignores disabled house ids', async () => {
@@ -246,6 +285,10 @@ test('loader surfaces API exceptions without losing region/house context', async
     region: 'EU',
     auctionHouseId: 113,
     auctionHouseLabel: 'PvP Horde (113)',
+    mode: 'live',
+    startDate: null,
+    endDate: null,
+    dateRangeSlug: null,
     exception: 'Economy report data unavailable'
   })
 
@@ -284,6 +327,10 @@ test('loader surfaces API exceptions without losing region/house context', async
     region: 'EU',
     auctionHouseId: 113,
     auctionHouseLabel: 'PvP Horde (113)',
+    mode: 'live',
+    startDate: null,
+    endDate: null,
+    dateRangeSlug: null,
     exception: 'Invalid Forever economy reports response'
   })
 })
@@ -336,6 +383,8 @@ test('page renders price and quantity report sections with Blizzard baseline cop
   expect(html).toContain('Download PDF')
   expect(html).toContain('Show price vs quantity charts')
   expect(html).toContain('aria-pressed="false"')
+  expect(html).toContain('Report date')
+  expect(html).toContain('View historical')
   expect(html).toContain('data-pdf-exclude="true"')
   expect(html).toContain(
     '<nav data-pdf-exclude="true" aria-label="Auction house selector"'

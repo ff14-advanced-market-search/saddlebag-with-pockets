@@ -8,6 +8,10 @@ import EconomyReportView, {
 import WoWForeverEconomyReports from '~/requests/WoWForever/EconomyReports'
 import { getUserSessionData } from '~/sessions.server'
 import {
+  buildEconomyReportWindowFields,
+  parseDateRangeRouteParam
+} from '~/utils/economyReportDateRange'
+import {
   foreverAuctionHouseLabel,
   getHomeForeverAuctionHouseId,
   isEnabledForeverAuctionHouseId
@@ -36,7 +40,7 @@ export const meta: MetaFunction = () => {
   ]
 }
 
-export const loader: LoaderFunction = async ({ request }) => {
+export const loader: LoaderFunction = async ({ request, params }) => {
   const session = await getUserSessionData(request)
   const {
     region: sessionRegion,
@@ -45,10 +49,11 @@ export const loader: LoaderFunction = async ({ request }) => {
   } = session.getWoWForeverSessionData()
   const defaultHouseId = getHomeForeverAuctionHouseId(faction, ruleset)
 
-  const params = new URL(request.url).searchParams
-  const region = normalizeForeverRegion(params.get('region')) ?? sessionRegion
+  const searchParams = new URL(request.url).searchParams
+  const region =
+    normalizeForeverRegion(searchParams.get('region')) ?? sessionRegion
 
-  const rawHouseId = params.get('auctionHouseId')
+  const rawHouseId = searchParams.get('auctionHouseId')
   const parsedHouseId =
     rawHouseId != null && rawHouseId.trim() !== ''
       ? Number.parseInt(rawHouseId, 10)
@@ -60,6 +65,19 @@ export const loader: LoaderFunction = async ({ request }) => {
       : defaultHouseId
 
   const auctionHouseLabel = foreverAuctionHouseLabel(auctionHouseId)
+  const { rawSlug, parsedRange } = parseDateRangeRouteParam(params.dateRange)
+
+  if (rawSlug && !parsedRange) {
+    return json<ForeverEconomyReportLoaderData>({
+      region,
+      auctionHouseId,
+      auctionHouseLabel,
+      mode: 'historical',
+      dateRangeSlug: rawSlug,
+      exception:
+        'Invalid historical report date. Use an end-anchored UTC slug such as 25-november-2026 (legacy multi-day slugs still work via their end day).'
+    })
+  }
 
   try {
     const result = await WoWForeverEconomyReports({
@@ -70,7 +88,8 @@ export const loader: LoaderFunction = async ({ request }) => {
       requiredLevel: -1,
       itemClass: -1,
       itemSubClass: -1,
-      iLvl: -1
+      iLvl: -1,
+      reportDate: parsedRange?.reportDate ?? parsedRange?.endDate
     })
 
     if ('exception' in result) {
@@ -78,6 +97,7 @@ export const loader: LoaderFunction = async ({ request }) => {
         region,
         auctionHouseId,
         auctionHouseLabel,
+        ...buildEconomyReportWindowFields({ parsedRange }),
         exception: result.exception
       })
     }
@@ -87,13 +107,21 @@ export const loader: LoaderFunction = async ({ request }) => {
       auctionHouseId,
       auctionHouseLabel,
       report: result.data,
-      totalItemsEvaluated: result.data.totalItemsEvaluated
+      totalItemsEvaluated: result.data.totalItemsEvaluated,
+      ...buildEconomyReportWindowFields({
+        parsedRange,
+        apiMode: result.data.mode,
+        apiStartDate: result.data.startDate,
+        apiEndDate: result.data.endDate,
+        apiDateRangeSlug: result.data.dateRangeSlug
+      })
     })
   } catch {
     return json<ForeverEconomyReportLoaderData>({
       region,
       auctionHouseId,
       auctionHouseLabel,
+      ...buildEconomyReportWindowFields({ parsedRange }),
       exception:
         'Failed to load WoW Forever economy report data. POST /api/wow/forever/economy-reports may not be available right now.'
     })
