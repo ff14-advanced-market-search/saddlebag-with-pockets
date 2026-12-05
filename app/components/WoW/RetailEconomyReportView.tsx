@@ -9,7 +9,10 @@ import {
   ClipboardDocumentIcon,
   LinkIcon
 } from '@heroicons/react/24/outline'
+import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
+import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
+import { useTypedSelector } from '~/redux/useTypedSelector'
 import { usePageStyledPdfExport } from '~/utils/pdf/usePageStyledPdfExport'
 import {
   buildRetailEconomyReportPath,
@@ -18,13 +21,14 @@ import {
   formatRetailEconomyReportSummary,
   formatRetailGold,
   formatRetailPercentChange,
+  formatRetailQuantity,
   formatRetailSalesPerDay,
   getRetailRegionLabel,
   MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD,
   MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD,
+  RETAIL_ECONOMY_REPORT_HISTORY_DAYS,
   RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY,
-  type RetailEconomyReport,
-  type RetailEconomyReportItem
+  type RetailEconomyReport
 } from '~/utils/WoW/economyReports'
 
 export interface RetailEconomyReportLoaderData {
@@ -35,25 +39,52 @@ export interface RetailEconomyReportLoaderData {
 }
 
 type CopyFeedback = 'link' | 'summary' | 'error' | null
+type MoverTone = 'spiking' | 'crashing' | 'surplus' | 'shortage'
 
-const REGION_OPTIONS: ReadonlyArray<{
-  code: WoWServerRegion
-  title: string
-}> = [
+const REGION_OPTIONS: { code: WoWServerRegion; title: string }[] = [
   { code: 'NA', title: 'NA Region' },
   { code: 'EU', title: 'EU Region' }
 ]
 
-const TABLE_COLUMNS: ReadonlyArray<{ label: string; align: 'left' | 'right' }> =
-  [
-    { label: '#', align: 'left' },
-    { label: 'Item', align: 'left' },
-    { label: 'Daily Gold Earned', align: 'right' },
-    { label: 'Current Price', align: 'right' },
-    { label: 'Historic Avg', align: 'right' },
-    { label: '% Change', align: 'right' },
-    { label: 'Est. Sales/Day', align: 'right' }
-  ]
+const TABLE_COLUMNS: { label: string; align: 'left' | 'right' }[] = [
+  { label: '#', align: 'left' },
+  { label: 'Item', align: 'left' },
+  { label: 'Daily Gold Earned', align: 'right' },
+  { label: 'Current Price', align: 'right' },
+  { label: '2w Blizzard Avg', align: 'right' },
+  { label: '% Change', align: 'right' },
+  { label: 'Est. Sales/Day', align: 'right' }
+]
+
+const MOVER_TONES: Record<
+  MoverTone,
+  { headerAccent: string; iconAccent: string; rising: boolean }
+> = {
+  spiking: {
+    headerAccent:
+      'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40',
+    iconAccent: 'text-emerald-600 dark:text-emerald-400',
+    rising: true
+  },
+  crashing: {
+    headerAccent:
+      'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40',
+    iconAccent: 'text-red-600 dark:text-red-400',
+    rising: false
+  },
+  surplus: {
+    headerAccent:
+      'border-sky-200 bg-sky-50/80 dark:border-sky-900/70 dark:bg-sky-950/40',
+    iconAccent: 'text-sky-600 dark:text-sky-400',
+    rising: true
+  },
+  shortage: {
+    headerAccent:
+      'border-violet-200 bg-violet-50/80 dark:border-violet-900/70 dark:bg-violet-950/40',
+    iconAccent: 'text-violet-600 dark:text-violet-400',
+    rising: false
+  }
+}
 
 const getChangeToneClass = (delta: number): string => {
   if (delta > 0) {
@@ -92,102 +123,171 @@ const ChangePill = ({
   )
 }
 
-const MoverListCard = ({
-  heading,
-  description,
-  entries,
-  direction,
-  region,
-  emptyNotice
+const HistoryChart = ({
+  item,
+  darkMode
 }: {
-  heading: string
-  description: string
-  entries: ReadonlyArray<RetailEconomyReportItem>
-  direction: 'up' | 'down'
-  region: WoWServerRegion
-  emptyNotice: string
+  item: RetailEconomyReportItem
+  darkMode: boolean
 }) => {
-  const upward = direction === 'up'
-  const TrendIcon = upward ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
-  const headerTone = upward
-    ? 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40'
-    : 'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40'
-  const iconTone = upward
-    ? 'text-emerald-600 dark:text-emerald-400'
-    : 'text-red-600 dark:text-red-400'
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  if (!mounted || item.history.length === 0) {
+    return null
+  }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <div className={`border-b px-4 py-3 ${headerTone}`}>
-        <div className="flex items-center gap-2">
-          <TrendIcon
-            className={`h-5 w-5 shrink-0 ${iconTone}`}
-            aria-hidden="true"
-          />
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-            {heading}
-          </h2>
-        </div>
-        <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-          {description}
-        </p>
-      </div>
+    <div className="mt-2 rounded-md border border-slate-200/80 p-1 dark:border-slate-700/80">
+      <WeeklyPriceQuantityChart
+        weeklyData={item.history}
+        darkMode={darkMode}
+        itemName={item.itemName}
+      />
+    </div>
+  )
+}
 
-      {entries.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
-          {emptyNotice}
+const renderPriceMetrics = (item: RetailEconomyReportItem) => (
+  <>
+    <span className="inline-flex items-baseline gap-1">
+      <GoldAmount value={item.historicPrice} />
+      <span aria-hidden="true" className="text-gray-400">
+        →
+      </span>
+      <GoldAmount value={item.minPrice} />
+    </span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span className="inline-flex items-baseline gap-1">
+      <GoldAmount value={item.currentMarketValue} />
+      <span>/day</span>
+    </span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
+  </>
+)
+
+const renderQuantityMetrics = (item: RetailEconomyReportItem) => (
+  <>
+    <span>
+      Qty {formatRetailQuantity(item.avgQuantity)} →{' '}
+      {formatRetailQuantity(item.regionalQuantity)}
+    </span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span className="inline-flex items-baseline gap-1">
+      <GoldAmount value={item.minPrice} />
+      <span>now</span>
+    </span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
+  </>
+)
+
+const MoverCard = ({
+  title,
+  subtitle,
+  items,
+  tone,
+  region,
+  emptyText,
+  darkMode,
+  metricsKind,
+  showCharts
+}: {
+  title: string
+  subtitle: string
+  items: RetailEconomyReportItem[]
+  tone: MoverTone
+  region: WoWServerRegion
+  emptyText: string
+  darkMode: boolean
+  metricsKind: 'price' | 'quantity'
+  showCharts: boolean
+}) => {
+  let toneStyles = MOVER_TONES.shortage
+  if (tone === 'spiking') {
+    toneStyles = MOVER_TONES.spiking
+  } else if (tone === 'crashing') {
+    toneStyles = MOVER_TONES.crashing
+  } else if (tone === 'surplus') {
+    toneStyles = MOVER_TONES.surplus
+  }
+  const { headerAccent, iconAccent, rising } = toneStyles
+  const Icon = rising ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
+
+  return (
+    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <header className={`border-b px-4 py-3 ${headerAccent}`}>
+        <div className="flex items-start gap-2">
+          <Icon className={`mt-0.5 h-5 w-5 ${iconAccent}`} aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white sm:text-lg">
+              {title}
+            </h2>
+            <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300">
+              {subtitle}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {items.length === 0 ? (
+        <p className="px-4 py-5 text-sm text-slate-500 dark:text-slate-400">
+          {emptyText}
         </p>
       ) : (
-        <ol className="divide-y divide-gray-100 dark:divide-slate-800">
-          {entries.map((entry, idx) => (
-            <li
-              key={entry.itemID}
-              className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
-                    {`#${idx + 1}`}
-                  </span>
-                  <Link
-                    to={buildRetailItemDataHref(entry.itemID, region)}
-                    className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
-                    {entry.itemName}
-                  </Link>
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+          {items.map((item, index) => {
+            const percentChange =
+              metricsKind === 'quantity'
+                ? item.quantityPercentChange
+                : item.percentChange
+            const metrics =
+              metricsKind === 'quantity'
+                ? renderQuantityMetrics(item)
+                : renderPriceMetrics(item)
+            return (
+              <li key={item.itemID} className="px-4 py-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-xs font-semibold tabular-nums text-slate-400 dark:text-slate-500">
+                        {`#${index + 1}`}
+                      </span>
+                      <Link
+                        to={buildRetailItemDataHref(item.itemID, region)}
+                        className="truncate font-semibold text-blue-700 hover:underline dark:text-blue-400">
+                        {item.itemName}
+                      </Link>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300">
+                      {metrics}
+                    </div>
+                  </div>
+                  <ChangePill percentChange={percentChange} size="md" />
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
-                  <span className="inline-flex items-baseline gap-1">
-                    <GoldAmount value={entry.historicPrice} />
-                    <span aria-hidden="true" className="text-gray-400">
-                      →
-                    </span>
-                    <GoldAmount value={entry.minPrice} />
-                  </span>
-                  <span className="text-gray-400 dark:text-gray-600">•</span>
-                  <span className="inline-flex items-baseline gap-1">
-                    <GoldAmount value={entry.currentMarketValue} />
-                    <span>/day</span>
-                  </span>
-                  <span className="text-gray-400 dark:text-gray-600">•</span>
-                  <span>{`${formatRetailSalesPerDay(
-                    entry.salesPerDay
-                  )} sales/day`}</span>
-                </div>
-              </div>
-              <ChangePill percentChange={entry.percentChange} size="md" />
-            </li>
-          ))}
-        </ol>
+                {showCharts && item.history.length > 0 ? (
+                  <HistoryChart item={item} darkMode={darkMode} />
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
       )}
-    </section>
+    </article>
   )
 }
 
 const BiggestMarketsTable = ({
   markets,
-  region
+  region,
+  historyDays
 }: {
-  markets: ReadonlyArray<RetailEconomyReportItem>
+  markets: readonly RetailEconomyReportItem[]
   region: WoWServerRegion
+  historyDays: number
 }) => (
   <section className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
     <div className="border-b border-blue-200 bg-blue-50/70 px-4 py-3 dark:border-blue-900/60 dark:bg-blue-950/30">
@@ -195,7 +295,9 @@ const BiggestMarketsTable = ({
         Top 10 Biggest Markets
       </h2>
       <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-        {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among retail commodities with ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day, with price movement vs historic average.`}
+        {`Highest estimated daily gold earned (Current Min Price × Est. Daily Sales) among retail commodities with ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day and ≥ ${formatRetailGold(
+          MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
+        )} daily gold volume. Historic avg is the ${historyDays}-day Blizzard commodity min price (Shortage Futures series).`}
       </p>
     </div>
 
@@ -332,9 +434,11 @@ const RetailEconomyReportView = ({
 }: {
   data: RetailEconomyReportLoaderData
 }) => {
+  const { darkmode } = useTypedSelector((state) => state.user)
   const { state: navState } = useNavigation()
   const pendingLoad = navState === 'loading'
   const [clipboardState, setClipboardState] = useState<CopyFeedback>(null)
+  const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
       identityKey: data.region,
@@ -351,6 +455,7 @@ const RetailEconomyReportView = ({
   const regionTitle = getRetailRegionLabel(data.region)
   const canonicalPath = buildRetailEconomyReportPath(data.region)
   const fullMarketshareUrl = buildRetailMarketshareHref(data.region)
+  const days = data.report?.historyDays || RETAIL_ECONOMY_REPORT_HISTORY_DAYS
 
   const resolveShareUrl = () => {
     const base =
@@ -416,11 +521,11 @@ const RetailEconomyReportView = ({
               WoW Retail Commodities Economy Reports
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-              Snapshot of the biggest gold markets and sharpest price moves for{' '}
+              Biggest gold markets plus price and quantity movers for{' '}
               <span className="font-semibold text-blue-700 dark:text-blue-400">
                 {`${regionTitle} Commodities`}
               </span>{' '}
-              {`(${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day).`}
+              {`(${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day), compared to the last ${days} days of Blizzard commodity AH history.`}
             </p>
           </div>
 
@@ -439,8 +544,8 @@ const RetailEconomyReportView = ({
         {clipboardState === 'error' ? (
           <p
             data-pdf-exclude="true"
-            className="mt-2 text-xs text-red-600 dark:text-red-400">
-            Could not access clipboard in this browser context.
+            className="mt-3 text-xs font-medium text-rose-600 dark:text-rose-400">
+            Clipboard access failed in this browser context.
           </p>
         ) : null}
 
@@ -479,8 +584,21 @@ const RetailEconomyReportView = ({
             </div>
           </div>
 
+          <button
+            type="button"
+            aria-pressed={showPriceQuantityCharts}
+            onClick={() => setShowPriceQuantityCharts((current) => !current)}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              showPriceQuantityCharts
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700'
+            }`}>
+            <ChartBarSquareIcon className="h-4 w-4" aria-hidden="true" />
+            Show price vs quantity charts
+          </button>
+
           <span className="text-xs text-gray-500 dark:text-gray-400">
-            Region-wide retail commodities (shared across all realms)
+            Region-wide retail commodities (Shortage Futures Blizzard history)
           </span>
 
           {pendingLoad ? (
@@ -502,38 +620,88 @@ const RetailEconomyReportView = ({
 
       {data.report ? (
         <div className={pendingLoad ? 'opacity-60 transition-opacity' : ''}>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <MoverListCard
-              heading="Top 5 Spiking"
-              description={`Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs regional historic average price`}
-              entries={data.report.topSpiking}
-              direction="up"
-              region={data.region}
-              emptyNotice={`No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking in price in this region right now.`}
-            />
-            <MoverListCard
-              heading="Top 5 Crashing"
-              description={`Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs regional historic average price`}
-              entries={data.report.topCrashing}
-              direction="down"
-              region={data.region}
-              emptyNotice={`No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing in price in this region right now.`}
-            />
-          </div>
+          {(
+            [
+              {
+                key: 'price',
+                cards: [
+                  {
+                    title: 'Top 5 Spiking',
+                    subtitle: `Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs ${days}-day Blizzard commodity min price`,
+                    items: data.report.topSpiking,
+                    tone: 'spiking' as const,
+                    emptyText: `No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking vs the last ${days} days of Blizzard prices right now.`,
+                    metricsKind: 'price' as const
+                  },
+                  {
+                    title: 'Top 5 Crashing',
+                    subtitle: `Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs ${days}-day Blizzard commodity min price`,
+                    items: data.report.topCrashing,
+                    tone: 'crashing' as const,
+                    emptyText: `No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing vs the last ${days} days of Blizzard prices right now.`,
+                    metricsKind: 'price' as const
+                  }
+                ]
+              },
+              {
+                key: 'quantity',
+                cards: [
+                  {
+                    title: 'Top 5 Quantity Surplus',
+                    subtitle: `Regional supply rising fastest vs ${days}-day Blizzard average — surplus that may pressure prices down`,
+                    items: data.report.topQuantitySurplus,
+                    tone: 'surplus' as const,
+                    emptyText: `No active commodities show a clear quantity surplus vs the last ${days} days right now.`,
+                    metricsKind: 'quantity' as const
+                  },
+                  {
+                    title: 'Top 5 Quantity Shortage',
+                    subtitle: `Regional supply falling fastest vs ${days}-day Blizzard average — shortages that may lift prices soon`,
+                    items: data.report.topQuantityShortage,
+                    tone: 'shortage' as const,
+                    emptyText: `No active commodities show a clear quantity shortage vs the last ${days} days right now.`,
+                    metricsKind: 'quantity' as const
+                  }
+                ]
+              }
+            ] as const
+          ).map((group, groupIndex) => (
+            <div
+              key={group.key}
+              className={`grid grid-cols-1 gap-6 lg:grid-cols-2${
+                groupIndex > 0 ? ' mt-6' : ''
+              }`}>
+              {group.cards.map((card) => (
+                <MoverCard
+                  key={card.title}
+                  title={card.title}
+                  subtitle={card.subtitle}
+                  items={card.items}
+                  tone={card.tone}
+                  region={data.region}
+                  emptyText={card.emptyText}
+                  darkMode={darkmode}
+                  metricsKind={card.metricsKind}
+                  showCharts={showPriceQuantityCharts}
+                />
+              ))}
+            </div>
+          ))}
 
           <BiggestMarketsTable
             markets={data.report.topMarkets}
             region={data.region}
+            historyDays={days}
           />
 
           <footer className="mt-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-gray-400">
-            {`Computed from the top ${
-              data.totalItemsEvaluated ?? 0
-            } region-wide retail commodities matching ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${regionTitle}. Top 5 Crashing & Spiking also require ≥ ${formatRetailGold(
+            {`Computed from ${
+              data.totalItemsEvaluated ?? data.report.totalItemsEvaluated
+            } region-wide retail commodities matching ≥ ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY} est. sales/day on ${regionTitle}. Price crashing/spiking and quantity surplus/shortage compare live AH data to the last ${days} days of Blizzard commodity history (same series as Commodity Shortage Futures). Activity filters still use regional TSM sale rates. Top movers also require ≥ ${formatRetailGold(
               MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD
-            )} historic price and ≥ ${formatRetailGold(
+            )} Blizzard historic price and ≥ ${formatRetailGold(
               MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
-            )} daily gold volume to filter out low-value noise.`}
+            )} daily gold volume.`}
           </footer>
         </div>
       ) : null}

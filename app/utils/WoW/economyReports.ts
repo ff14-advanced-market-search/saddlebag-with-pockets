@@ -1,22 +1,28 @@
-import type { WoWMarketState, WoWServerRegion } from '~/requests/WoW/types'
+import type {
+  RetailEconomyReportItem,
+  RetailEconomyReportPayload
+} from '~/requests/WoW/EconomyReports'
+import type { WoWServerRegion } from '~/requests/WoW/types'
 
 export const RETAIL_ECONOMY_REPORTS_PATH = '/wow/economy-reports'
 export const RETAIL_TOP_MARKETS_LIMIT = 10
 export const RETAIL_TOP_MOVERS_LIMIT = 5
 export const RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY = 100
+export const RETAIL_ECONOMY_REPORT_HISTORY_DAYS = 14
+export const RETAIL_ECONOMY_REPORT_HISTORY_HOURS = 336
 
 /**
  * Active-commodity eligibility thresholds for Top 5 Crashing / Spiking lists so
- * sub-silver junk and low-volume outliers do not dominate % changes.
+ * sub-silver junk and tiny markets do not dominate % changes.
  */
 export const MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD = 0.1
 export const MIN_RETAIL_MOVER_SALES_PER_DAY =
   RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY
-export const MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD = 100
+export const MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD = 1_000_000
 
 /**
- * Default regional connected realm IDs passed alongside `commodity: true`
- * since retail commodities are region-wide.
+ * Default regional connected realm IDs used for item-data deep links since
+ * retail commodities are region-wide.
  */
 export const DEFAULT_RETAIL_COMMODITY_REALM_ID: Record<
   WoWServerRegion,
@@ -26,92 +32,7 @@ export const DEFAULT_RETAIL_COMMODITY_REALM_ID: Record<
   EU: 604
 }
 
-export interface RetailEconomyReportItem {
-  itemID: number
-  itemName: string
-  minPrice: number
-  historicPrice: number
-  salesPerDay: number
-  currentMarketValue: number
-  historicMarketValue: number
-  percentChange: number
-  state: WoWMarketState
-  item_class: number
-  item_subclass: number
-  avgQuantity?: number
-  currentQuantity?: number
-  currentVsAvgQuantityPercent?: number
-  quantityState?: WoWMarketState
-}
-
-export interface RetailEconomyReport {
-  topMarkets: Array<RetailEconomyReportItem>
-  topCrashing: Array<RetailEconomyReportItem>
-  topSpiking: Array<RetailEconomyReportItem>
-  eligibleMoverCount: number
-}
-
-export type RetailCommoditiesParsedResponse =
-  | { data: Array<RetailEconomyReportItem> }
-  | { exception: string }
-
-const VALID_MARKET_STATES = new Set<WoWMarketState>([
-  'spiking',
-  'increasing',
-  'stable',
-  'decreasing',
-  'crashing'
-])
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-
-const isMarketState = (value: unknown): value is WoWMarketState =>
-  typeof value === 'string' && VALID_MARKET_STATES.has(value as WoWMarketState)
-
-const isRetailEconomyReportItem = (
-  value: unknown
-): value is RetailEconomyReportItem => {
-  if (!isRecord(value)) return false
-  return (
-    typeof value.itemID === 'number' &&
-    typeof value.itemName === 'string' &&
-    typeof value.minPrice === 'number' &&
-    typeof value.historicPrice === 'number' &&
-    typeof value.salesPerDay === 'number' &&
-    typeof value.currentMarketValue === 'number' &&
-    typeof value.historicMarketValue === 'number' &&
-    typeof value.percentChange === 'number' &&
-    isMarketState(value.state) &&
-    typeof value.item_class === 'number' &&
-    typeof value.item_subclass === 'number'
-  )
-}
-
-export const parseRetailCommoditiesResponse = (
-  body: unknown
-): RetailCommoditiesParsedResponse => {
-  if (!isRecord(body)) {
-    return { exception: 'Invalid retail marketshare response' }
-  }
-  if ('exception' in body && typeof body.exception === 'string') {
-    const trimmed = body.exception.trim()
-    return {
-      exception:
-        trimmed.length > 0
-          ? trimmed
-          : 'Unable to load retail WoW commodity market data.'
-    }
-  }
-  if ('data' in body && Array.isArray(body.data)) {
-    const validItems = body.data.filter(isRetailEconomyReportItem)
-    if (validItems.length === 0 && body.data.length > 0) {
-      return { exception: 'Invalid retail marketshare item data' }
-    }
-    return { data: validItems }
-  }
-  return { exception: 'Invalid retail marketshare response' }
-}
+export type RetailEconomyReport = RetailEconomyReportPayload
 
 export const normalizeRetailRegion = (
   value: string | null
@@ -157,81 +78,6 @@ export const buildRetailEconomyReportPdfFilename = (
   return `wow-retail-commodities-economy-report-${region.toLowerCase()}-${isoDate}.pdf`
 }
 
-export const isEligibleRetailPriceMover = (
-  item: RetailEconomyReportItem
-): boolean => {
-  if (
-    !Number.isFinite(item.percentChange) ||
-    !Number.isFinite(item.minPrice) ||
-    !Number.isFinite(item.historicPrice) ||
-    !Number.isFinite(item.salesPerDay) ||
-    !Number.isFinite(item.currentMarketValue) ||
-    !Number.isFinite(item.historicMarketValue)
-  ) {
-    return false
-  }
-
-  return (
-    item.minPrice > 0 &&
-    item.historicPrice >= MIN_RETAIL_MOVER_HISTORIC_PRICE_GOLD &&
-    item.salesPerDay >= MIN_RETAIL_MOVER_SALES_PER_DAY &&
-    Math.max(item.currentMarketValue, item.historicMarketValue) >=
-      MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
-  )
-}
-
-const rankRetailMovers = (
-  eligible: ReadonlyArray<RetailEconomyReportItem>,
-  direction: 'up' | 'down'
-): Array<RetailEconomyReportItem> => {
-  const isUp = direction === 'up'
-  return eligible
-    .filter((entry) =>
-      isUp ? entry.percentChange > 0 : entry.percentChange < 0
-    )
-    .sort((a, b) => {
-      const pctDiff = isUp
-        ? b.percentChange - a.percentChange
-        : a.percentChange - b.percentChange
-      if (pctDiff !== 0) return pctDiff
-      const volumeDiff = isUp
-        ? b.currentMarketValue - a.currentMarketValue
-        : b.historicMarketValue - a.historicMarketValue
-      return volumeDiff || b.salesPerDay - a.salesPerDay || a.itemID - b.itemID
-    })
-    .slice(0, RETAIL_TOP_MOVERS_LIMIT)
-}
-
-export const buildRetailEconomyReport = (
-  items: ReadonlyArray<RetailEconomyReportItem>
-): RetailEconomyReport => {
-  const topMarkets = items
-    .filter(
-      (entry) =>
-        Number.isFinite(entry.currentMarketValue) &&
-        entry.currentMarketValue > 0 &&
-        Number.isFinite(entry.salesPerDay) &&
-        entry.salesPerDay >= RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY
-    )
-    .sort(
-      (a, b) =>
-        b.currentMarketValue - a.currentMarketValue ||
-        b.historicMarketValue - a.historicMarketValue ||
-        b.salesPerDay - a.salesPerDay ||
-        a.itemID - b.itemID
-    )
-    .slice(0, RETAIL_TOP_MARKETS_LIMIT)
-
-  const eligibleMovers = items.filter(isEligibleRetailPriceMover)
-
-  return {
-    topMarkets,
-    topCrashing: rankRetailMovers(eligibleMovers, 'down'),
-    topSpiking: rankRetailMovers(eligibleMovers, 'up'),
-    eligibleMoverCount: eligibleMovers.length
-  }
-}
-
 export const formatRetailGold = (goldAmount: number): string => {
   if (!Number.isFinite(goldAmount)) return '—'
   const rounded = Math.round(goldAmount * 100) / 100
@@ -259,10 +105,15 @@ export const formatRetailSalesPerDay = (salesPerDay: number): string => {
   })
 }
 
-const appendMoverSummarySection = (
-  lines: Array<string>,
+export const formatRetailQuantity = (quantity: number): string => {
+  if (!Number.isFinite(quantity)) return '—'
+  return Math.round(quantity).toLocaleString('en-US')
+}
+
+const appendPriceMoverSummarySection = (
+  lines: string[],
   heading: string,
-  entries: ReadonlyArray<RetailEconomyReportItem>
+  entries: readonly RetailEconomyReportItem[]
 ) => {
   if (entries.length === 0) return
   lines.push(heading)
@@ -278,6 +129,25 @@ const appendMoverSummarySection = (
   lines.push('')
 }
 
+const appendQuantityMoverSummarySection = (
+  lines: string[],
+  heading: string,
+  entries: readonly RetailEconomyReportItem[]
+) => {
+  if (entries.length === 0) return
+  lines.push(heading)
+  entries.forEach((entry, idx) => {
+    lines.push(
+      `${idx + 1}. ${entry.itemName}: qty ${formatRetailQuantity(
+        entry.avgQuantity
+      )} -> ${formatRetailQuantity(
+        entry.regionalQuantity
+      )} (${formatRetailPercentChange(entry.quantityPercentChange)})`
+    )
+  })
+  lines.push('')
+}
+
 export const formatRetailEconomyReportSummary = ({
   region,
   report,
@@ -288,14 +158,28 @@ export const formatRetailEconomyReportSummary = ({
   shareUrl: string
 }): string => {
   const regionLabel = getRetailRegionLabel(region)
-  const lines: Array<string> = [
+  const days = report.historyDays || RETAIL_ECONOMY_REPORT_HISTORY_DAYS
+  const lines: string[] = [
     `WoW Retail Commodities Economy Report — ${regionLabel}`,
-    `Minimum ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day`,
+    `Minimum ${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day and ≥ ${formatRetailGold(
+      MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD
+    )} daily gold volume`,
+    `Price & quantity vs last ${days} days of Blizzard commodity AH history (Shortage Futures series)`,
     ''
   ]
 
-  appendMoverSummarySection(lines, 'Top 5 Spiking:', report.topSpiking)
-  appendMoverSummarySection(lines, 'Top 5 Crashing:', report.topCrashing)
+  appendPriceMoverSummarySection(lines, 'Top 5 Spiking:', report.topSpiking)
+  appendPriceMoverSummarySection(lines, 'Top 5 Crashing:', report.topCrashing)
+  appendQuantityMoverSummarySection(
+    lines,
+    'Top 5 Quantity Surplus:',
+    report.topQuantitySurplus
+  )
+  appendQuantityMoverSummarySection(
+    lines,
+    'Top 5 Quantity Shortage:',
+    report.topQuantityShortage
+  )
 
   if (report.topMarkets.length > 0) {
     lines.push('Top 10 Biggest Markets (Daily Gold Earned):')
