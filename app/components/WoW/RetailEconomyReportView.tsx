@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigation } from '@remix-run/react'
 import {
   ArrowDownTrayIcon,
@@ -193,8 +193,7 @@ const MoverCard = ({
   region,
   emptyText,
   darkMode,
-  percentKey,
-  renderMetrics
+  metricsKind
 }: {
   title: string
   subtitle: string
@@ -203,10 +202,17 @@ const MoverCard = ({
   region: WoWServerRegion
   emptyText: string
   darkMode: boolean
-  percentKey: 'percentChange' | 'quantityPercentChange'
-  renderMetrics: (...args: [RetailEconomyReportItem]) => ReactNode
+  metricsKind: 'price' | 'quantity'
 }) => {
-  const { headerAccent, iconAccent, rising } = MOVER_TONES[tone]
+  const toneStyles =
+    tone === 'spiking'
+      ? MOVER_TONES.spiking
+      : tone === 'crashing'
+      ? MOVER_TONES.crashing
+      : tone === 'surplus'
+      ? MOVER_TONES.surplus
+      : MOVER_TONES.shortage
+  const { headerAccent, iconAccent, rising } = toneStyles
   const Icon = rising ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
 
   return (
@@ -233,9 +239,13 @@ const MoverCard = ({
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {items.map((item, index) => {
             const percentChange =
-              percentKey === 'quantityPercentChange'
+              metricsKind === 'quantity'
                 ? item.quantityPercentChange
                 : item.percentChange
+            const metrics =
+              metricsKind === 'quantity'
+                ? renderQuantityMetrics(item)
+                : renderPriceMetrics(item)
             return (
               <li key={item.itemID} className="px-4 py-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -251,7 +261,7 @@ const MoverCard = ({
                       </Link>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300">
-                      {renderMetrics(item)}
+                      {metrics}
                     </div>
                   </div>
                   <ChangePill percentChange={percentChange} size="md" />
@@ -603,8 +613,7 @@ const RetailEconomyReportView = ({
                     items: data.report.topSpiking,
                     tone: 'spiking' as const,
                     emptyText: `No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking vs the last ${days} days of Blizzard prices right now.`,
-                    percentKey: 'percentChange' as const,
-                    renderMetrics: renderPriceMetrics
+                    metricsKind: 'price' as const
                   },
                   {
                     title: 'Top 5 Crashing',
@@ -612,8 +621,7 @@ const RetailEconomyReportView = ({
                     items: data.report.topCrashing,
                     tone: 'crashing' as const,
                     emptyText: `No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing vs the last ${days} days of Blizzard prices right now.`,
-                    percentKey: 'percentChange' as const,
-                    renderMetrics: renderPriceMetrics
+                    metricsKind: 'price' as const
                   }
                 ]
               },
@@ -626,8 +634,7 @@ const RetailEconomyReportView = ({
                     items: data.report.topQuantitySurplus,
                     tone: 'surplus' as const,
                     emptyText: `No active commodities show a clear quantity surplus vs the last ${days} days right now.`,
-                    percentKey: 'quantityPercentChange' as const,
-                    renderMetrics: renderQuantityMetrics
+                    metricsKind: 'quantity' as const
                   },
                   {
                     title: 'Top 5 Quantity Shortage',
@@ -635,8 +642,7 @@ const RetailEconomyReportView = ({
                     items: data.report.topQuantityShortage,
                     tone: 'shortage' as const,
                     emptyText: `No active commodities show a clear quantity shortage vs the last ${days} days right now.`,
-                    percentKey: 'quantityPercentChange' as const,
-                    renderMetrics: renderQuantityMetrics
+                    metricsKind: 'quantity' as const
                   }
                 ]
               }
@@ -657,8 +663,7 @@ const RetailEconomyReportView = ({
                   region={data.region}
                   emptyText={card.emptyText}
                   darkMode={darkmode}
-                  percentKey={card.percentKey}
-                  renderMetrics={card.renderMetrics}
+                  metricsKind={card.metricsKind}
                 />
               ))}
             </div>
