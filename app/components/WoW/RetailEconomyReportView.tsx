@@ -139,7 +139,7 @@ const HistoryChart = ({
   }
 
   return (
-    <div className="mt-3 overflow-hidden rounded-lg border border-gray-100 dark:border-slate-800">
+    <div className="mt-2 rounded-md border border-slate-200/80 p-1 dark:border-slate-700/80">
       <WeeklyPriceQuantityChart
         weeklyData={item.history}
         darkMode={darkMode}
@@ -209,28 +209,27 @@ const MoverCard = ({
   const Icon = rising ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <div className={`border-b px-4 py-3 ${headerAccent}`}>
-        <div className="flex items-center gap-2">
-          <Icon
-            className={`h-5 w-5 shrink-0 ${iconAccent}`}
-            aria-hidden="true"
-          />
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-            {title}
-          </h2>
+    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <header className={`border-b px-4 py-3 ${headerAccent}`}>
+        <div className="flex items-start gap-2">
+          <Icon className={`mt-0.5 h-5 w-5 ${iconAccent}`} aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white sm:text-lg">
+              {title}
+            </h2>
+            <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300">
+              {subtitle}
+            </p>
+          </div>
         </div>
-        <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-          {subtitle}
-        </p>
-      </div>
+      </header>
 
       {items.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
+        <p className="px-4 py-5 text-sm text-slate-500 dark:text-slate-400">
           {emptyText}
         </p>
       ) : (
-        <ol className="divide-y divide-gray-100 dark:divide-slate-800">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {items.map((item, index) => {
             const percentChange =
               percentKey === 'quantityPercentChange'
@@ -238,10 +237,10 @@ const MoverCard = ({
                 : item.percentChange
             return (
               <li key={item.itemID} className="px-4 py-3">
-                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 space-y-1">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tabular-nums">
+                      <span className="text-xs font-semibold tabular-nums text-slate-400 dark:text-slate-500">
                         {`#${index + 1}`}
                       </span>
                       <Link
@@ -250,7 +249,7 @@ const MoverCard = ({
                         {item.itemName}
                       </Link>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300">
                       {renderMetrics(item)}
                     </div>
                   </div>
@@ -262,9 +261,9 @@ const MoverCard = ({
               </li>
             )
           })}
-        </ol>
+        </ul>
       )}
-    </section>
+    </article>
   )
 }
 
@@ -529,8 +528,8 @@ const RetailEconomyReportView = ({
         {clipboardState === 'error' ? (
           <p
             data-pdf-exclude="true"
-            className="mt-2 text-xs text-red-600 dark:text-red-400">
-            Could not access clipboard in this browser context.
+            className="mt-3 text-xs font-medium text-rose-600 dark:text-rose-400">
+            Clipboard access failed in this browser context.
           </p>
         ) : null}
 
