@@ -204,7 +204,7 @@ const MoverCard = ({
   emptyText: string
   darkMode: boolean
   percentKey: 'percentChange' | 'quantityPercentChange'
-  renderMetrics: (item: RetailEconomyReportItem) => ReactNode
+  renderMetrics: (...args: [RetailEconomyReportItem]) => ReactNode
 }) => {
   const { headerAccent, iconAccent, rising } = MOVER_TONES[tone]
   const Icon = rising ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
