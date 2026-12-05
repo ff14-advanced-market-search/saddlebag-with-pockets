@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   ActionFunction,
   LoaderFunction,
@@ -349,6 +349,8 @@ export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
   const loaderQueryKey = foreverLoaderQueryKey(loaderData)
   const [searchParams, setSearchParams] = useState<TForm>({ ...loaderData })
   const [formKey, setFormKey] = useState(loaderQueryKey)
+  const syncedUrlLoaderQueryKey = useRef<string | null>(null)
+  const syncedUrlLocationKey = useRef<string | null>(null)
   const results = useActionData<ForeverToolActionResponse<TRow>>()
   const loading = transition.state === 'submitting'
 
@@ -361,16 +363,31 @@ export const useForeverToolForm = <TForm extends Record<string, string>, TRow>(
     if (typeof window === 'undefined') {
       return
     }
-    // Normalize address bar on navigation (location.key), including cases where
-    // the loader query key is unchanged after normalization (e.g. ?region=us → NA).
-    // Revalidation keeps the same location.key, so pending edits stay intact.
+
+    const loaderQueryChanged =
+      syncedUrlLoaderQueryKey.current !== loaderQueryKey
+    const locationChanged = syncedUrlLocationKey.current !== location.key
+
+    syncedUrlLoaderQueryKey.current = loaderQueryKey
+    syncedUrlLocationKey.current = location.key
+
+    // Unchanged-query revalidation: neither key moves → leave URL/edits alone.
+    if (!loaderQueryChanged && !locationChanged) {
+      return
+    }
+
+    // Semantic loader change (settings sync / back-forward with new values /
+    // first load): canonical loaderData (e.g. region=us → NA).
+    // location.key-only change (submit finish or non-canonical nav that
+    // normalizes to the same query): keep the form-shown searchParams so
+    // edits made while submit was pending are not clobbered.
+    const urlParams = loaderQueryChanged ? loaderData : searchParams
     window.history.replaceState(
       window.history.state,
       '',
-      getActionUrl(pageUrl, loaderData)
+      getActionUrl(pageUrl, urlParams)
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- navigation via location.key; not loaderData identity
-  }, [location.key, pageUrl])
+  }, [loaderQueryKey, location.key, pageUrl, loaderData, searchParams])
 
   const handleFormChange = (name: string, value: string) => {
     handleSearchParamChange(name, value)
