@@ -37,8 +37,24 @@ export const formatForeverGoldAxis: FormatNumberFn = (amount) =>
     maximumFractionDigits: 4
   })
 
-const hourlyCategory = (index: number, length: number, now: Date) =>
-  format(subHours(now, length - index), 'MM/dd h aaaa')
+/**
+ * Wall-clock hours between Retail sample indexes.
+ * Default 1 = hourly. Retail every-other-hour series uses 2 so ~168
+ * points span ~14 days instead of ~7.
+ */
+const normalizeHoursPerPoint = (hoursPerPoint: number) =>
+  Number.isFinite(hoursPerPoint) && hoursPerPoint > 0 ? hoursPerPoint : 1
+
+const hourlyCategory = (
+  index: number,
+  length: number,
+  now: Date,
+  hoursPerPoint: number
+) =>
+  format(
+    subHours(now, (length - index) * normalizeHoursPerPoint(hoursPerPoint)),
+    'MM/dd h aaaa'
+  )
 
 /** Label daily samples from UTC day buckets so all timezones see the same date. */
 const dailyCategory = (index: number, length: number, now: Date) => {
@@ -56,19 +72,22 @@ const categoryForInterval = (
   sampleInterval: PriceQuantitySampleInterval,
   index: number,
   length: number,
-  now: Date
+  now: Date,
+  hoursPerPoint: number
 ) =>
   sampleInterval === 'daily'
     ? dailyCategory(index, length, now)
-    : hourlyCategory(index, length, now)
+    : hourlyCategory(index, length, now, hoursPerPoint)
 
-const categoriesForSeries = (
+/** Pure category builder — exported for unit tests. */
+export const buildItemHistoryCategories = (
   sampleInterval: PriceQuantitySampleInterval,
   seriesLength: number,
-  now: Date
+  now: Date,
+  hoursPerPoint = 1
 ) =>
   Array.from({ length: seriesLength }, (_, index) =>
-    categoryForInterval(sampleInterval, index, seriesLength, now)
+    categoryForInterval(sampleInterval, index, seriesLength, now, hoursPerPoint)
   )
 
 // Contextual `this` comes from Highcharts formatter types — module-level, not an SFC.
@@ -191,8 +210,13 @@ export interface ItemHistoryChartsProps {
   priceTimeData: ChartSample[]
   quantityTimeData: ChartSample[]
   darkmode: boolean
-  /** Retail item-data is hourly; Forever commodity history is daily (~14d). */
+  /** Retail item-data is hourly (or bi-hourly); Forever commodity history is daily (~14d). */
   sampleInterval?: PriceQuantitySampleInterval
+  /**
+   * Hours of wall-clock time per Retail sample index (hourly path only).
+   * Forever daily charts ignore this. Retail every-other-hour series use 2.
+   */
+  hoursPerPoint?: number
   /** Price axis / tooltip formatter. Forever should pass copper-precision gold. */
   formatPrice?: FormatNumberFn
   formatQuantity?: FormatNumberFn
@@ -208,6 +232,7 @@ export default function ItemHistoryCharts({
   quantityTimeData,
   darkmode,
   sampleInterval = 'hourly',
+  hoursPerPoint = 1,
   formatPrice = formatDefaultNumber,
   formatQuantity = formatDefaultNumber
 }: Readonly<ItemHistoryChartsProps>) {
@@ -312,15 +337,17 @@ export default function ItemHistoryCharts({
   }
 
   const now = new Date()
-  const priceCategories = categoriesForSeries(
+  const priceCategories = buildItemHistoryCategories(
     sampleInterval,
     priceTimeData.length,
-    now
+    now,
+    hoursPerPoint
   )
-  const quantityCategories = categoriesForSeries(
+  const quantityCategories = buildItemHistoryCategories(
     sampleInterval,
     quantityTimeData.length,
-    now
+    now,
+    hoursPerPoint
   )
 
   return (

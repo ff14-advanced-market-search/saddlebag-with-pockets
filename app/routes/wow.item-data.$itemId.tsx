@@ -309,6 +309,7 @@ export default function Index() {
           quantityTimeData={listing.quantityTimeData}
           darkmode={darkmode}
           sampleInterval="hourly"
+          hoursPerPoint={2}
         />
 
         {/* Auctionhouse Listings Table or Out of Stock */}
