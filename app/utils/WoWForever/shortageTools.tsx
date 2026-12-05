@@ -64,12 +64,16 @@ export const parseFloatString = z
   .min(1)
   .transform((value) => Number.parseFloat(value))
 
-export type ForeverItemLinkRenderer = {
-  bivarianceHack(itemId: number): ReactNode
-}['bivarianceHack']
-export type ForeverFormChangeHandler = {
-  bivarianceHack(name: string, value: string): void
-}['bivarianceHack']
+export type ForeverItemLinkRenderer = (
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+  itemId: number
+) => ReactNode
+export type ForeverFormChangeHandler = (
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+  name: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+  value: string
+) => void
 
 export const normalizeForeverRegion = (
   value: string | null | undefined
@@ -255,9 +259,10 @@ interface ForeverToolValidatedFields {
   [key: string]: unknown
 }
 
-type ForeverToolApiCaller = {
-  bivarianceHack(fields: ForeverToolValidatedFields): Promise<Response>
-}['bivarianceHack']
+type ForeverToolApiCaller = (
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+  fields: ForeverToolValidatedFields
+) => Promise<Response>
 
 /**
  * Shared Forever commodity-tool action: zod parse → API call → typed JSON result.

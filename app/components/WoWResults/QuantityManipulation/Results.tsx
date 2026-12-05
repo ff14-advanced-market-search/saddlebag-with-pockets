@@ -50,7 +50,10 @@ export interface ManipulationResultsOptions {
   hideUndermine?: boolean
   hideRetailItemDataLink?: boolean
   sampleInterval?: PriceQuantitySampleInterval
-  renderItemLink?(itemId: number): ReactNode
+  renderItemLink?: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+    itemId: number
+  ) => ReactNode
 }
 
 interface ManipulationResultsProps {
@@ -87,7 +90,10 @@ export const Results = ({
 interface ManipulationTableProps {
   results: ManipulationResponse
   options?: ManipulationResultsOptions
-  onRowPress(chart: ChartSeries | null): void
+  onRowPress: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+    chart: ChartSeries | null
+  ) => void
 }
 
 const ManipulationTable = ({
@@ -122,10 +128,11 @@ const ManipulationTable = ({
   ]
 
   if (options?.renderItemLink) {
+    const renderItemLink = options.renderItemLink
     columnList.push({
       columnId: 'item_id',
       header: 'Item Data',
-      accessor: itemLinkColumnAccessor(options.renderItemLink)
+      accessor: itemLinkColumnAccessor((itemId) => renderItemLink(itemId))
     })
   } else if (!options?.hideRetailItemDataLink) {
     columnList.push({

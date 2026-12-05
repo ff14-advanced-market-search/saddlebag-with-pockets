@@ -47,7 +47,10 @@ export interface ShortageResultsOptions {
   sortingOrder?: SortOrder<Prediction>[]
   hideUndermine?: boolean
   sampleInterval?: PriceQuantitySampleInterval
-  renderItemLink?(itemId: number): ReactNode
+  renderItemLink?: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+    itemId: number
+  ) => ReactNode
 }
 
 interface ShortageResultsProps {
@@ -84,7 +87,10 @@ export const Results = ({
 interface PredictionTableProps {
   results: PredictionResponse
   options?: ShortageResultsOptions
-  onRowPress(chart: ChartSeries | null): void
+  onRowPress: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+    chart: ChartSeries | null
+  ) => void
 }
 
 const PredictionTable = ({
@@ -127,10 +133,11 @@ const PredictionTable = ({
   ]
 
   if (options?.renderItemLink) {
+    const renderItemLink = options.renderItemLink
     columnList.push({
       columnId: 'item_id',
       header: 'Item Data',
-      accessor: itemLinkColumnAccessor(options.renderItemLink)
+      accessor: itemLinkColumnAccessor((itemId) => renderItemLink(itemId))
     })
   }
 

@@ -1,6 +1,6 @@
 import type { WoWForeverRegion } from '~/utils/WoWForever'
 import type { ErrorResponse } from '~/requests/WoW/QuantityManipulation'
-import { postForeverJson } from './postForeverJson'
+import { postForeverQuantityManipulation } from './postForeverJson'
 
 export type {
   ManipulationItem,
@@ -33,7 +33,7 @@ const WoWForeverQuantityManipulation = async ({
   itemSubClass,
   region
 }: ForeverQuantityManipulationProps): Promise<Response> => {
-  const response = await postForeverJson('quantity-manipulation', {
+  const response = await postForeverQuantityManipulation({
     region,
     itemQuality,
     historicPrice,

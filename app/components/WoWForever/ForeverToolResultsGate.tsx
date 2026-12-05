@@ -10,10 +10,12 @@ interface ForeverToolResultsGateProps<TRow> {
   results: ForeverToolActionSuccess<TRow>
   pageUrl: string
   emptyTitle: string
-  children(
+  children: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     success: ForeverToolActionSuccess<TRow>,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     renderItemLink: ForeverItemLinkRenderer
-  ): ReactNode
+  ) => ReactNode
 }
 
 /**

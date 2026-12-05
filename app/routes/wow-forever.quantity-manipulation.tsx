@@ -21,7 +21,7 @@ import { parseStringToNumber } from '~/utils/zodHelpers'
 
 const PAGE_URL = '/wow-forever/quantity-manipulation'
 
-type FormValues = {
+interface FormValues extends Record<string, string> {
   historicPrice: string
   salesPerDay: string
   minQuantityChangePercent: string

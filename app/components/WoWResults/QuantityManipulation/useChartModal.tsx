@@ -26,7 +26,9 @@ export const useChartModal = (
             ? 'Daily Price & Quantity'
             : 'Weekly Price & Quantity'
         }
-        onClose={() => setChartData(null)}>
+        onClose={() => {
+          setChartData(null)
+        }}>
         <div className="min-w-72 sm:min-w-96 md:min-w-[640px] lg:min-w-[800px]">
           <PriceQuantityLineChart
             itemName={chartData.title}

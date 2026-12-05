@@ -20,14 +20,18 @@ interface ForeverCommodityToolPageProps<
   pageDescription: string
   tip: string
   emptyTitle: string
-  renderResults(
+  renderResults: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     success: ForeverToolActionSuccess<TRow>,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     renderItemLink: ForeverItemLinkRenderer
-  ): ReactNode
-  children(
+  ) => ReactNode
+  children: (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     loaderData: TForm,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     handleFormChange: ForeverFormChangeHandler
-  ): ReactNode
+  ) => ReactNode
 }
 
 /**

@@ -13,7 +13,7 @@ export interface ChartSeries {
   title: string
 }
 
-export type SortOrder<Row extends object = object> = {
+export interface SortOrder<Row extends object = object> {
   id: keyof Row & string
   desc: boolean
 }
@@ -51,11 +51,14 @@ export const formatMultiplierCell = (value: unknown) => {
   return <p>{Number.isFinite(num) ? `${num.toFixed(2)}x` : '0.00x'}</p>
 }
 
+type ItemLinkFn = (
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
+  itemId: number
+) => ReactNode
+
 /** Module-level accessor so item-link cells stay JSX.Element|null without nested components. */
 export const itemLinkColumnAccessor =
-  <Row extends { item_id: number }>(
-    renderItemLink: (itemId: number) => ReactNode
-  ) =>
+  <Row extends { item_id: number }>(renderItemLink: ItemLinkFn) =>
   ({ row }: { row: Row }): JSX.Element | null =>
     <>{renderItemLink(row.item_id) ?? null}</>
 

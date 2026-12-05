@@ -1,5 +1,5 @@
 import type { WoWForeverRegion } from '~/utils/WoWForever'
-import { postForeverJson } from './postForeverJson'
+import { postForeverCommodityFutures } from './postForeverJson'
 
 export type {
   Prediction,
@@ -27,7 +27,7 @@ const WoWForeverShortagePredictor = async ({
   desiredPriceVsAvgPercent,
   desiredQuantityVsAvgPercent
 }: ForeverShortagePredictorProps): Promise<Response> =>
-  postForeverJson('commodityfutures', {
+  postForeverCommodityFutures({
     desired_avg_price: desiredAvgPrice,
     desired_sales_per_day: desiredSalesPerDay,
     itemQuality,

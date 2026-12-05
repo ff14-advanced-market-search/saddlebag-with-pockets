@@ -1,19 +1,8 @@
 import { address, UserAgent } from '~/requests/client/config'
 import { WOW_DISCORD_CONSENT } from '~/constants/wowDiscordConsent'
 
-export type ForeverJsonEndpoint = 'commodityfutures' | 'quantity-manipulation'
-
-const FOREVER_JSON_URLS: Record<ForeverJsonEndpoint, string> = {
-  commodityfutures: `${address}/api/wow/forever/commodityfutures`,
-  'quantity-manipulation': `${address}/api/wow/forever/quantity-manipulation`
-}
-
-/** Shared Forever authenticated JSON POST helper (fixed endpoint allowlist). */
-export const postForeverJson = async (
-  endpoint: ForeverJsonEndpoint,
-  body: Record<string, unknown>
-): Promise<Response> => {
-  return fetch(FOREVER_JSON_URLS[endpoint], {
+const postJson = async (url: string, body: Record<string, unknown>) =>
+  fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -24,4 +13,15 @@ export const postForeverJson = async (
       ...body
     })
   })
-}
+
+/** Forever commodity-futures authenticated JSON POST. */
+export const postForeverCommodityFutures = (
+  body: Record<string, unknown>
+): Promise<Response> =>
+  postJson(`${address}/api/wow/forever/commodityfutures`, body)
+
+/** Forever quantity-manipulation authenticated JSON POST. */
+export const postForeverQuantityManipulation = (
+  body: Record<string, unknown>
+): Promise<Response> =>
+  postJson(`${address}/api/wow/forever/quantity-manipulation`, body)
