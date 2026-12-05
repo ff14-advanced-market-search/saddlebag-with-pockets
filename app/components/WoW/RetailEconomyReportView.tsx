@@ -56,34 +56,33 @@ const TABLE_COLUMNS: { label: string; align: 'left' | 'right' }[] = [
   { label: 'Est. Sales/Day', align: 'right' }
 ]
 
-const MOVER_TONES: Record<
-  MoverTone,
-  { headerAccent: string; iconAccent: string; rising: boolean }
-> = {
-  spiking: {
-    headerAccent:
-      'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40',
-    iconAccent: 'text-emerald-600 dark:text-emerald-400',
-    rising: true
-  },
-  crashing: {
-    headerAccent:
-      'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40',
-    iconAccent: 'text-red-600 dark:text-red-400',
-    rising: false
-  },
-  surplus: {
-    headerAccent:
-      'border-sky-200 bg-sky-50/80 dark:border-sky-900/70 dark:bg-sky-950/40',
-    iconAccent: 'text-sky-600 dark:text-sky-400',
-    rising: true
-  },
-  shortage: {
-    headerAccent:
-      'border-violet-200 bg-violet-50/80 dark:border-violet-900/70 dark:bg-violet-950/40',
-    iconAccent: 'text-violet-600 dark:text-violet-400',
-    rising: false
-  }
+const retailMoverTone = (
+  headerAccent: string,
+  iconAccent: string,
+  rising: boolean
+) => ({ headerAccent, iconAccent, rising })
+
+const MOVER_TONES: Record<MoverTone, ReturnType<typeof retailMoverTone>> = {
+  spiking: retailMoverTone(
+    'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900/70 dark:bg-emerald-950/40',
+    'text-emerald-600 dark:text-emerald-400',
+    true
+  ),
+  crashing: retailMoverTone(
+    'border-red-200 bg-red-50/80 dark:border-red-900/70 dark:bg-red-950/40',
+    'text-red-600 dark:text-red-400',
+    false
+  ),
+  surplus: retailMoverTone(
+    'border-sky-200 bg-sky-50/80 dark:border-sky-900/70 dark:bg-sky-950/40',
+    'text-sky-600 dark:text-sky-400',
+    true
+  ),
+  shortage: retailMoverTone(
+    'border-violet-200 bg-violet-50/80 dark:border-violet-900/70 dark:bg-violet-950/40',
+    'text-violet-600 dark:text-violet-400',
+    false
+  )
 }
 
 const getChangeToneClass = (delta: number): string => {
@@ -206,15 +205,7 @@ const MoverCard = ({
   percentKey: 'percentChange' | 'quantityPercentChange'
   renderMetrics: (item: RetailEconomyReportItem) => ReactNode
 }) => {
-  const toneStyles =
-    tone === 'spiking'
-      ? MOVER_TONES.spiking
-      : tone === 'crashing'
-      ? MOVER_TONES.crashing
-      : tone === 'surplus'
-      ? MOVER_TONES.surplus
-      : MOVER_TONES.shortage
-  const { headerAccent, iconAccent, rising } = toneStyles
+  const { headerAccent, iconAccent, rising } = MOVER_TONES[tone]
   const Icon = rising ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
 
   return (
@@ -601,55 +592,77 @@ const RetailEconomyReportView = ({
 
       {data.report ? (
         <div className={pendingLoad ? 'opacity-60 transition-opacity' : ''}>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <MoverCard
-              title="Top 5 Spiking"
-              subtitle={`Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs ${days}-day Blizzard commodity min price`}
-              items={data.report.topSpiking}
-              tone="spiking"
-              region={data.region}
-              emptyText={`No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking vs the last ${days} days of Blizzard prices right now.`}
-              darkMode={darkmode}
-              percentKey="percentChange"
-              renderMetrics={renderPriceMetrics}
-            />
-            <MoverCard
-              title="Top 5 Crashing"
-              subtitle={`Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs ${days}-day Blizzard commodity min price`}
-              items={data.report.topCrashing}
-              tone="crashing"
-              region={data.region}
-              emptyText={`No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing vs the last ${days} days of Blizzard prices right now.`}
-              darkMode={darkmode}
-              percentKey="percentChange"
-              renderMetrics={renderPriceMetrics}
-            />
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <MoverCard
-              title="Top 5 Quantity Surplus"
-              subtitle={`Regional supply rising fastest vs ${days}-day Blizzard average — surplus that may pressure prices down`}
-              items={data.report.topQuantitySurplus}
-              tone="surplus"
-              region={data.region}
-              emptyText={`No active commodities show a clear quantity surplus vs the last ${days} days right now.`}
-              darkMode={darkmode}
-              percentKey="quantityPercentChange"
-              renderMetrics={renderQuantityMetrics}
-            />
-            <MoverCard
-              title="Top 5 Quantity Shortage"
-              subtitle={`Regional supply falling fastest vs ${days}-day Blizzard average — shortages that may lift prices soon`}
-              items={data.report.topQuantityShortage}
-              tone="shortage"
-              region={data.region}
-              emptyText={`No active commodities show a clear quantity shortage vs the last ${days} days right now.`}
-              darkMode={darkmode}
-              percentKey="quantityPercentChange"
-              renderMetrics={renderQuantityMetrics}
-            />
-          </div>
+          {(
+            [
+              {
+                key: 'price',
+                cards: [
+                  {
+                    title: 'Top 5 Spiking',
+                    subtitle: `Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) rising the most vs ${days}-day Blizzard commodity min price`,
+                    items: data.report.topSpiking,
+                    tone: 'spiking' as const,
+                    emptyText: `No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are spiking vs the last ${days} days of Blizzard prices right now.`,
+                    percentKey: 'percentChange' as const,
+                    renderMetrics: renderPriceMetrics
+                  },
+                  {
+                    title: 'Top 5 Crashing',
+                    subtitle: `Active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) dropping the most vs ${days}-day Blizzard commodity min price`,
+                    items: data.report.topCrashing,
+                    tone: 'crashing' as const,
+                    emptyText: `No active commodities (${RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day) are crashing vs the last ${days} days of Blizzard prices right now.`,
+                    percentKey: 'percentChange' as const,
+                    renderMetrics: renderPriceMetrics
+                  }
+                ]
+              },
+              {
+                key: 'quantity',
+                cards: [
+                  {
+                    title: 'Top 5 Quantity Surplus',
+                    subtitle: `Regional supply rising fastest vs ${days}-day Blizzard average — surplus that may pressure prices down`,
+                    items: data.report.topQuantitySurplus,
+                    tone: 'surplus' as const,
+                    emptyText: `No active commodities show a clear quantity surplus vs the last ${days} days right now.`,
+                    percentKey: 'quantityPercentChange' as const,
+                    renderMetrics: renderQuantityMetrics
+                  },
+                  {
+                    title: 'Top 5 Quantity Shortage',
+                    subtitle: `Regional supply falling fastest vs ${days}-day Blizzard average — shortages that may lift prices soon`,
+                    items: data.report.topQuantityShortage,
+                    tone: 'shortage' as const,
+                    emptyText: `No active commodities show a clear quantity shortage vs the last ${days} days right now.`,
+                    percentKey: 'quantityPercentChange' as const,
+                    renderMetrics: renderQuantityMetrics
+                  }
+                ]
+              }
+            ] as const
+          ).map((group, groupIndex) => (
+            <div
+              key={group.key}
+              className={`grid grid-cols-1 gap-6 lg:grid-cols-2${
+                groupIndex > 0 ? ' mt-6' : ''
+              }`}>
+              {group.cards.map((card) => (
+                <MoverCard
+                  key={card.title}
+                  title={card.title}
+                  subtitle={card.subtitle}
+                  items={card.items}
+                  tone={card.tone}
+                  region={data.region}
+                  emptyText={card.emptyText}
+                  darkMode={darkmode}
+                  percentKey={card.percentKey}
+                  renderMetrics={card.renderMetrics}
+                />
+              ))}
+            </div>
+          ))}
 
           <BiggestMarketsTable
             markets={data.report.topMarkets}
