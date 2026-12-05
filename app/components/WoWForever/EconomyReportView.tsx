@@ -171,8 +171,8 @@ const renderQuantityMetrics = (item: ForeverEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span className="inline-flex items-baseline gap-1">
-      <GoldPrice amount={item.minPrice} />
-      <span>now</span>
+      <GoldPrice amount={item.currentMarketValue} />
+      <span>/day</span>
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
