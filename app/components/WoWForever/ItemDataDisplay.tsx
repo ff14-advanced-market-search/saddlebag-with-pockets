@@ -17,7 +17,9 @@ import {
 } from '../../utils/WoWForever'
 import GoldPrice from '../WoW/GoldPrice'
 import { useTypedSelector } from '../../redux/useTypedSelector'
-import ForeverItemDataCharts from './ItemDataCharts'
+import ItemHistoryCharts, {
+  formatForeverGoldAxis
+} from '../WoW/ItemHistoryCharts'
 
 interface Metric {
   label: string
@@ -215,7 +217,13 @@ export default function ForeverItemDataDisplay({
         ) : null}
         <CustomButton link={wowheadLink} buttonText="View on Wowhead" />
       </div>
-      <ForeverItemDataCharts listing={listing} darkmode={darkmode} />
+      <ItemHistoryCharts
+        priceTimeData={listing.priceTimeData}
+        quantityTimeData={listing.quantityTimeData}
+        darkmode={darkmode}
+        sampleInterval="daily"
+        formatPrice={formatForeverGoldAxis}
+      />
       {listing.listingData.length === 0 ? (
         <div className="my-8 text-center text-xl font-bold text-red-700 dark:text-red-300">
           Out of Stock on Selected Auction House

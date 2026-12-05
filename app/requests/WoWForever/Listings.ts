@@ -87,26 +87,23 @@ const isListingDataRow = (value: unknown): value is ListingData =>
 const isNumberArray = (value: unknown): value is number[] =>
   Array.isArray(value) && value.every((entry) => typeof entry === 'number')
 
+type ForeverListingChartFields =
+  | 'avgQuantity'
+  | 'currentVsAvgQuantityPercent'
+  | 'quantityState'
+  | 'quantityTimeData'
+  | 'priceTimeData'
+
+/** Core listing fields plus optional chart series (absent until Aetheryte #444). */
+type ForeverItemListingCore = Omit<
+  ForeverItemListing,
+  ForeverListingChartFields
+> &
+  Partial<Pick<ForeverItemListing, ForeverListingChartFields>>
+
 /** Chart fields are optional until Aetheryte #444 is live; normalize defaults. */
 const withChartDefaults = (
-  listing: Omit<
-    ForeverItemListing,
-    | 'avgQuantity'
-    | 'currentVsAvgQuantityPercent'
-    | 'quantityState'
-    | 'quantityTimeData'
-    | 'priceTimeData'
-  > &
-    Partial<
-      Pick<
-        ForeverItemListing,
-        | 'avgQuantity'
-        | 'currentVsAvgQuantityPercent'
-        | 'quantityState'
-        | 'quantityTimeData'
-        | 'priceTimeData'
-      >
-    >
+  listing: ForeverItemListingCore
 ): ForeverItemListing => ({
   ...listing,
   avgQuantity:
@@ -128,24 +125,7 @@ const withChartDefaults = (
 
 const isForeverItemListingCore = (
   value: unknown
-): value is Omit<
-  ForeverItemListing,
-  | 'avgQuantity'
-  | 'currentVsAvgQuantityPercent'
-  | 'quantityState'
-  | 'quantityTimeData'
-  | 'priceTimeData'
-> &
-  Partial<
-    Pick<
-      ForeverItemListing,
-      | 'avgQuantity'
-      | 'currentVsAvgQuantityPercent'
-      | 'quantityState'
-      | 'quantityTimeData'
-      | 'priceTimeData'
-    >
-  > => {
+): value is ForeverItemListingCore => {
   if (!isRecord(value)) return false
   if (!Array.isArray(value.listingData)) return false
   if (!value.listingData.every(isListingDataRow)) return false
