@@ -27,7 +27,10 @@ export const withHistoricalDates = <T extends Record<string, unknown>>(
 export const expectHistoricalDateRangeRequest = (
   fetchMock: ReturnType<typeof vi.fn>
 ) => {
-  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
+  const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
+  expect(body).toMatchObject({
     report_date: HISTORICAL_REPORT_DATE
   })
+  expect(body).not.toHaveProperty('start_date')
+  expect(body).not.toHaveProperty('end_date')
 }

@@ -50,7 +50,7 @@ export const loader: LoaderFunction = async ({ request, params }) => {
       mode: 'historical',
       dateRangeSlug: rawSlug,
       exception:
-        'Invalid historical report date. Use an end-anchored UTC slug such as 25-november-2026 (legacy multi-day slugs still work via their end day).'
+        'Invalid historical report date. Use an end-anchored UTC slug such as 25-november-2026.'
     })
   }
 
