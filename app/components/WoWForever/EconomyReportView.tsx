@@ -10,7 +10,7 @@ import {
   LinkIcon
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
-import EconomyReportDateRangePicker from '~/components/WoW/EconomyReportDateRangePicker'
+import EconomyReportDateControls from '~/components/WoW/EconomyReportDateControls'
 import GoldPrice from '~/components/WoW/GoldPrice'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -595,23 +595,14 @@ const EconomyReportView = ({
           ) : null}
         </nav>
 
-        <EconomyReportDateRangePicker
-          key={`${data.startDate ?? ''}|${data.endDate ?? ''}`}
+        <EconomyReportDateControls
           mode={mode}
-          startDate={data.startDate}
-          endDate={data.endDate}
+          reportDate={data.endDate}
+          windowStartDate={data.startDate}
           livePath={liveReportPath}
+          exception={data.exception}
         />
       </header>
-
-      {data.exception ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200">
-          <p className="font-semibold">Unable to load economy report</p>
-          <p className="mt-1">{data.exception}</p>
-        </div>
-      ) : null}
 
       {data.report ? (
         <div className={isLoading ? 'opacity-60 transition-opacity' : ''}>
@@ -777,7 +768,7 @@ const EconomyReportView = ({
                   : `Price crashing/spiking compares this house’s live min price to the ${days}-day Blizzard regional median from itemQuantity history. Quantity surplus/shortage compares latest regional supply to the same ${days}-day Blizzard average.`
               } Activity filters still use regional TSM sale rates. Top movers also require ≥ ${Math.round(
                 MIN_MOVER_HISTORIC_PRICE_GOLD * 100
-              )}s historic price and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g daily gold volume. All prices keep full silver & copper precision.`}
+              )}s historic price and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g current daily gold volume. All prices keep full silver & copper precision.`}
             </p>
           </footer>
         </div>

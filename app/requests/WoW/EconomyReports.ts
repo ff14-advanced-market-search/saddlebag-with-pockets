@@ -1,6 +1,12 @@
 import { address, UserAgent } from '../client/config'
 import { WOW_DISCORD_CONSENT } from '../../constants/wowDiscordConsent'
 import {
+  isEconomyHistoryPoint,
+  isMarketState,
+  isNullableNumber,
+  isRecord
+} from '~/requests/economyReportGuards'
+import {
   isEconomyReportMode,
   isOptionalNullableString
 } from '~/utils/economyReportDateRange'
@@ -69,35 +75,7 @@ export interface RetailEconomyReportsProps {
   itemSubClass?: number
   iLvl?: number
   expansionNumber?: number
-  startDate?: string
-  endDate?: string
-}
-
-const VALID_MARKET_STATES = new Set<WoWMarketState>([
-  'spiking',
-  'increasing',
-  'stable',
-  'decreasing',
-  'crashing'
-])
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-
-const isNullableNumber = (value: unknown): value is number | null =>
-  value === null || typeof value === 'number'
-
-const isMarketState = (value: unknown): value is WoWMarketState =>
-  typeof value === 'string' && VALID_MARKET_STATES.has(value as WoWMarketState)
-
-const isHistoryPoint = (value: unknown): value is RetailEconomyHistoryPoint => {
-  if (!isRecord(value)) return false
-  return (
-    typeof value.t === 'number' &&
-    typeof value.p === 'number' &&
-    typeof value.q === 'number' &&
-    typeof value.delta === 'number'
-  )
+  reportDate?: string
 }
 
 const isRetailEconomyReportItem = (
@@ -122,7 +100,7 @@ const isRetailEconomyReportItem = (
     typeof value.percentChange === 'number' &&
     isMarketState(value.state) &&
     Array.isArray(value.history) &&
-    value.history.every(isHistoryPoint) &&
+    value.history.every(isEconomyHistoryPoint) &&
     typeof value.historyDays === 'number' &&
     typeof value.link === 'string' &&
     typeof value.priceBaseline === 'string' &&
@@ -183,8 +161,7 @@ const WoWRetailEconomyReports = async ({
   itemSubClass = -1,
   iLvl = -1,
   expansionNumber = -1,
-  startDate,
-  endDate
+  reportDate
 }: RetailEconomyReportsProps): Promise<RetailEconomyReportsResponse> => {
   const requestBody: Record<string, unknown> = {
     discord_consent: WOW_DISCORD_CONSENT,
@@ -197,9 +174,8 @@ const WoWRetailEconomyReports = async ({
     ilvl: iLvl,
     expansion_number: expansionNumber
   }
-  if (startDate && endDate) {
-    requestBody.start_date = startDate
-    requestBody.end_date = endDate
+  if (reportDate) {
+    requestBody.report_date = reportDate
   }
 
   const response = await fetch(`${address}/api/wow/economy-reports`, {

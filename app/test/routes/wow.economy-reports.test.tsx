@@ -209,7 +209,7 @@ test('loader defaults to retail WoW session region and posts to /api/wow/economy
   ).toEqual([1002])
 })
 
-test('loader posts historical start_date/end_date from date-range slug', async () => {
+test('loader posts historical report_date from date-range slug', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     json: async () => ({ data: withHistoricalDates(sampleReport()) })
@@ -240,7 +240,7 @@ test('loader rejects invalid historical date-range slugs', async () => {
   const payload = (await response.json()) as RetailEconomyReportLoaderData
 
   expect(fetchMock).not.toHaveBeenCalled()
-  expect(payload.exception).toContain('Invalid historical date range')
+  expect(payload.exception).toContain('Invalid historical report date')
 })
 
 test('loader honors EU and US region params', async () => {
@@ -377,7 +377,7 @@ test('page renders retail commodities report sections including quantity movers'
   expect(html).toContain('Download PDF')
   expect(html).toContain('Show price vs quantity charts')
   expect(html).toContain('aria-pressed="false"')
-  expect(html).toContain('Report window')
+  expect(html).toContain('Report date')
   expect(html).toContain('View historical')
   expect(html).toContain('Full Retail Marketshare')
   expect(html).toContain(

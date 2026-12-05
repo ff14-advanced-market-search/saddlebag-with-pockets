@@ -109,9 +109,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Black Dragonscale',
         minPrice: 0.36,
         historicPrice: 1.05,
-        salesPerDay: 140,
-        currentMarketValue: 50.4,
-        historicMarketValue: 147.0,
+        salesPerDay: 350,
+        currentMarketValue: 126,
+        historicMarketValue: 367.5,
         percentChange: -65.71,
         state: 'crashing'
       }),
@@ -120,9 +120,9 @@ describe('WoW Forever economy reports helpers', () => {
         itemName: 'Warbear Leather',
         minPrice: 0.45,
         historicPrice: 1.2,
-        salesPerDay: 110,
-        currentMarketValue: 49.5,
-        historicMarketValue: 132.0,
+        salesPerDay: 250,
+        currentMarketValue: 112.5,
+        historicMarketValue: 300.0,
         percentChange: -62.5,
         state: 'crashing'
       }),
@@ -270,6 +270,19 @@ describe('WoW Forever economy reports helpers', () => {
     ).toBe(false)
 
     expect(
+      isEligiblePriceMover(
+        makeItem({
+          itemID: 3,
+          itemName: 'Historic Only Volume',
+          historicPrice: 20,
+          salesPerDay: 120,
+          currentMarketValue: 55,
+          historicMarketValue: 2400
+        })
+      )
+    ).toBe(false)
+
+    expect(
       isEligibleQuantityMover(
         makeItem({
           itemID: 2,
@@ -277,6 +290,20 @@ describe('WoW Forever economy reports helpers', () => {
           avgQuantity: 0,
           regionalQuantity: 0,
           quantityPercentChange: 0
+        })
+      )
+    ).toBe(false)
+
+    expect(
+      isEligibleQuantityMover(
+        makeItem({
+          itemID: 4,
+          itemName: 'Tiny Current Volume',
+          avgQuantity: 1000,
+          regionalQuantity: 3000,
+          quantityPercentChange: 200,
+          currentMarketValue: 40,
+          historicMarketValue: 500
         })
       )
     ).toBe(false)
@@ -332,16 +359,16 @@ describe('WoW Forever economy reports helpers', () => {
     const historicalSummary = formatForeverEconomyReportSummary({
       region: 'NA',
       auctionHouseId: 111,
-      report: { ...report, historyDays: 8 },
+      report: { ...report, historyDays: 14 },
       shareUrl:
-        'https://saddlebagexchange.com/wow-forever/economy-reports/18-25-november-2026',
+        'https://saddlebagexchange.com/wow-forever/economy-reports/25-november-2026',
       mode: 'historical',
-      startDate: '2026-11-18',
+      startDate: '2026-11-12',
       endDate: '2026-11-25'
     })
     expect(historicalSummary).toContain(
-      'historical window 2026-11-18 → 2026-11-25 UTC (prices frozen at end of range)'
+      'report date 2026-11-25 UTC (window 2026-11-12 → 2026-11-25, prices frozen at report date)'
     )
-    expect(historicalSummary).not.toContain('last 8 days')
+    expect(historicalSummary).not.toContain('last 14 days')
   })
 })

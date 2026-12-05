@@ -180,17 +180,17 @@ describe('Retail WoW commodities economy reports helpers', () => {
   it('formats historical clipboard summary with selected date boundaries', () => {
     const summary = formatRetailEconomyReportSummary({
       region: 'NA',
-      report: { ...sampleReport(), historyDays: 8 },
+      report: { ...sampleReport(), historyDays: 14 },
       shareUrl:
-        'https://saddlebagexchange.com/wow/economy-reports/18-25-november-2026',
+        'https://saddlebagexchange.com/wow/economy-reports/25-november-2026',
       mode: 'historical',
-      startDate: '2026-11-18',
+      startDate: '2026-11-12',
       endDate: '2026-11-25'
     })
 
     expect(summary).toContain(
-      'historical window 2026-11-18 → 2026-11-25 UTC (prices frozen at end of range)'
+      'report date 2026-11-25 UTC (window 2026-11-12 → 2026-11-25, prices frozen at report date)'
     )
-    expect(summary).not.toContain('last 8 days')
+    expect(summary).not.toContain('last 14 days')
   })
 })

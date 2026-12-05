@@ -120,8 +120,8 @@ const sampleItems: ForeverEconomyReportItem[] = [
     item_type: 'commodity',
     item_class: 7,
     item_subclass: 7,
-    minPrice: 0.005,
-    historicPrice: 0.0001,
+    minPrice: 0.5,
+    historicPrice: 0.4,
     saleRate: 0.8,
     salesPerDay: 250,
     currentQuantity: 312,
@@ -129,13 +129,14 @@ const sampleItems: ForeverEconomyReportItem[] = [
     avgQuantity: 4500,
     quantityPercentChange: 11.11,
     quantityState: 'stable',
-    currentMarketValue: 1.25,
-    historicMarketValue: 0.025,
-    percentChange: 4900,
-    state: 'spiking',
+    // >= 100g current daily gold floor
+    currentMarketValue: 125,
+    historicMarketValue: 100,
+    percentChange: 25,
+    state: 'increasing',
     history: [
-      { t: 2026112000, p: 0.0001, q: 4500, delta: 0 },
-      { t: 2026112700, p: 0.005, q: 5000, delta: 4900 }
+      { t: 2026112000, p: 0.4, q: 4500, delta: 0 },
+      { t: 2026112700, p: 0.5, q: 5000, delta: 25 }
     ],
     historyDays: 14,
     link: 'https://saddlebagexchange.com/wow-forever/item-data/2840',
@@ -186,19 +187,21 @@ test('loader defaults to Forever session house and posts to /api/wow/forever/eco
   expect(payload.report?.topMarkets.map((item) => item.itemID)).toEqual([
     12811, 13465, 2840
   ])
-  expect(payload.report?.topSpiking.map((item) => item.itemID)).toEqual([13465])
+  expect(payload.report?.topSpiking.map((item) => item.itemID)).toEqual([
+    13465, 2840
+  ])
   expect(payload.report?.topCrashing.map((item) => item.itemID)).toEqual([
     12811
   ])
   expect(payload.report?.topQuantitySurplus.map((item) => item.itemID)).toEqual(
-    [13465]
+    [13465, 2840]
   )
   expect(
     payload.report?.topQuantityShortage.map((item) => item.itemID)
   ).toEqual([12811])
 })
 
-test('loader posts historical start_date/end_date from date-range slug', async () => {
+test('loader posts historical report_date from date-range slug', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
     json: async () => ({ data: withHistoricalDates(sampleReport) })
@@ -231,7 +234,7 @@ test('loader rejects invalid historical date-range slugs', async () => {
   const payload = (await response.json()) as ForeverEconomyReportLoaderData
 
   expect(fetchMock).not.toHaveBeenCalled()
-  expect(payload.exception).toContain('Invalid historical date range')
+  expect(payload.exception).toContain('Invalid historical report date')
   expect(payload.dateRangeSlug).toBe('not-a-valid-slug')
 })
 
@@ -380,7 +383,7 @@ test('page renders price and quantity report sections with Blizzard baseline cop
   expect(html).toContain('Download PDF')
   expect(html).toContain('Show price vs quantity charts')
   expect(html).toContain('aria-pressed="false"')
-  expect(html).toContain('Report window')
+  expect(html).toContain('Report date')
   expect(html).toContain('View historical')
   expect(html).toContain('data-pdf-exclude="true"')
   expect(html).toContain(

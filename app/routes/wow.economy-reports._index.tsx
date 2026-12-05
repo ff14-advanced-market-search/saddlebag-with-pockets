@@ -50,7 +50,7 @@ export const loader: LoaderFunction = async ({ request, params }) => {
       mode: 'historical',
       dateRangeSlug: rawSlug,
       exception:
-        'Invalid historical date range. Use a classicwowforever-style slug covering 2–31 UTC days, e.g. 18-25-november-2026.'
+        'Invalid historical report date. Use an end-anchored UTC slug such as 25-november-2026.'
     })
   }
 
@@ -64,8 +64,7 @@ export const loader: LoaderFunction = async ({ request, params }) => {
       itemSubClass: -1,
       iLvl: -1,
       expansionNumber: -1,
-      startDate: parsedRange?.startDate,
-      endDate: parsedRange?.endDate
+      reportDate: parsedRange?.reportDate
     })
 
     if ('exception' in result) {

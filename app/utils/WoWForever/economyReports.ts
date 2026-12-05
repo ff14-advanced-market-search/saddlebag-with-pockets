@@ -25,7 +25,8 @@ export const ECONOMY_REPORT_HISTORY_DAYS = 14
  */
 export const MIN_MOVER_HISTORIC_PRICE_GOLD = 0.01
 export const MIN_MOVER_SALES_PER_DAY = ECONOMY_REPORT_MIN_SALES_PER_DAY
-export const MIN_MOVER_DAILY_VOLUME_GOLD = 1
+/** Current daily gold earned floor (100g = 1,000,000 copper at 4dp gold). */
+export const MIN_MOVER_DAILY_VOLUME_GOLD = 100
 
 export type WoWForeverMarketFaction = 'alliance' | 'horde' | 'neutral'
 
@@ -115,6 +116,10 @@ export const foreverAuctionHouseShortName = (
 
 export type ForeverEconomyReport = ForeverEconomyReportPayload
 
+const hasMinDailyMarketshare = (item: ForeverEconomyReportItem): boolean =>
+  Number.isFinite(item.currentMarketValue) &&
+  item.currentMarketValue >= MIN_MOVER_DAILY_VOLUME_GOLD
+
 export const isEligiblePriceMover = (
   item: ForeverEconomyReportItem
 ): boolean => {
@@ -123,8 +128,7 @@ export const isEligiblePriceMover = (
     !Number.isFinite(item.minPrice) ||
     !Number.isFinite(item.historicPrice) ||
     !Number.isFinite(item.salesPerDay) ||
-    !Number.isFinite(item.currentMarketValue) ||
-    !Number.isFinite(item.historicMarketValue)
+    !Number.isFinite(item.currentMarketValue)
   ) {
     return false
   }
@@ -133,8 +137,7 @@ export const isEligiblePriceMover = (
     item.minPrice > 0 &&
     item.historicPrice >= MIN_MOVER_HISTORIC_PRICE_GOLD &&
     item.salesPerDay >= MIN_MOVER_SALES_PER_DAY &&
-    Math.max(item.currentMarketValue, item.historicMarketValue) >=
-      MIN_MOVER_DAILY_VOLUME_GOLD
+    hasMinDailyMarketshare(item)
   )
 }
 
@@ -146,7 +149,8 @@ export const isEligibleQuantityMover = (
     !Number.isFinite(item.avgQuantity) ||
     !Number.isFinite(item.regionalQuantity) ||
     !Number.isFinite(item.salesPerDay) ||
-    !Number.isFinite(item.historicPrice)
+    !Number.isFinite(item.historicPrice) ||
+    !Number.isFinite(item.currentMarketValue)
   ) {
     return false
   }
@@ -155,7 +159,8 @@ export const isEligibleQuantityMover = (
     item.avgQuantity > 0 &&
     item.regionalQuantity >= 0 &&
     item.salesPerDay >= MIN_MOVER_SALES_PER_DAY &&
-    item.historicPrice >= MIN_MOVER_HISTORIC_PRICE_GOLD
+    item.historicPrice >= MIN_MOVER_HISTORIC_PRICE_GOLD &&
+    hasMinDailyMarketshare(item)
   )
 }
 
@@ -172,10 +177,7 @@ export const buildForeverEconomyReport = (
   const historyDays = options?.historyDays ?? ECONOMY_REPORT_HISTORY_DAYS
 
   const topMarkets = items
-    .filter(
-      (item) =>
-        Number.isFinite(item.currentMarketValue) && item.currentMarketValue > 0
-    )
+    .filter(hasMinDailyMarketshare)
     .sort(
       (a, b) =>
         b.currentMarketValue - a.currentMarketValue ||
@@ -296,7 +298,7 @@ export const formatForeverEconomyReportSummary = ({
   })
   const lines: string[] = [
     `WoW Forever Economy Report — ${region} Forever ${houseName}`,
-    `Minimum ${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day`,
+    `Minimum ${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day and ≥ ${MIN_MOVER_DAILY_VOLUME_GOLD}g current daily gold volume`,
     `Price & quantity vs ${windowCopy}`,
     ''
   ]

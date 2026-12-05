@@ -2,35 +2,33 @@ import { useState, type FormEvent } from 'react'
 import { Form, Link, useNavigate } from '@remix-run/react'
 import {
   appendEconomyReportDateRangeSlug,
-  buildEconomyReportDateRange,
-  defaultHistoricalDraftRange,
+  buildEconomyReportFromReportDate,
+  defaultHistoricalDraftReportDate,
   type EconomyReportMode
 } from '~/utils/economyReportDateRange'
 
 interface EconomyReportDateRangePickerProps {
   mode: EconomyReportMode
-  startDate?: string | null
-  endDate?: string | null
+  reportDate?: string | null
+  windowStartDate?: string | null
   livePath: string
 }
 
 const EconomyReportDateRangePicker = ({
   mode,
-  startDate,
-  endDate,
+  reportDate,
+  windowStartDate,
   livePath
 }: EconomyReportDateRangePickerProps) => {
   const navigate = useNavigate()
-  const draftDefaults = defaultHistoricalDraftRange()
-  const [draftStart, setDraftStart] = useState(
-    startDate ?? draftDefaults.startDate
+  const [draftReportDate, setDraftReportDate] = useState(
+    reportDate ?? defaultHistoricalDraftReportDate()
   )
-  const [draftEnd, setDraftEnd] = useState(endDate ?? draftDefaults.endDate)
   const [error, setError] = useState<string | null>(null)
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const result = buildEconomyReportDateRange(draftStart, draftEnd)
+    const result = buildEconomyReportFromReportDate(draftReportDate)
     if ('error' in result) {
       setError(result.error)
       return
@@ -46,11 +44,13 @@ const EconomyReportDateRangePicker = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            Report window
+            Report date
           </p>
           <p className="mt-0.5 text-sm text-gray-700 dark:text-gray-200">
-            {mode === 'historical' && startDate && endDate
-              ? `Historical ${startDate} → ${endDate} UTC (prices frozen at end of range)`
+            {mode === 'historical' && reportDate
+              ? `Historical report date ${reportDate} UTC (lookback ${
+                  windowStartDate ?? '—'
+                } → ${reportDate}, prices frozen at report date)`
               : 'Live now vs past ~2 weeks of Blizzard history'}
           </p>
         </div>
@@ -66,33 +66,19 @@ const EconomyReportDateRangePicker = ({
       <Form
         method="get"
         onSubmit={onSubmit}
-        className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        className="mt-3 flex flex-wrap items-end gap-3">
         <label className="block text-sm">
           <span className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
-            Start (UTC)
+            Report date (UTC)
           </span>
           <input
             type="date"
-            name="startDate"
-            value={draftStart}
+            name="reportDate"
+            value={draftReportDate}
             onChange={(event) => {
-              setDraftStart(event.target.value)
+              setDraftReportDate(event.target.value)
             }}
-            className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-100"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
-            End (UTC)
-          </span>
-          <input
-            type="date"
-            name="endDate"
-            value={draftEnd}
-            onChange={(event) => {
-              setDraftEnd(event.target.value)
-            }}
-            className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-100"
+            className="w-auto max-w-[11.5rem] rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-100"
           />
         </label>
         <button
@@ -107,7 +93,8 @@ const EconomyReportDateRangePicker = ({
         </p>
       ) : (
         <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-          Shareable URLs use classicwowforever-style date slugs (2–31 UTC days).
+          Uses this day as the end of a fixed ~2 week Blizzard history window.
+          Shareable URLs are end-anchored (e.g. 25-november-2026).
         </p>
       )}
     </div>
