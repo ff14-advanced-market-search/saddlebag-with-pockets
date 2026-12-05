@@ -204,14 +204,14 @@ const MoverCard = ({
   darkMode: boolean
   metricsKind: 'price' | 'quantity'
 }) => {
-  const toneStyles =
-    tone === 'spiking'
-      ? MOVER_TONES.spiking
-      : tone === 'crashing'
-      ? MOVER_TONES.crashing
-      : tone === 'surplus'
-      ? MOVER_TONES.surplus
-      : MOVER_TONES.shortage
+  let toneStyles = MOVER_TONES.shortage
+  if (tone === 'spiking') {
+    toneStyles = MOVER_TONES.spiking
+  } else if (tone === 'crashing') {
+    toneStyles = MOVER_TONES.crashing
+  } else if (tone === 'surplus') {
+    toneStyles = MOVER_TONES.surplus
+  }
   const { headerAccent, iconAccent, rising } = toneStyles
   const Icon = rising ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
 
