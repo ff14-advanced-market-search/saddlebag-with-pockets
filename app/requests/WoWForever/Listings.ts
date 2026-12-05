@@ -62,7 +62,7 @@ export interface ForeverItemListing {
    * Regional daily min price in gold @ 4dp, oldest → newest.
    * Null entries are missing samples (chart gaps), not zero gold.
    */
-  priceTimeData: Array<number | null>
+  priceTimeData: (number | null)[]
   tsmQuantity?: number | null
   tsmMarketValue?: number | null
   tsmAvgSalePrice?: number | null
@@ -92,7 +92,7 @@ const isListingDataRow = (value: unknown): value is ListingData =>
 const isNumberArray = (value: unknown): value is number[] =>
   Array.isArray(value) && value.every((entry) => typeof entry === 'number')
 
-const isNullableNumberArray = (value: unknown): value is Array<number | null> =>
+const isNullableNumberArray = (value: unknown): value is (number | null)[] =>
   Array.isArray(value) &&
   value.every((entry) => entry === null || typeof entry === 'number')
 

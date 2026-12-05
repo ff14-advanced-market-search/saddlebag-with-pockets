@@ -23,12 +23,12 @@ const UTC_MONTHS = [
   'Dec'
 ] as const
 
-type FormatNumberFn = (amount: number) => string
-
 /** Chart samples; Forever price series may include JSON null gaps. */
 type ChartSample = number | null
 
-const formatDefaultNumber: FormatNumberFn = (amount) => amount.toLocaleString()
+const formatDefaultNumber = (amount: number) => amount.toLocaleString()
+
+type FormatNumberFn = typeof formatDefaultNumber
 
 /** Forever gold keeps copper precision (up to 4 decimal places). */
 export const formatForeverGoldAxis: FormatNumberFn = (amount) =>
