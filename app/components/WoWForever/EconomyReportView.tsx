@@ -76,7 +76,6 @@ const historyDaysLabel = (report?: ForeverEconomyReport) =>
   report?.historyDays || ECONOMY_REPORT_HISTORY_DAYS
 
 type MoverTone = 'spiking' | 'crashing' | 'surplus' | 'shortage'
-type MoverMetricsRenderer = (_item: ForeverEconomyReportItem) => ReactNode
 
 const MOVER_TONES: Record<
   MoverTone,
@@ -192,7 +191,7 @@ const MoverCard = ({
   emptyText: string
   darkMode: boolean
   percentKey: 'percentChange' | 'quantityPercentChange'
-  renderMetrics: MoverMetricsRenderer
+  renderMetrics: (item: ForeverEconomyReportItem) => ReactNode
 }) => {
   const toneStyles =
     tone === 'spiking'
