@@ -12,6 +12,7 @@ import {
 } from '~/utils/economyReportDateRange'
 import type { WoWMarketState, WoWServerRegion } from './types'
 
+/** Hourly Blizzard commodity sample; `t` is YYYYMMDDHH (not daily-collapsed). */
 export interface RetailEconomyHistoryPoint {
   t: number
   p: number

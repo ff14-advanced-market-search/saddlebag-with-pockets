@@ -70,8 +70,9 @@ const makeItem = (
   percentChange: -7.84,
   state: 'stable',
   history: [
-    { t: 2026112000, p: 15.68, q: 900, delta: 0 },
-    { t: 2026112100, p: 14.45, q: 1000, delta: -7.84 }
+    { t: 2026112012, p: 15.68, q: 900, delta: 0 },
+    { t: 2026112013, p: 15.4, q: 920, delta: -1.79 },
+    { t: 2026112112, p: 14.45, q: 1000, delta: -6.17 }
   ],
   historyDays: 14,
   link: `https://saddlebagexchange.com/wow/item-data/${overrides.itemID}`,

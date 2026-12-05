@@ -1,33 +1,34 @@
-import type { Options, TooltipFormatterContextObject } from 'highcharts'
+import type {
+  AxisLabelsFormatterCallbackFunction,
+  Options,
+  TooltipFormatterCallbackFunction,
+  TooltipFormatterContextObject
+} from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
+import {
+  buildEconomyHistoryAxisCategories,
+  formatEconomyHistoryTimestamp,
+  isHourlyEconomyHistorySeries
+} from '~/utils/WoW/economyHistoryChart'
 
 interface WeeklyDataPoint {
   p: number // price
   q: number // quantity
-  t: number // timestamp
+  t: number // timestamp (YYYYMMDD, YYYYMMDD00, or hourly YYYYMMDDHH)
   delta: number // price change %
   tsmP?: number | null // optional TSM price
   tsmQ?: number | null // optional TSM quantity/sales
 }
 
-// Format timestamp into YYYY-MM-DD
-const formatTimestamp = (timestamp: number) => {
-  const dateStr = timestamp.toString().padStart(8, '0') // Ensure 8 digits
-  const year = dateStr.slice(0, 4)
-  const month = dateStr.slice(4, 6)
-  const day = dateStr.slice(6, 8)
-  return `${year}-${month}-${day}`
-}
-
-// Format tooltip content with proper error handling
-const formatTooltip = (
+const formatTooltipHtml = (
   points: TooltipFormatterContextObject[],
   itemName: string,
   weeklyData: WeeklyDataPoint[],
-  isDarkMode: boolean
+  isDarkMode: boolean,
+  includeHour: boolean
 ): string => {
-  if (!points?.length || !weeklyData?.length) return ''
+  if (!points.length || !weeklyData.length) return ''
 
   try {
     const point = points[0]
@@ -38,12 +39,14 @@ const formatTooltip = (
 
     const labelColor = isDarkMode ? '#9ca3af' : '#666666' // gray-400 in dark mode
     const data = weeklyData[index]
+    const whenLabel = includeHour ? 'Time' : 'Date'
     return `<div style="min-width: 150px; color: ${
       isDarkMode ? '#f3f4f6' : '#000000'
     };">
       <b>${itemName}</b><br/>
-      <span style="color: ${labelColor};">Date:</span> ${formatTimestamp(
-      data.t
+      <span style="color: ${labelColor};">${whenLabel}:</span> ${formatEconomyHistoryTimestamp(
+      data.t,
+      { includeHour }
     )}<br/>
       <span style="color: ${labelColor};">Min Price:</span> ${data.p.toLocaleString()}<br/>
       <span style="color: ${labelColor};">Quantity:</span> ${data.q.toLocaleString()}<br/>
@@ -67,10 +70,38 @@ const formatTooltip = (
   }
 }
 
+// Contextual `this` comes from AxisLabelsFormatterCallbackFunction — no explicit
+// this-parameter (Codacy) and no unbound cast (CodeRabbit / noImplicitThis).
+const formatPriceAxisLabel: AxisLabelsFormatterCallbackFunction = function () {
+  return Number(this.value ?? 0).toLocaleString()
+}
+
+const formatQuantityAxisLabel: AxisLabelsFormatterCallbackFunction =
+  function () {
+    return Number(this.value ?? 0).toLocaleString()
+  }
+
+const createPriceQuantityTooltipFormatter = (
+  itemName: string,
+  weeklyData: WeeklyDataPoint[],
+  isDarkMode: boolean,
+  includeHour: boolean
+): TooltipFormatterCallbackFunction =>
+  function () {
+    return formatTooltipHtml(
+      this.points ?? [],
+      itemName,
+      weeklyData,
+      isDarkMode,
+      includeHour
+    )
+  }
+
 /**
- * Displays a dual-axis line chart of weekly minimum price and total quantity for a given item, with dark mode support.
+ * Displays a dual-axis line chart of price and quantity history, with dark mode support.
+ * Accepts daily or hourly `t` values; dense hourly series use day-scale axis ticks.
  *
- * @param weeklyData - Array of weekly data points containing price, quantity, timestamp, and price change percentage.
+ * @param weeklyData - Array of data points containing price, quantity, timestamp, and price change percentage.
  * @param darkMode - Whether to render the chart in dark mode.
  * @param itemName - Name of the item to display in the chart title and tooltips.
  *
@@ -103,6 +134,12 @@ export default function WeeklyPriceQuantityChart({
         labelColor: '#666666'
       }
 
+  const hourly = isHourlyEconomyHistorySeries(weeklyData)
+  const { categories, labelStep } = buildEconomyHistoryAxisCategories(
+    weeklyData,
+    hourly
+  )
+
   const options: Options = {
     chart: {
       type: 'line',
@@ -127,9 +164,7 @@ export default function WeeklyPriceQuantityChart({
         },
         labels: {
           style: { color: styles.labelColor },
-          formatter: function () {
-            return (this.value as number).toLocaleString()
-          }
+          formatter: formatPriceAxisLabel
         },
         lineColor: styles.labelColor,
         gridLineColor: styles.gridLineColor
@@ -142,9 +177,7 @@ export default function WeeklyPriceQuantityChart({
         },
         labels: {
           style: { color: styles.labelColor },
-          formatter: function () {
-            return (this.value as number).toLocaleString()
-          }
+          formatter: formatQuantityAxisLabel
         },
         lineColor: styles.labelColor,
         gridLineColor: styles.gridLineColor,
@@ -152,10 +185,15 @@ export default function WeeklyPriceQuantityChart({
       }
     ],
     xAxis: {
-      categories: weeklyData.map((point) => formatTimestamp(point.t)),
+      categories,
       labels: {
-        style: { color: styles.labelColor }
+        style: { color: styles.labelColor },
+        // tickInterval alone spaces dense hourly ticks; labels.step would
+        // thin again against that ordinal and leave ~1 visible label.
+        rotation: hourly && weeklyData.length > 48 ? -45 : 0,
+        autoRotation: hourly ? [-45] : undefined
       },
+      tickInterval: labelStep > 1 ? labelStep : undefined,
       lineColor: styles.labelColor,
       gridLineColor: styles.gridLineColor
     },
@@ -166,9 +204,12 @@ export default function WeeklyPriceQuantityChart({
       style: {
         color: darkMode ? '#f3f4f6' : '#000000'
       },
-      formatter: function (this: { points?: TooltipFormatterContextObject[] }) {
-        return formatTooltip(this.points || [], itemName, weeklyData, darkMode)
-      },
+      formatter: createPriceQuantityTooltipFormatter(
+        itemName,
+        weeklyData,
+        darkMode,
+        hourly
+      ),
       padding: 8,
       shadow: true,
       borderWidth: 1,
@@ -202,7 +243,7 @@ export default function WeeklyPriceQuantityChart({
                 point.tsmP != null ? point.tsmP : null
               ),
               color: '#22c55e',
-              dashStyle: 'ShortDash',
+              dashStyle: 'ShortDash' as const,
               yAxis: 0,
               connectNulls: true
             }
@@ -218,7 +259,7 @@ export default function WeeklyPriceQuantityChart({
                 point.tsmQ != null ? point.tsmQ : null
               ),
               color: '#a855f7',
-              dashStyle: 'ShortDot',
+              dashStyle: 'ShortDot' as const,
               yAxis: 1,
               connectNulls: true
             }
