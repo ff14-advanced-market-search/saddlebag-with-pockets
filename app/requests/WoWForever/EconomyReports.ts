@@ -29,7 +29,7 @@ export interface ForeverEconomyReportItem {
   historicMarketValue: number
   percentChange: number
   state: WoWMarketState
-  history: Array<ForeverEconomyHistoryPoint>
+  history: ForeverEconomyHistoryPoint[]
   historyDays: number
   link: string
   auctionHouseId: number
@@ -45,11 +45,11 @@ export interface ForeverEconomyReportPayload {
   quantityBaseline: string
   windowStart?: number
   windowEndExclusive?: number
-  topMarkets: Array<ForeverEconomyReportItem>
-  topSpiking: Array<ForeverEconomyReportItem>
-  topCrashing: Array<ForeverEconomyReportItem>
-  topQuantitySurplus: Array<ForeverEconomyReportItem>
-  topQuantityShortage: Array<ForeverEconomyReportItem>
+  topMarkets: ForeverEconomyReportItem[]
+  topSpiking: ForeverEconomyReportItem[]
+  topCrashing: ForeverEconomyReportItem[]
+  topQuantitySurplus: ForeverEconomyReportItem[]
+  topQuantityShortage: ForeverEconomyReportItem[]
   eligiblePriceMoverCount: number
   eligibleQuantityMoverCount: number
   totalItemsEvaluated: number

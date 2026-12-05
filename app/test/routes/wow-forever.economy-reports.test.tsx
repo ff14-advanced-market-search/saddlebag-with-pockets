@@ -52,7 +52,7 @@ afterEach(() => {
   global.fetch = originalFetch
 })
 
-const sampleItems: Array<ForeverEconomyReportItem> = [
+const sampleItems: ForeverEconomyReportItem[] = [
   {
     itemID: 13465,
     itemName: 'Mountain Silversage',

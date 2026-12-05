@@ -25,10 +25,10 @@ export const MIN_MOVER_DAILY_VOLUME_GOLD = 1
 
 export type WoWForeverMarketFaction = 'alliance' | 'horde' | 'neutral'
 
-export const WOW_FOREVER_REPORT_FACTIONS: Array<{
+export const WOW_FOREVER_REPORT_FACTIONS: {
   value: WoWForeverMarketFaction
   label: string
-}> = [
+}[] = [
   { value: 'alliance', label: 'Alliance' },
   { value: 'horde', label: 'Horde' },
   { value: 'neutral', label: 'Neutral' }
@@ -156,7 +156,7 @@ export const isEligibleQuantityMover = (
  * pre-assembled from POST /api/wow/forever/economy-reports.
  */
 export const buildForeverEconomyReport = (
-  items: ReadonlyArray<ForeverEconomyReportItem>,
+  items: ReadonlyForeverEconomyReportItem[],
   options?: {
     historyDays?: number
   }
@@ -273,7 +273,7 @@ export const formatForeverEconomyReportSummary = ({
 }): string => {
   const houseName = foreverAuctionHouseShortName(auctionHouseId)
   const historyDays = report.historyDays || ECONOMY_REPORT_HISTORY_DAYS
-  const lines: Array<string> = [
+  const lines: string[] = [
     `WoW Forever Economy Report — ${region} Forever ${houseName}`,
     `Minimum ${ECONOMY_REPORT_MIN_SALES_PER_DAY}+ est. sales/day`,
     `Price & quantity vs last ${historyDays} days of Blizzard regional AH data`,

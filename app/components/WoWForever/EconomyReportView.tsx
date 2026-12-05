@@ -45,7 +45,7 @@ export interface ForeverEconomyReportLoaderData {
   exception?: string
 }
 
-const REGIONS: Array<{ value: WoWForeverRegion; label: string }> = [
+const REGIONS: { value: WoWForeverRegion; label: string }[] = [
   { value: 'NA', label: 'NA Forever' },
   { value: 'EU', label: 'EU Forever' }
 ]
@@ -184,16 +184,24 @@ const MoverCard = ({
 }: {
   title: string
   subtitle: string
-  items: Array<ForeverEconomyReportItem>
+  items: ForeverEconomyReportItem[]
   tone: MoverTone
   region: WoWForeverRegion
   auctionHouseId: number
   emptyText: string
   darkMode: boolean
   percentKey: 'percentChange' | 'quantityPercentChange'
-  renderMetrics: (item: ForeverEconomyReportItem) => ReactNode
+  renderMetrics: (entry: ForeverEconomyReportItem) => ReactNode
 }) => {
-  const { headerAccent, iconAccent, rising } = MOVER_TONES[tone]
+  const toneStyles =
+    tone === 'spiking'
+      ? MOVER_TONES.spiking
+      : tone === 'crashing'
+      ? MOVER_TONES.crashing
+      : tone === 'surplus'
+      ? MOVER_TONES.surplus
+      : MOVER_TONES.shortage
+  const { headerAccent, iconAccent, rising } = toneStyles
   const Icon = rising ? ArrowTrendingUpIcon : ArrowTrendingDownIcon
 
   return (
@@ -220,7 +228,10 @@ const MoverCard = ({
       ) : (
         <ol className="divide-y divide-gray-100 dark:divide-slate-800">
           {items.map((item, index) => {
-            const percentChange = item[percentKey]
+            const percentChange =
+              percentKey === 'quantityPercentChange'
+                ? item.quantityPercentChange
+                : item.percentChange
             return (
               <li key={item.itemID} className="px-4 py-3">
                 <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">

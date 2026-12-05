@@ -14,10 +14,10 @@ import {
 } from './economyReports'
 
 const makeItem = (
-  overrides: Partial<ForeverEconomyReportItem> & {
+  overrides: {
     itemID: number
     itemName: string
-  }
+  } & Partial<Omit<ForeverEconomyReportItem, 'itemID' | 'itemName'>>
 ): ForeverEconomyReportItem => ({
   item_type: 'commodity',
   item_class: 7,
@@ -70,7 +70,7 @@ describe('WoW Forever economy reports helpers', () => {
   })
 
   it('selects Top 10 biggest markets, Top 5 crashing/spiking, and quantity movers', () => {
-    const items: Array<ForeverEconomyReportItem> = [
+    const items: ForeverEconomyReportItem[] = [
       ...Array.from({ length: 12 }, (_, idx) =>
         makeItem({
           itemID: 100 + idx,
