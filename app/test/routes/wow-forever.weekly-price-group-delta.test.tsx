@@ -790,6 +790,11 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       previousIndex = index
     }
     expect(tableHtml).toContain('flex-nowrap whitespace-nowrap')
+    // Mobile defaults to Delta % highest→lowest (desktop FullTable applies via mount effect)
+    expect(tableHtml).toContain('value="delta"')
+    expect(tableHtml).toMatch(
+      /aria-sort="descending"[^>]*>Delta % \(2026-11-08\)/
+    )
     expect(tableHtml).not.toContain(
       'Listing min-price and quantity snapshots are not available yet'
     )

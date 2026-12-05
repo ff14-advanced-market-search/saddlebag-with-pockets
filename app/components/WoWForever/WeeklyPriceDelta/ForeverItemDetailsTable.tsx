@@ -369,14 +369,14 @@ export default function ForeverItemDetailsTable({
           data={data}
           columnList={columnList as FullTableColumnList<ForeverDeltaItemData>[]}
           globalFilter={globalFilter}
-          sortingOrder={[]}
+          sortingOrder={[{ id: 'delta', desc: true }]}
         />
       </div>
       <div className="sm:hidden">
         <MobileDeltaTable
           data={data}
           columnList={columnList}
-          sortingOrder={[{ id: 'itemName', desc: false }]}
+          sortingOrder={[{ id: 'delta', desc: true }]}
           title="Item Details"
           columnSelectOptions={columnList.map((col) => col.columnId)}
         />
