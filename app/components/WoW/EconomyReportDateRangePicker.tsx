@@ -66,7 +66,7 @@ const EconomyReportDateRangePicker = ({
       <Form
         method="get"
         onSubmit={onSubmit}
-        className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        className="mt-3 flex flex-wrap items-end gap-3">
         <label className="block text-sm">
           <span className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
             Report date (UTC)
@@ -78,7 +78,7 @@ const EconomyReportDateRangePicker = ({
             onChange={(event) => {
               setDraftReportDate(event.target.value)
             }}
-            className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-100"
+            className="w-auto max-w-[11.5rem] rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-gray-100"
           />
         </label>
         <button
