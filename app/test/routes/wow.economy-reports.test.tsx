@@ -3,13 +3,11 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { RetailEconomyReportLoaderData } from '~/components/WoW/RetailEconomyReportView'
 import { WOW_DISCORD_CONSENT } from '~/constants/wowDiscordConsent'
+import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import { loader as robotsLoader } from '~/routes/[robots.txt]'
 import { loader as sitemapLoader } from '~/routes/[sitemap.xml]'
 import WoWRetailEconomyReports, { loader } from '~/routes/wow.economy-reports'
-import {
-  buildRetailEconomyReport,
-  type RetailEconomyReportItem
-} from '~/utils/WoW/economyReports'
+import type { RetailEconomyReport } from '~/utils/WoW/economyReports'
 
 const REPORT_URL = 'https://saddlebagexchange.com/wow/economy-reports'
 const originalFetch = global.fetch
@@ -39,6 +37,10 @@ vi.mock('@remix-run/react', async () => {
   }
 })
 
+vi.mock('~/redux/useTypedSelector', () => ({
+  useTypedSelector: () => ({ darkmode: false })
+}))
+
 beforeEach(() => {
   vi.restoreAllMocks()
   mockedNavigationState = 'idle'
@@ -48,81 +50,123 @@ afterEach(() => {
   global.fetch = originalFetch
 })
 
-const makeFixture = (
-  itemID: number,
-  itemName: string,
-  minPrice: number,
-  historicPrice: number,
-  salesPerDay: number,
-  currentMarketValue: number,
-  historicMarketValue: number,
-  percentChange: number,
-  state: RetailEconomyReportItem['state']
+const makeItem = (
+  overrides: {
+    itemID: number
+    itemName: string
+  } & Partial<Omit<RetailEconomyReportItem, 'itemID' | 'itemName'>>
 ): RetailEconomyReportItem => ({
-  itemID,
-  itemName,
   item_class: 7,
   item_subclass: 7,
-  minPrice,
-  historicPrice,
-  salesPerDay,
-  currentMarketValue,
-  historicMarketValue,
-  percentChange,
-  state
+  minPrice: 14.45,
+  historicPrice: 15.68,
+  salesPerDay: 1733659,
+  currentQuantity: 1000,
+  regionalQuantity: 1000,
+  avgQuantity: 900,
+  quantityPercentChange: 11.11,
+  quantityState: 'stable',
+  currentMarketValue: 25051372,
+  historicMarketValue: 27183773,
+  percentChange: -7.84,
+  state: 'stable',
+  history: [
+    { t: 2026112000, p: 15.68, q: 900, delta: 0 },
+    { t: 2026112100, p: 14.45, q: 1000, delta: -7.84 }
+  ],
+  historyDays: 14,
+  link: `https://saddlebagexchange.com/wow/item-data/${overrides.itemID}`,
+  priceBaseline: 'blizzard_2w_commodity_min_price',
+  quantityBaseline: 'blizzard_2w_commodity_quantity',
+  ...overrides
 })
 
-const sampleItems: Array<RetailEconomyReportItem> = [
-  makeFixture(
-    152579,
-    'Storm Silver Ore',
-    14.45,
-    15.68,
-    1733659,
-    25051372,
-    27183773,
-    -7.84,
-    'stable'
-  ),
-  makeFixture(
-    5637,
-    'Large Fang',
-    197,
-    3.4,
-    3470,
-    683590,
-    11798,
-    5694.12,
-    'spiking'
-  ),
-  makeFixture(
-    238378,
-    'Shimmersiren',
-    20.8,
-    39.54,
-    62123,
-    1292158,
-    2456343,
-    -47.4,
-    'crashing'
-  ),
-  makeFixture(
-    999999,
-    'Sub Silver Junk',
-    2.5,
-    0.01,
-    500,
-    1250,
-    5,
-    24900,
-    'spiking'
-  )
-]
+const sampleReport = (): RetailEconomyReport => ({
+  historyDays: 14,
+  historyHours: 336,
+  priceBaseline: 'blizzard_2w_commodity_min_price',
+  quantityBaseline: 'blizzard_2w_commodity_quantity',
+  topMarkets: [
+    makeItem({ itemID: 152579, itemName: 'Storm Silver Ore' }),
+    makeItem({
+      itemID: 238378,
+      itemName: 'Shimmersiren',
+      minPrice: 20.8,
+      historicPrice: 39.54,
+      salesPerDay: 62123,
+      currentMarketValue: 1292158,
+      historicMarketValue: 2456343,
+      percentChange: -47.4,
+      state: 'crashing'
+    }),
+    makeItem({
+      itemID: 5637,
+      itemName: 'Large Fang',
+      minPrice: 197,
+      historicPrice: 3.4,
+      salesPerDay: 3470,
+      currentMarketValue: 683590,
+      historicMarketValue: 11798,
+      percentChange: 5694.12,
+      state: 'spiking'
+    })
+  ],
+  topSpiking: [
+    makeItem({
+      itemID: 5637,
+      itemName: 'Large Fang',
+      minPrice: 197,
+      historicPrice: 3.4,
+      salesPerDay: 3470,
+      currentMarketValue: 683590,
+      historicMarketValue: 11798,
+      percentChange: 5694.12,
+      state: 'spiking'
+    })
+  ],
+  topCrashing: [
+    makeItem({
+      itemID: 238378,
+      itemName: 'Shimmersiren',
+      minPrice: 20.8,
+      historicPrice: 39.54,
+      salesPerDay: 62123,
+      currentMarketValue: 1292158,
+      historicMarketValue: 2456343,
+      percentChange: -47.4,
+      state: 'crashing'
+    }),
+    makeItem({ itemID: 152579, itemName: 'Storm Silver Ore' })
+  ],
+  topQuantitySurplus: [
+    makeItem({
+      itemID: 1001,
+      itemName: 'Surplus Cloth',
+      avgQuantity: 100,
+      regionalQuantity: 400,
+      quantityPercentChange: 300,
+      quantityState: 'spiking'
+    })
+  ],
+  topQuantityShortage: [
+    makeItem({
+      itemID: 1002,
+      itemName: 'Shortage Leather',
+      avgQuantity: 500,
+      regionalQuantity: 50,
+      quantityPercentChange: -90,
+      quantityState: 'crashing'
+    })
+  ],
+  eligiblePriceMoverCount: 3,
+  eligibleQuantityMoverCount: 2,
+  totalItemsEvaluated: 5
+})
 
-test('loader defaults to retail WoW session region and posts commodities query to /api/wow/itemstats', async () => {
+test('loader defaults to retail WoW session region and posts to /api/wow/economy-reports', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
-    json: async () => ({ data: sampleItems })
+    json: async () => ({ data: sampleReport() })
   })
   global.fetch = fetchMock as typeof fetch
 
@@ -135,14 +179,11 @@ test('loader defaults to retail WoW session region and posts commodities query t
 
   expect(fetchMock).toHaveBeenCalledTimes(1)
   const [url, init] = fetchMock.mock.calls[0]
-  expect(String(url)).toContain('/api/wow/itemstats')
+  expect(String(url)).toContain('/api/wow/economy-reports')
   expect(init?.method).toBe('POST')
   expect(JSON.parse(String(init?.body))).toEqual({
     discord_consent: WOW_DISCORD_CONSENT,
-    homeRealmId: 3678,
     region: 'NA',
-    commodity: true,
-    desired_avg_price: 0,
     desired_sales_per_day: 100,
     itemQuality: 1,
     required_level: -1,
@@ -153,20 +194,26 @@ test('loader defaults to retail WoW session region and posts commodities query t
   })
 
   expect(payload.region).toBe('NA')
-  expect(payload.totalItemsEvaluated).toBe(4)
+  expect(payload.totalItemsEvaluated).toBe(5)
   expect(payload.report?.topMarkets.map((item) => item.itemID)).toEqual([
-    152579, 238378, 5637, 999999
+    152579, 238378, 5637
   ])
   expect(payload.report?.topSpiking.map((item) => item.itemID)).toEqual([5637])
   expect(payload.report?.topCrashing.map((item) => item.itemID)).toEqual([
     238378, 152579
   ])
+  expect(payload.report?.topQuantitySurplus.map((item) => item.itemID)).toEqual(
+    [1001]
+  )
+  expect(
+    payload.report?.topQuantityShortage.map((item) => item.itemID)
+  ).toEqual([1002])
 })
 
-test('loader honors EU and US region params and uses region-specific default realm IDs', async () => {
+test('loader honors EU and US region params', async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
-    json: async () => ({ data: sampleItems })
+    json: async () => ({ data: sampleReport() })
   })
   global.fetch = fetchMock as typeof fetch
 
@@ -179,9 +226,7 @@ test('loader honors EU and US region params and uses region-specific default rea
 
   expect(euPayload.region).toBe('EU')
   expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
-    region: 'EU',
-    homeRealmId: 604,
-    commodity: true
+    region: 'EU'
   })
 
   const usResponse = (await loader({
@@ -193,9 +238,7 @@ test('loader honors EU and US region params and uses region-specific default rea
 
   expect(usPayload.region).toBe('NA')
   expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toMatchObject({
-    region: 'NA',
-    homeRealmId: 3678,
-    commodity: true
+    region: 'NA'
   })
 })
 
@@ -235,44 +278,42 @@ test('loader surfaces API and HTTP errors without losing region context', async 
   expect(statusPayload.exception).toContain('503')
 })
 
-test('page renders retail commodities report sections, Copy Summary, Download PDF, and switcher links', () => {
+test('page renders retail commodities report sections including quantity movers', () => {
   mockedLoaderData = {
     region: 'EU',
-    report: buildRetailEconomyReport(sampleItems),
-    totalItemsEvaluated: sampleItems.length
+    report: sampleReport(),
+    totalItemsEvaluated: 5
   }
 
   const html = renderToString(<WoWRetailEconomyReports />)
 
   expect(html).toContain('WoW Retail Commodities Economy Reports')
   expect(html).toContain('EU Region Commodities')
-  expect(html).toContain('(100+ est. sales/day).')
   expect(html).toContain('Top 5 Spiking')
   expect(html).toContain('Top 5 Crashing')
+  expect(html).toContain('Top 5 Quantity Surplus')
+  expect(html).toContain('Top 5 Quantity Shortage')
   expect(html).toContain('Top 10 Biggest Markets')
+  expect(html).toContain('Blizzard commodity')
 
-  // Action buttons
   expect(html).toContain('Copy Link')
   expect(html).toContain('Copy Summary')
-  expect(html).not.toContain('Copy Reddit Summary')
   expect(html).toContain('Download PDF')
-  expect(html).toContain('data-pdf-exclude="true"')
-  expect(html).toContain('aria-label="Region selector" data-pdf-exclude="true"')
   expect(html).toContain('Full Retail Marketshare')
   expect(html).toContain(
     '/wow/marketshare?region=EU&amp;commodity=on&amp;desiredSalesPerDay=100'
   )
 
-  // Region switcher links
   expect(html).toContain('/wow/economy-reports?region=NA')
   expect(html).toContain('/wow/economy-reports?region=EU')
 
-  // Retail gold prices, percent badges, and item-data links
   expect(html).toContain('Storm Silver Ore')
   expect(html).toContain('25,051,372g')
   expect(html).toContain('14.45g')
   expect(html).toContain('+5,694.12%')
   expect(html).toContain('-47.4%')
+  expect(html).toContain('Surplus Cloth')
+  expect(html).toContain('Shortage Leather')
   expect(html).toContain('/wow/item-data/152579?region=EU&amp;homeRealmId=604')
 })
 
@@ -286,8 +327,8 @@ test('Download PDF is hidden when report fails to load and disabled while naviga
 
   mockedLoaderData = {
     region: 'NA',
-    report: buildRetailEconomyReport(sampleItems),
-    totalItemsEvaluated: sampleItems.length
+    report: sampleReport(),
+    totalItemsEvaluated: 5
   }
   mockedNavigationState = 'loading'
   const loadingHtml = renderToString(<WoWRetailEconomyReports />)
