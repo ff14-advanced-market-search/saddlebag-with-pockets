@@ -478,7 +478,8 @@ const RetailEconomyReportView = ({
   }, [clipboardState])
 
   const regionTitle = getRetailRegionLabel(data.region)
-  const latestExpansionOnly = Boolean(data.latestExpansionOnly)
+  // Default ON when loader omits the flag (matches API/FE defaults).
+  const latestExpansionOnly = data.latestExpansionOnly !== false
   const latestExpansionNumber = getLatestExpansionNumber()
   const latestExpansionLabel = getExpansionName(latestExpansionNumber)
   const canonicalPath = buildRetailEconomyReportPath(
@@ -642,7 +643,11 @@ const RetailEconomyReportView = ({
               !latestExpansionOnly
             )}
             aria-pressed={latestExpansionOnly}
-            title={`Limit report to ${latestExpansionLabel} items (wow_patchNumber ${latestExpansionNumber})`}
+            title={
+              latestExpansionOnly
+                ? `Showing ${latestExpansionLabel} only (wow_patchNumber ${latestExpansionNumber}). Click to include all expansions.`
+                : `Showing all expansions. Click to limit to ${latestExpansionLabel} (wow_patchNumber ${latestExpansionNumber}).`
+            }
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
               latestExpansionOnly
                 ? 'bg-blue-600 text-white shadow-sm'

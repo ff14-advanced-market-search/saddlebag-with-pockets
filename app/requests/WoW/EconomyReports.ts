@@ -173,7 +173,7 @@ const WoWRetailEconomyReports = async ({
   itemSubClass = -1,
   iLvl = -1,
   expansionNumber = -1,
-  latestExpansionOnly = false,
+  latestExpansionOnly = true,
   reportDate
 }: RetailEconomyReportsProps): Promise<RetailEconomyReportsResponse> => {
   const requestBody: Record<string, unknown> = {
