@@ -715,6 +715,12 @@ const EconomyReportView = ({
                         Price %
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
+                        Est. Sales/Day
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        TSM Sale Rate
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
                         Quantity
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
@@ -722,12 +728,6 @@ const EconomyReportView = ({
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
                         Qty %
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        TSM Sale Rate
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        Est. Sales/Day
                       </th>
                     </tr>
                   </thead>
@@ -775,6 +775,12 @@ const EconomyReportView = ({
                           </span>
                         </td>
                         <EconomyReportMetricTd>
+                          {formatSalesPerDay(item.salesPerDay)}
+                        </EconomyReportMetricTd>
+                        <EconomyReportMetricTd>
+                          {formatSaleRate(item.saleRate)}
+                        </EconomyReportMetricTd>
+                        <EconomyReportMetricTd>
                           {formatQuantity(item.currentQuantity)}
                         </EconomyReportMetricTd>
                         <EconomyReportMetricTd>
@@ -788,12 +794,6 @@ const EconomyReportView = ({
                             {formatPercentChange(item.quantityPercentChange)}
                           </span>
                         </td>
-                        <EconomyReportMetricTd>
-                          {formatSaleRate(item.saleRate)}
-                        </EconomyReportMetricTd>
-                        <EconomyReportMetricTd>
-                          {formatSalesPerDay(item.salesPerDay)}
-                        </EconomyReportMetricTd>
                       </tr>
                     ))}
                   </tbody>

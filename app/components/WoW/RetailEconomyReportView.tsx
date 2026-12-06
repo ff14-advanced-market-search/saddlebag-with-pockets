@@ -74,11 +74,11 @@ const retailTableColumns = (
   { label: 'Current Price', align: 'right' },
   { label: retailBlizzardAvgColumnLabel(historyDays), align: 'right' },
   { label: 'Price %', align: 'right' },
+  { label: 'Est. Sales/Day', align: 'right' },
+  { label: 'TSM Sale Rate', align: 'right' },
   { label: 'Quantity', align: 'right' },
   { label: 'Avg Quantity', align: 'right' },
-  { label: 'Qty %', align: 'right' },
-  { label: 'TSM Sale Rate', align: 'right' },
-  { label: 'Est. Sales/Day', align: 'right' }
+  { label: 'Qty %', align: 'right' }
 ]
 
 const MOVER_TONES: Record<
@@ -397,6 +397,12 @@ const BiggestMarketsTable = ({
                   <ChangePill percentChange={entry.percentChange} size="sm" />
                 </td>
                 <EconomyReportMetricTd>
+                  {formatRetailSalesPerDay(entry.salesPerDay)}
+                </EconomyReportMetricTd>
+                <EconomyReportMetricTd>
+                  {formatRetailSaleRate(entry.saleRate)}
+                </EconomyReportMetricTd>
+                <EconomyReportMetricTd>
                   {formatRetailQuantity(entry.currentQuantity)}
                 </EconomyReportMetricTd>
                 <EconomyReportMetricTd>
@@ -408,12 +414,6 @@ const BiggestMarketsTable = ({
                     size="sm"
                   />
                 </td>
-                <EconomyReportMetricTd>
-                  {formatRetailSaleRate(entry.saleRate)}
-                </EconomyReportMetricTd>
-                <EconomyReportMetricTd>
-                  {formatRetailSalesPerDay(entry.salesPerDay)}
-                </EconomyReportMetricTd>
               </tr>
             ))}
           </tbody>
