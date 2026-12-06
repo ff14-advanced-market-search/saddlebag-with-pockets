@@ -53,6 +53,8 @@ export interface RetailEconomyReportPayload {
   startDate?: string | null
   endDate?: string | null
   dateRangeSlug?: string | null
+  expansionNumber?: number
+  latestExpansionOnly?: boolean
   topMarkets: RetailEconomyReportItem[]
   topSpiking: RetailEconomyReportItem[]
   topCrashing: RetailEconomyReportItem[]
@@ -76,6 +78,7 @@ export interface RetailEconomyReportsProps {
   itemSubClass?: number
   iLvl?: number
   expansionNumber?: number
+  latestExpansionOnly?: boolean
   reportDate?: string
 }
 
@@ -114,6 +117,12 @@ const isRetailEconomyReportPayload = (
 ): value is RetailEconomyReportPayload => {
   if (!isRecord(value)) return false
   const modeOk = value.mode === undefined || isEconomyReportMode(value.mode)
+  const expansionNumberOk =
+    value.expansionNumber === undefined ||
+    typeof value.expansionNumber === 'number'
+  const latestExpansionOnlyOk =
+    value.latestExpansionOnly === undefined ||
+    typeof value.latestExpansionOnly === 'boolean'
   return (
     typeof value.historyDays === 'number' &&
     typeof value.priceBaseline === 'string' &&
@@ -122,6 +131,8 @@ const isRetailEconomyReportPayload = (
     isOptionalNullableString(value.startDate) &&
     isOptionalNullableString(value.endDate) &&
     isOptionalNullableString(value.dateRangeSlug) &&
+    expansionNumberOk &&
+    latestExpansionOnlyOk &&
     Array.isArray(value.topMarkets) &&
     value.topMarkets.every(isRetailEconomyReportItem) &&
     Array.isArray(value.topSpiking) &&
@@ -162,6 +173,7 @@ const WoWRetailEconomyReports = async ({
   itemSubClass = -1,
   iLvl = -1,
   expansionNumber = -1,
+  latestExpansionOnly = true,
   reportDate
 }: RetailEconomyReportsProps): Promise<RetailEconomyReportsResponse> => {
   const requestBody: Record<string, unknown> = {
@@ -173,7 +185,8 @@ const WoWRetailEconomyReports = async ({
     item_class: itemClass,
     item_subclass: itemSubClass,
     ilvl: iLvl,
-    expansion_number: expansionNumber
+    expansion_number: expansionNumber,
+    latest_expansion_only: latestExpansionOnly
   }
   if (reportDate) {
     requestBody.report_date = reportDate

@@ -54,11 +54,44 @@ export const getRetailCommodityRealmId = (region: WoWServerRegion): number =>
 export const getRetailRegionLabel = (region: WoWServerRegion): string =>
   region === 'EU' ? 'EU Region' : 'NA Region'
 
+/**
+ * Latest-expansion filter defaults ON. Explicit opt-out values
+ * (`0` / `false` / `off` / `no`) include all expansions; missing param = on.
+ */
+export const parseLatestExpansionOnlyParam = (
+  value: string | null
+): boolean => {
+  if (value == null || value.trim() === '') return true
+  const normalized = value.trim().toLowerCase()
+  if (
+    normalized === '0' ||
+    normalized === 'false' ||
+    normalized === 'no' ||
+    normalized === 'off'
+  ) {
+    return false
+  }
+  if (
+    normalized === '1' ||
+    normalized === 'true' ||
+    normalized === 'yes' ||
+    normalized === 'on'
+  ) {
+    return true
+  }
+  return true
+}
+
 export const buildRetailEconomyReportPath = (
   region: WoWServerRegion,
-  dateRangeSlug?: string | null
+  dateRangeSlug?: string | null,
+  latestExpansionOnly = true
 ): string => {
   const params = new URLSearchParams({ region })
+  // Default is latest-on; only persist the opt-out in the URL.
+  if (!latestExpansionOnly) {
+    params.set('latestExpansion', '0')
+  }
   const basePath = dateRangeSlug
     ? `${RETAIL_ECONOMY_REPORTS_PATH}/${encodeURIComponent(dateRangeSlug)}`
     : RETAIL_ECONOMY_REPORTS_PATH

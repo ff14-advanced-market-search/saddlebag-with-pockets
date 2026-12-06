@@ -22,13 +22,15 @@ export const MockEconomyReportForm = ({
 export const MockEconomyReportLink = ({
   to,
   children,
-  className
+  className,
+  ...rest
 }: {
   to: string
   children: ReactNode
   className?: string
+  [key: string]: unknown
 }) => (
-  <a href={to} className={className}>
+  <a href={to} className={className} {...rest}>
     {children}
   </a>
 )
