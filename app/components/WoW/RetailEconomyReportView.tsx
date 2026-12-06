@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
 import EconomyReportDateControls from '~/components/WoW/EconomyReportDateControls'
+import EconomyReportMetricTd from '~/components/WoW/EconomyReportMetricTd'
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -27,6 +28,7 @@ import {
   formatRetailGold,
   formatRetailPercentChange,
   formatRetailQuantity,
+  formatRetailSaleRate,
   formatRetailSalesPerDay,
   getRetailRegionLabel,
   MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD,
@@ -71,7 +73,11 @@ const retailTableColumns = (
   { label: 'Daily Gold Earned', align: 'right' },
   { label: 'Current Price', align: 'right' },
   { label: retailBlizzardAvgColumnLabel(historyDays), align: 'right' },
-  { label: '% Change', align: 'right' },
+  { label: 'Price %', align: 'right' },
+  { label: 'Quantity', align: 'right' },
+  { label: 'Avg Quantity', align: 'right' },
+  { label: 'Qty %', align: 'right' },
+  { label: 'TSM Sale Rate', align: 'right' },
   { label: 'Est. Sales/Day', align: 'right' }
 ]
 
@@ -171,6 +177,13 @@ const HistoryChart = ({
   )
 }
 
+const renderSaleRateMetric = (saleRate: number | undefined) => (
+  <>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>{`Sale rate ${formatRetailSaleRate(saleRate)}`}</span>
+  </>
+)
+
 const renderPriceMetrics = (item: RetailEconomyReportItem) => (
   <>
     <span className="inline-flex items-baseline gap-1">
@@ -187,6 +200,13 @@ const renderPriceMetrics = (item: RetailEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
+    {renderSaleRateMetric(item.saleRate)}
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>
+      Qty {formatRetailQuantity(item.currentQuantity)} (avg{' '}
+      {formatRetailQuantity(item.avgQuantity)},{' '}
+      {formatRetailPercentChange(item.quantityPercentChange)})
+    </span>
   </>
 )
 
@@ -203,6 +223,7 @@ const renderQuantityMetrics = (item: RetailEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
+    {renderSaleRateMetric(item.saleRate)}
   </>
 )
 
@@ -375,9 +396,24 @@ const BiggestMarketsTable = ({
                 <td className="whitespace-nowrap px-4 py-3 text-right">
                   <ChangePill percentChange={entry.percentChange} size="sm" />
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
-                  {formatRetailSalesPerDay(entry.salesPerDay)}
+                <EconomyReportMetricTd>
+                  {formatRetailQuantity(entry.currentQuantity)}
+                </EconomyReportMetricTd>
+                <EconomyReportMetricTd>
+                  {formatRetailQuantity(entry.avgQuantity)}
+                </EconomyReportMetricTd>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <ChangePill
+                    percentChange={entry.quantityPercentChange}
+                    size="sm"
+                  />
                 </td>
+                <EconomyReportMetricTd>
+                  {formatRetailSaleRate(entry.saleRate)}
+                </EconomyReportMetricTd>
+                <EconomyReportMetricTd>
+                  {formatRetailSalesPerDay(entry.salesPerDay)}
+                </EconomyReportMetricTd>
               </tr>
             ))}
           </tbody>

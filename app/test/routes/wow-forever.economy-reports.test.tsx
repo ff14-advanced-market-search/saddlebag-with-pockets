@@ -355,6 +355,14 @@ test('page renders price and quantity report sections with Blizzard baseline cop
   expect(html).toContain('Top 5 Quantity Shortage')
   expect(html).toContain('Top 10 Biggest Markets')
   expect(html).toContain('14-day Blizzard regional median price')
+  expect(html).toContain('Price %')
+  expect(html).toContain('Quantity')
+  expect(html).toContain('Regional Qty')
+  expect(html).toContain('Qty %')
+  expect(html).toContain('TSM Sale Rate')
+  expect(html).toContain('Est. Sales/Day')
+  expect(html).toContain('0.65')
+  expect(html).toContain('+100%')
   expect(html).toContain(
     '/wow-forever/marketshare?region=EU&amp;auctionHouseId=110&amp;desiredSalesPerDay=100'
   )

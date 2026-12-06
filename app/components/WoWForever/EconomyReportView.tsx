@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
 import EconomyReportDateControls from '~/components/WoW/EconomyReportDateControls'
+import EconomyReportMetricTd from '~/components/WoW/EconomyReportMetricTd'
 import GoldPrice from '~/components/WoW/GoldPrice'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -31,6 +32,7 @@ import {
   formatForeverEconomyReportSummary,
   formatPercentChange,
   formatQuantity,
+  formatSaleRate,
   formatSalesPerDay,
   getForeverAuctionHouseId,
   MIN_MOVER_DAILY_VOLUME_GOLD,
@@ -144,6 +146,13 @@ const HistoryChart = ({
   )
 }
 
+const renderSaleRateMetric = (saleRate: number) => (
+  <>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>Sale rate {formatSaleRate(saleRate)}</span>
+  </>
+)
+
 const renderPriceMetrics = (item: ForeverEconomyReportItem) => (
   <>
     <span className="inline-flex items-baseline gap-1">
@@ -160,6 +169,13 @@ const renderPriceMetrics = (item: ForeverEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+    {renderSaleRateMetric(item.saleRate)}
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>
+      Qty {formatQuantity(item.currentQuantity)} (regional{' '}
+      {formatQuantity(item.regionalQuantity)},{' '}
+      {formatPercentChange(item.quantityPercentChange)})
+    </span>
   </>
 )
 
@@ -176,6 +192,7 @@ const renderQuantityMetrics = (item: ForeverEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+    {renderSaleRateMetric(item.saleRate)}
   </>
 )
 
@@ -695,7 +712,19 @@ const EconomyReportView = ({
                         {`${days}d Blizzard Avg`}
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
-                        % Change
+                        Price %
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        Quantity
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        Regional Qty
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        Qty %
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        TSM Sale Rate
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
                         Est. Sales/Day
@@ -745,9 +774,26 @@ const EconomyReportView = ({
                             {formatPercentChange(item.percentChange)}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
-                          {formatSalesPerDay(item.salesPerDay)}
+                        <EconomyReportMetricTd>
+                          {formatQuantity(item.currentQuantity)}
+                        </EconomyReportMetricTd>
+                        <EconomyReportMetricTd>
+                          {formatQuantity(item.regionalQuantity)}
+                        </EconomyReportMetricTd>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${percentBadgeClasses(
+                              item.quantityPercentChange
+                            )}`}>
+                            {formatPercentChange(item.quantityPercentChange)}
+                          </span>
                         </td>
+                        <EconomyReportMetricTd>
+                          {formatSaleRate(item.saleRate)}
+                        </EconomyReportMetricTd>
+                        <EconomyReportMetricTd>
+                          {formatSalesPerDay(item.salesPerDay)}
+                        </EconomyReportMetricTd>
                       </tr>
                     ))}
                   </tbody>

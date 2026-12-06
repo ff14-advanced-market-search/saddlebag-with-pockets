@@ -146,6 +146,8 @@ export const formatRetailSalesPerDay = (salesPerDay: number): string => {
   })
 }
 
+export { formatEconomySaleRate as formatRetailSaleRate } from '~/utils/formatEconomySaleRate'
+
 export const formatRetailQuantity = (quantity: number): string => {
   if (!Number.isFinite(quantity)) return '—'
   return Math.round(quantity).toLocaleString('en-US')

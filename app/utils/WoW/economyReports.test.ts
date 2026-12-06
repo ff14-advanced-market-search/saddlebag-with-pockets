@@ -25,6 +25,7 @@ const makeItem = (
   item_subclass: 9,
   minPrice: 2,
   historicPrice: 1,
+  saleRate: 0.5,
   salesPerDay: 120,
   currentQuantity: 240,
   regionalQuantity: 240,
