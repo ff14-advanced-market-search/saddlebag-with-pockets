@@ -59,6 +59,7 @@ const makeItem = (
   item_subclass: 7,
   minPrice: 14.45,
   historicPrice: 15.68,
+  saleRate: 0.652,
   salesPerDay: 1733659,
   currentQuantity: 1000,
   regionalQuantity: 1000,
@@ -408,8 +409,10 @@ test('page renders retail commodities report sections including quantity movers'
   expect(html).toContain('Quantity')
   expect(html).toContain('Avg Quantity')
   expect(html).toContain('Qty %')
+  expect(html).toContain('TSM Sale Rate')
   expect(html).toContain('Est. Sales/Day')
   expect(html).toContain('+11.11%')
+  expect(html).toContain('0.652')
 
   expect(html).toContain('Copy Link')
   expect(html).toContain('Copy Summary')

@@ -9,6 +9,7 @@ import {
   formatRetailGold,
   formatRetailPercentChange,
   formatRetailQuantity,
+  formatRetailSaleRate,
   formatRetailSalesPerDay,
   getRetailCommodityRealmId,
   normalizeRetailRegion,
@@ -25,6 +26,7 @@ const makeItem = (
   item_subclass: 9,
   minPrice: 2,
   historicPrice: 1,
+  saleRate: 0.5,
   salesPerDay: 120,
   currentQuantity: 240,
   regionalQuantity: 240,
@@ -145,11 +147,14 @@ describe('Retail WoW commodities economy reports helpers', () => {
     ).toBe('wow-retail-commodities-economy-report-eu-2026-12-03.pdf')
   })
 
-  it('formats gold, percents, sales, and quantity', () => {
+  it('formats gold, percents, sales, sale rate, and quantity', () => {
     expect(formatRetailGold(14.456)).toBe('14.46g')
     expect(formatRetailPercentChange(12.5)).toBe('+12.5%')
     expect(formatRetailPercentChange(-7.84)).toBe('-7.84%')
     expect(formatRetailSalesPerDay(1733659)).toBe('1,733,659')
+    expect(formatRetailSaleRate(0.822)).toBe('0.822')
+    expect(formatRetailSaleRate(0.5)).toBe('0.50')
+    expect(formatRetailSaleRate(undefined)).toBe('—')
     expect(formatRetailQuantity(12345.6)).toBe('12,346')
   })
 

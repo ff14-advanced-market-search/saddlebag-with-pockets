@@ -27,6 +27,7 @@ import {
   formatRetailGold,
   formatRetailPercentChange,
   formatRetailQuantity,
+  formatRetailSaleRate,
   formatRetailSalesPerDay,
   getRetailRegionLabel,
   MIN_RETAIL_MOVER_DAILY_VOLUME_GOLD,
@@ -75,6 +76,7 @@ const retailTableColumns = (
   { label: 'Quantity', align: 'right' },
   { label: 'Avg Quantity', align: 'right' },
   { label: 'Qty %', align: 'right' },
+  { label: 'TSM Sale Rate', align: 'right' },
   { label: 'Est. Sales/Day', align: 'right' }
 ]
 
@@ -191,6 +193,8 @@ const renderPriceMetrics = (item: RetailEconomyReportItem) => (
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>{`Sale rate ${formatRetailSaleRate(item.saleRate)}`}</span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>
       Qty {formatRetailQuantity(item.currentQuantity)} (avg{' '}
       {formatRetailQuantity(item.avgQuantity)},{' '}
@@ -212,6 +216,8 @@ const renderQuantityMetrics = (item: RetailEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>{`Sale rate ${formatRetailSaleRate(item.saleRate)}`}</span>
   </>
 )
 
@@ -395,6 +401,9 @@ const BiggestMarketsTable = ({
                     percentChange={entry.quantityPercentChange}
                     size="sm"
                   />
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                  {formatRetailSaleRate(entry.saleRate)}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
                   {formatRetailSalesPerDay(entry.salesPerDay)}

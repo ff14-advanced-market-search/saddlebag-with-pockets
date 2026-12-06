@@ -27,6 +27,11 @@ export interface RetailEconomyReportItem {
   item_subclass: number | null
   minPrice: number
   historicPrice: number
+  /**
+   * TSM sale rate 0–1 (8dp from API); 0 when TSM raw row missing.
+   * Optional until Aetheryte #450 is deployed everywhere.
+   */
+  saleRate?: number
   salesPerDay: number
   currentQuantity: number
   regionalQuantity: number
@@ -93,6 +98,7 @@ const isRetailEconomyReportItem = (
     isNullableNumber(value.item_subclass) &&
     typeof value.minPrice === 'number' &&
     typeof value.historicPrice === 'number' &&
+    (value.saleRate === undefined || typeof value.saleRate === 'number') &&
     typeof value.salesPerDay === 'number' &&
     typeof value.currentQuantity === 'number' &&
     typeof value.regionalQuantity === 'number' &&

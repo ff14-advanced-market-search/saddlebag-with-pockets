@@ -146,6 +146,17 @@ export const formatRetailSalesPerDay = (salesPerDay: number): string => {
   })
 }
 
+/** TSM sale rate (typically 0–1); matches Forever `formatSaleRate` display. */
+export const formatRetailSaleRate = (
+  saleRate: number | undefined
+): string => {
+  if (saleRate == null || !Number.isFinite(saleRate)) return '—'
+  return saleRate.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3
+  })
+}
+
 export const formatRetailQuantity = (quantity: number): string => {
   if (!Number.isFinite(quantity)) return '—'
   return Math.round(quantity).toLocaleString('en-US')
