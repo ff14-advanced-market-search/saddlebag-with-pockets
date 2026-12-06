@@ -11,7 +11,9 @@ import {
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
 import EconomyReportDateControls from '~/components/WoW/EconomyReportDateControls'
-import EconomyReportMetricTd from '~/components/WoW/EconomyReportMetricTd'
+import EconomyReportMetricTd, {
+  EconomyReportSalesMetricTds
+} from '~/components/WoW/EconomyReportMetricTd'
 import GoldPrice from '~/components/WoW/GoldPrice'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -19,6 +21,7 @@ import {
   formatEconomyReportWindowCopy,
   type EconomyReportMode
 } from '~/utils/economyReportDateRange'
+import { ECONOMY_TOP10_SALE_COLUMN_LABELS } from '~/utils/economyTopMarketsColumns'
 import {
   WOW_FOREVER_RULESETS,
   type WoWForeverRegion,
@@ -714,6 +717,14 @@ const EconomyReportView = ({
                       <th scope="col" className="px-4 py-2.5 text-right">
                         Price %
                       </th>
+                      {ECONOMY_TOP10_SALE_COLUMN_LABELS.map((label) => (
+                        <th
+                          key={label}
+                          scope="col"
+                          className="px-4 py-2.5 text-right">
+                          {label}
+                        </th>
+                      ))}
                       <th scope="col" className="px-4 py-2.5 text-right">
                         Quantity
                       </th>
@@ -722,12 +733,6 @@ const EconomyReportView = ({
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
                         Qty %
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        TSM Sale Rate
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        Est. Sales/Day
                       </th>
                     </tr>
                   </thead>
@@ -774,6 +779,10 @@ const EconomyReportView = ({
                             {formatPercentChange(item.percentChange)}
                           </span>
                         </td>
+                        <EconomyReportSalesMetricTds
+                          salesPerDay={formatSalesPerDay(item.salesPerDay)}
+                          saleRate={formatSaleRate(item.saleRate)}
+                        />
                         <EconomyReportMetricTd>
                           {formatQuantity(item.currentQuantity)}
                         </EconomyReportMetricTd>
@@ -788,12 +797,6 @@ const EconomyReportView = ({
                             {formatPercentChange(item.quantityPercentChange)}
                           </span>
                         </td>
-                        <EconomyReportMetricTd>
-                          {formatSaleRate(item.saleRate)}
-                        </EconomyReportMetricTd>
-                        <EconomyReportMetricTd>
-                          {formatSalesPerDay(item.salesPerDay)}
-                        </EconomyReportMetricTd>
                       </tr>
                     ))}
                   </tbody>

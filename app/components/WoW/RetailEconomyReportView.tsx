@@ -11,7 +11,9 @@ import {
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
 import EconomyReportDateControls from '~/components/WoW/EconomyReportDateControls'
-import EconomyReportMetricTd from '~/components/WoW/EconomyReportMetricTd'
+import EconomyReportMetricTd, {
+  EconomyReportSalesMetricTds
+} from '~/components/WoW/EconomyReportMetricTd'
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -19,6 +21,7 @@ import {
   formatEconomyReportWindowCopy,
   type EconomyReportMode
 } from '~/utils/economyReportDateRange'
+import { ECONOMY_TOP10_SALE_COLUMN_LABELS } from '~/utils/economyTopMarketsColumns'
 import { usePageStyledPdfExport } from '~/utils/pdf/usePageStyledPdfExport'
 import {
   buildRetailEconomyReportPath,
@@ -74,11 +77,13 @@ const retailTableColumns = (
   { label: 'Current Price', align: 'right' },
   { label: retailBlizzardAvgColumnLabel(historyDays), align: 'right' },
   { label: 'Price %', align: 'right' },
+  ...ECONOMY_TOP10_SALE_COLUMN_LABELS.map((label) => ({
+    label,
+    align: 'right' as const
+  })),
   { label: 'Quantity', align: 'right' },
   { label: 'Avg Quantity', align: 'right' },
-  { label: 'Qty %', align: 'right' },
-  { label: 'TSM Sale Rate', align: 'right' },
-  { label: 'Est. Sales/Day', align: 'right' }
+  { label: 'Qty %', align: 'right' }
 ]
 
 const MOVER_TONES: Record<
@@ -396,6 +401,10 @@ const BiggestMarketsTable = ({
                 <td className="whitespace-nowrap px-4 py-3 text-right">
                   <ChangePill percentChange={entry.percentChange} size="sm" />
                 </td>
+                <EconomyReportSalesMetricTds
+                  salesPerDay={formatRetailSalesPerDay(entry.salesPerDay)}
+                  saleRate={formatRetailSaleRate(entry.saleRate)}
+                />
                 <EconomyReportMetricTd>
                   {formatRetailQuantity(entry.currentQuantity)}
                 </EconomyReportMetricTd>
@@ -408,12 +417,6 @@ const BiggestMarketsTable = ({
                     size="sm"
                   />
                 </td>
-                <EconomyReportMetricTd>
-                  {formatRetailSaleRate(entry.saleRate)}
-                </EconomyReportMetricTd>
-                <EconomyReportMetricTd>
-                  {formatRetailSalesPerDay(entry.salesPerDay)}
-                </EconomyReportMetricTd>
               </tr>
             ))}
           </tbody>

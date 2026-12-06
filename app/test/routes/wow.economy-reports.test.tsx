@@ -13,6 +13,7 @@ import {
   HISTORICAL_DATE_RANGE_SLUG,
   withHistoricalDates
 } from '~/test/helpers/economyReportDateRangeTest'
+import { expectEconomyTopMarketsSaleColumnOrder } from '~/test/helpers/economyTopMarketsColumnOrder'
 import type { RetailEconomyReport } from '~/utils/WoW/economyReports'
 
 const REPORT_URL = 'https://saddlebagexchange.com/wow/economy-reports'
@@ -405,12 +406,10 @@ test('page renders retail commodities report sections including quantity movers'
   expect(html).toContain('Top 5 Quantity Shortage')
   expect(html).toContain('Top 10 Biggest Markets')
   expect(html).toContain('Blizzard commodity')
-  expect(html).toContain('Price %')
+  expectEconomyTopMarketsSaleColumnOrder(html)
   expect(html).toContain('Quantity')
   expect(html).toContain('Avg Quantity')
   expect(html).toContain('Qty %')
-  expect(html).toContain('TSM Sale Rate')
-  expect(html).toContain('Est. Sales/Day')
   expect(html).toContain('+11.11%')
   expect(html).toContain('0.652')
 
