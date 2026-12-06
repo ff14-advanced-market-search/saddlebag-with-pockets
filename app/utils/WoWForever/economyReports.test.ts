@@ -6,6 +6,7 @@ import {
   buildForeverEconomyReportPath,
   formatForeverEconomyReportSummary,
   formatPercentChange,
+  formatSaleRate,
   getForeverAuctionHouseId,
   isEligiblePriceMover,
   isEligibleQuantityMover,
@@ -355,6 +356,9 @@ describe('WoW Forever economy reports helpers', () => {
     expect(summary).toContain('Top 5 Quantity Surplus')
     expect(summary).toContain('Top 5 Quantity Shortage')
     expect(formatPercentChange(12.345)).toBe('+12.35%')
+    expect(formatSaleRate(0.822)).toBe('0.822')
+    expect(formatSaleRate(0.5)).toBe('0.50')
+    expect(formatSaleRate(Number.NaN)).toBe('—')
 
     const historicalSummary = formatForeverEconomyReportSummary({
       region: 'NA',

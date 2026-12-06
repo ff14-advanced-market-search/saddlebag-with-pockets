@@ -31,6 +31,7 @@ import {
   formatForeverEconomyReportSummary,
   formatPercentChange,
   formatQuantity,
+  formatSaleRate,
   formatSalesPerDay,
   getForeverAuctionHouseId,
   MIN_MOVER_DAILY_VOLUME_GOLD,
@@ -160,6 +161,14 @@ const renderPriceMetrics = (item: ForeverEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>Sale rate {formatSaleRate(item.saleRate)}</span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>
+      Qty {formatQuantity(item.currentQuantity)} (regional{' '}
+      {formatQuantity(item.regionalQuantity)},{' '}
+      {formatPercentChange(item.quantityPercentChange)})
+    </span>
   </>
 )
 
@@ -176,6 +185,8 @@ const renderQuantityMetrics = (item: ForeverEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>Sale rate {formatSaleRate(item.saleRate)}</span>
   </>
 )
 
@@ -695,7 +706,19 @@ const EconomyReportView = ({
                         {`${days}d Blizzard Avg`}
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
-                        % Change
+                        Price %
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        Quantity
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        Regional Qty
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        Qty %
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        TSM Sale Rate
                       </th>
                       <th scope="col" className="px-4 py-2.5 text-right">
                         Est. Sales/Day
@@ -744,6 +767,23 @@ const EconomyReportView = ({
                             )}`}>
                             {formatPercentChange(item.percentChange)}
                           </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                          {formatQuantity(item.currentQuantity)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                          {formatQuantity(item.regionalQuantity)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${percentBadgeClasses(
+                              item.quantityPercentChange
+                            )}`}>
+                            {formatPercentChange(item.quantityPercentChange)}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                          {formatSaleRate(item.saleRate)}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
                           {formatSalesPerDay(item.salesPerDay)}

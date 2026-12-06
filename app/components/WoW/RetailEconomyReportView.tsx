@@ -71,7 +71,10 @@ const retailTableColumns = (
   { label: 'Daily Gold Earned', align: 'right' },
   { label: 'Current Price', align: 'right' },
   { label: retailBlizzardAvgColumnLabel(historyDays), align: 'right' },
-  { label: '% Change', align: 'right' },
+  { label: 'Price %', align: 'right' },
+  { label: 'Quantity', align: 'right' },
+  { label: 'Avg Quantity', align: 'right' },
+  { label: 'Qty %', align: 'right' },
   { label: 'Est. Sales/Day', align: 'right' }
 ]
 
@@ -187,6 +190,12 @@ const renderPriceMetrics = (item: RetailEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>
+      Qty {formatRetailQuantity(item.currentQuantity)} (avg{' '}
+      {formatRetailQuantity(item.avgQuantity)},{' '}
+      {formatRetailPercentChange(item.quantityPercentChange)})
+    </span>
   </>
 )
 
@@ -374,6 +383,18 @@ const BiggestMarketsTable = ({
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-right">
                   <ChangePill percentChange={entry.percentChange} size="sm" />
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                  {formatRetailQuantity(entry.currentQuantity)}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                  {formatRetailQuantity(entry.avgQuantity)}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <ChangePill
+                    percentChange={entry.quantityPercentChange}
+                    size="sm"
+                  />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
                   {formatRetailSalesPerDay(entry.salesPerDay)}

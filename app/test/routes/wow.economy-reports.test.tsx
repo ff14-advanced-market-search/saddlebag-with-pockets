@@ -404,6 +404,12 @@ test('page renders retail commodities report sections including quantity movers'
   expect(html).toContain('Top 5 Quantity Shortage')
   expect(html).toContain('Top 10 Biggest Markets')
   expect(html).toContain('Blizzard commodity')
+  expect(html).toContain('Price %')
+  expect(html).toContain('Quantity')
+  expect(html).toContain('Avg Quantity')
+  expect(html).toContain('Qty %')
+  expect(html).toContain('Est. Sales/Day')
+  expect(html).toContain('+11.11%')
 
   expect(html).toContain('Copy Link')
   expect(html).toContain('Copy Summary')
