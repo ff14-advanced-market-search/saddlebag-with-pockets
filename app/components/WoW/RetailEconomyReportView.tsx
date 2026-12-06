@@ -35,9 +35,14 @@ import {
   RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY,
   type RetailEconomyReport
 } from '~/utils/WoW/economyReports'
+import {
+  getExpansionName,
+  getLatestExpansionNumber
+} from '~/utils/WoWFilters/expansions'
 
 export interface RetailEconomyReportLoaderData {
   region: WoWServerRegion
+  latestExpansionOnly?: boolean
   report?: RetailEconomyReport
   totalItemsEvaluated?: number
   exception?: string
@@ -459,7 +464,9 @@ const RetailEconomyReportView = ({
   const dateRangeSlug = data.dateRangeSlug ?? null
   const { reportRef, isExportingPdf, pdfError, triggerPdfExport } =
     usePageStyledPdfExport({
-      identityKey: `${data.region}:${dateRangeSlug ?? 'live'}`,
+      identityKey: `${data.region}:${dateRangeSlug ?? 'live'}:${
+        data.latestExpansionOnly ? 'latest' : 'all'
+      }`,
       report: data.report,
       isLoading: pendingLoad
     })
@@ -471,8 +478,19 @@ const RetailEconomyReportView = ({
   }, [clipboardState])
 
   const regionTitle = getRetailRegionLabel(data.region)
-  const canonicalPath = buildRetailEconomyReportPath(data.region, dateRangeSlug)
-  const liveReportPath = buildRetailEconomyReportPath(data.region)
+  const latestExpansionOnly = Boolean(data.latestExpansionOnly)
+  const latestExpansionNumber = getLatestExpansionNumber()
+  const latestExpansionLabel = getExpansionName(latestExpansionNumber)
+  const canonicalPath = buildRetailEconomyReportPath(
+    data.region,
+    dateRangeSlug,
+    latestExpansionOnly
+  )
+  const liveReportPath = buildRetailEconomyReportPath(
+    data.region,
+    null,
+    latestExpansionOnly
+  )
   const fullMarketshareUrl = buildRetailMarketshareHref(data.region)
   const days = data.report?.historyDays || RETAIL_ECONOMY_REPORT_HISTORY_DAYS
   const windowCopy = formatEconomyReportWindowCopy({
@@ -604,7 +622,11 @@ const RetailEconomyReportView = ({
                 return (
                   <Link
                     key={code}
-                    to={buildRetailEconomyReportPath(code, dateRangeSlug)}
+                    to={buildRetailEconomyReportPath(
+                      code,
+                      dateRangeSlug,
+                      latestExpansionOnly
+                    )}
                     className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${stateClasses}`}>
                     {title}
                   </Link>
@@ -612,6 +634,22 @@ const RetailEconomyReportView = ({
               })}
             </div>
           </div>
+
+          <Link
+            to={buildRetailEconomyReportPath(
+              data.region,
+              dateRangeSlug,
+              !latestExpansionOnly
+            )}
+            aria-pressed={latestExpansionOnly}
+            title={`Limit report to ${latestExpansionLabel} items (wow_patchNumber ${latestExpansionNumber})`}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              latestExpansionOnly
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700'
+            }`}>
+            Latest expansion only
+          </Link>
 
           <button
             type="button"
@@ -629,7 +667,9 @@ const RetailEconomyReportView = ({
           </button>
 
           <span className="text-xs text-gray-500 dark:text-gray-400">
-            Region-wide retail commodities (Shortage Futures Blizzard history)
+            {latestExpansionOnly
+              ? `${latestExpansionLabel} commodities only (Shortage Futures Blizzard history)`
+              : 'Region-wide retail commodities (Shortage Futures Blizzard history)'}
           </span>
 
           {pendingLoad ? (

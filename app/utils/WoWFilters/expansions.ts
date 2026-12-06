@@ -20,6 +20,18 @@ export const expansionOptions: ExpansionOption[] = [
 ]
 
 /**
+ * Latest Retail expansion ID from `expansionOptions` (excludes All = -1).
+ * Keep in sync with Aetheryte `Validator.LATEST_WOW_EXPANSION_NUMBER` /
+ * `wow_patchNumber.patchNumber` (Midnight Expanse = 12).
+ */
+export const getLatestExpansionNumber = (): number => {
+  const numbered = expansionOptions
+    .map((exp) => Number(exp.value))
+    .filter((value) => Number.isFinite(value) && value > 0)
+  return Math.max(...numbered)
+}
+
+/**
  * Gets the expansion name from its number
  * @param expansionNumber The expansion number to look up
  * @returns The expansion name or "All" for -1, or "Unknown Expansion" if not found

@@ -13,6 +13,7 @@ import {
 } from '~/utils/economyReportDateRange'
 import {
   normalizeRetailRegion,
+  parseLatestExpansionOnlyParam,
   RETAIL_ECONOMY_REPORT_MIN_SALES_PER_DAY,
   RETAIL_ECONOMY_REPORTS_PATH
 } from '~/utils/WoW/economyReports'
@@ -42,11 +43,15 @@ export const loader: LoaderFunction = async ({ request, params }) => {
   const searchParams = new URL(request.url).searchParams
   const region =
     normalizeRetailRegion(searchParams.get('region')) ?? sessionRegion
+  const latestExpansionOnly = parseLatestExpansionOnlyParam(
+    searchParams.get('latestExpansion')
+  )
   const { rawSlug, parsedRange } = parseDateRangeRouteParam(params.dateRange)
 
   if (rawSlug && !parsedRange) {
     return json<RetailEconomyReportLoaderData>({
       region,
+      latestExpansionOnly,
       mode: 'historical',
       dateRangeSlug: rawSlug,
       exception:
@@ -64,12 +69,14 @@ export const loader: LoaderFunction = async ({ request, params }) => {
       itemSubClass: -1,
       iLvl: -1,
       expansionNumber: -1,
+      latestExpansionOnly,
       reportDate: parsedRange?.reportDate
     })
 
     if ('exception' in result) {
       return json<RetailEconomyReportLoaderData>({
         region,
+        latestExpansionOnly,
         ...buildEconomyReportWindowFields({ parsedRange }),
         exception: result.exception
       })
@@ -77,6 +84,8 @@ export const loader: LoaderFunction = async ({ request, params }) => {
 
     return json<RetailEconomyReportLoaderData>({
       region,
+      latestExpansionOnly:
+        result.data.latestExpansionOnly ?? latestExpansionOnly,
       report: result.data,
       totalItemsEvaluated: result.data.totalItemsEvaluated,
       ...buildEconomyReportWindowFields({
@@ -90,6 +99,7 @@ export const loader: LoaderFunction = async ({ request, params }) => {
   } catch {
     return json<RetailEconomyReportLoaderData>({
       region,
+      latestExpansionOnly,
       ...buildEconomyReportWindowFields({ parsedRange }),
       exception:
         'Failed to load WoW retail commodities economy report data. POST /api/wow/economy-reports may not be available right now.'

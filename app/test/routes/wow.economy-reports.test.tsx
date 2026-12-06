@@ -190,10 +190,12 @@ test('loader defaults to retail WoW session region and posts to /api/wow/economy
     item_class: -1,
     item_subclass: -1,
     ilvl: -1,
-    expansion_number: -1
+    expansion_number: -1,
+    latest_expansion_only: false
   })
 
   expect(payload.region).toBe('NA')
+  expect(payload.latestExpansionOnly).toBe(false)
   expect(payload.totalItemsEvaluated).toBe(5)
   expect(payload.report?.topMarkets.map((item) => item.itemID)).toEqual([
     152579, 238378, 5637
@@ -291,6 +293,7 @@ test('loader surfaces API and HTTP errors without losing region context', async 
 
   expect(payload).toEqual({
     region: 'EU',
+    latestExpansionOnly: false,
     mode: 'live',
     startDate: null,
     endDate: null,
@@ -347,6 +350,7 @@ test('loader surfaces API and HTTP errors without losing region context', async 
 
   expect(blankOkPayload).toEqual({
     region: 'EU',
+    latestExpansionOnly: false,
     mode: 'live',
     startDate: null,
     endDate: null,
@@ -355,9 +359,37 @@ test('loader surfaces API and HTTP errors without losing region context', async 
   })
 })
 
+test('loader posts latest_expansion_only when latestExpansion query is set', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      data: {
+        ...sampleReport(),
+        expansionNumber: 12,
+        latestExpansionOnly: true
+      }
+    })
+  })
+  global.fetch = fetchMock as typeof fetch
+
+  const response = (await loader({
+    request: new Request(`${REPORT_URL}?region=NA&latestExpansion=1`),
+    params: {},
+    context: {}
+  })) as Response
+  const payload = (await response.json()) as RetailEconomyReportLoaderData
+
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
+    latest_expansion_only: true,
+    expansion_number: -1
+  })
+  expect(payload.latestExpansionOnly).toBe(true)
+})
+
 test('page renders retail commodities report sections including quantity movers', () => {
   mockedLoaderData = {
     region: 'EU',
+    latestExpansionOnly: false,
     report: sampleReport(),
     totalItemsEvaluated: 5
   }
@@ -376,6 +408,7 @@ test('page renders retail commodities report sections including quantity movers'
   expect(html).toContain('Copy Link')
   expect(html).toContain('Copy Summary')
   expect(html).toContain('Download PDF')
+  expect(html).toContain('Latest expansion only')
   expect(html).toContain('Show price vs quantity charts')
   expect(html).toContain('aria-pressed="false"')
   expect(html).toContain('Report date')
@@ -387,6 +420,7 @@ test('page renders retail commodities report sections including quantity movers'
 
   expect(html).toContain('/wow/economy-reports?region=NA')
   expect(html).toContain('/wow/economy-reports?region=EU')
+  expect(html).toContain('latestExpansion=1')
 
   expect(html).toContain('Storm Silver Ore')
   expect(html).toContain('25,051,372g')

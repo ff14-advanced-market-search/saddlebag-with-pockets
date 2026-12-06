@@ -54,11 +54,28 @@ export const getRetailCommodityRealmId = (region: WoWServerRegion): number =>
 export const getRetailRegionLabel = (region: WoWServerRegion): string =>
   region === 'EU' ? 'EU Region' : 'NA Region'
 
+export const parseLatestExpansionOnlyParam = (
+  value: string | null
+): boolean => {
+  if (!value) return false
+  const normalized = value.trim().toLowerCase()
+  return (
+    normalized === '1' ||
+    normalized === 'true' ||
+    normalized === 'yes' ||
+    normalized === 'on'
+  )
+}
+
 export const buildRetailEconomyReportPath = (
   region: WoWServerRegion,
-  dateRangeSlug?: string | null
+  dateRangeSlug?: string | null,
+  latestExpansionOnly = false
 ): string => {
   const params = new URLSearchParams({ region })
+  if (latestExpansionOnly) {
+    params.set('latestExpansion', '1')
+  }
   const basePath = dateRangeSlug
     ? `${RETAIL_ECONOMY_REPORTS_PATH}/${encodeURIComponent(dateRangeSlug)}`
     : RETAIL_ECONOMY_REPORTS_PATH
