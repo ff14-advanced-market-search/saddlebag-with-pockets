@@ -265,13 +265,7 @@ export const formatSalesPerDay = (salesPerDay: number): string => {
   })
 }
 
-export const formatSaleRate = (saleRate: number): string => {
-  if (!Number.isFinite(saleRate)) return '—'
-  return saleRate.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 3
-  })
-}
+export { formatEconomySaleRate as formatSaleRate } from '~/utils/formatEconomySaleRate'
 
 export const formatQuantity = (quantity: number): string => {
   if (!Number.isFinite(quantity)) return '—'
