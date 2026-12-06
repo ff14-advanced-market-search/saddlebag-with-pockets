@@ -36,6 +36,9 @@ import {
   DEFAULT_FOREVER_END_MONTH,
   DEFAULT_FOREVER_END_YEAR,
   DEFAULT_FOREVER_START_DATE,
+  DEFAULT_FOREVER_START_YEAR,
+  DEFAULT_FOREVER_START_MONTH,
+  DEFAULT_FOREVER_START_DAY,
   formatDatePartsToIso,
   isDefaultEndDate,
   isForeverDeltaExceptionResponse,
@@ -362,9 +365,9 @@ export default function ForeverWeeklyPriceGroupDeltaRoute() {
   const parsedStart = parseIsoDateParts(startDate)
   const parsedEnd = endDate ? parseIsoDateParts(endDate) : null
 
-  const startYear = parsedStart?.year ?? 2026
-  const startMonth = parsedStart?.month ?? 11
-  const startDay = parsedStart?.day ?? 1
+  const startYear = parsedStart?.year ?? DEFAULT_FOREVER_START_YEAR
+  const startMonth = parsedStart?.month ?? DEFAULT_FOREVER_START_MONTH
+  const startDay = parsedStart?.day ?? DEFAULT_FOREVER_START_DAY
   const endYear = parsedEnd?.year ?? DEFAULT_FOREVER_END_YEAR
   const endMonth = parsedEnd?.month ?? DEFAULT_FOREVER_END_MONTH
   const endDay = parsedEnd?.day ?? DEFAULT_FOREVER_END_DAY
