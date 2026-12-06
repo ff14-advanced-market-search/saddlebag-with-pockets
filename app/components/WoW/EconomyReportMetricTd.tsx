@@ -7,4 +7,18 @@ const EconomyReportMetricTd = ({ children }: { children: ReactNode }) => (
   </td>
 )
 
+/** Est. Sales/Day + TSM Sale Rate cells immediately after Price %. */
+export const EconomyReportSalesMetricTds = ({
+  salesPerDay,
+  saleRate
+}: {
+  salesPerDay: ReactNode
+  saleRate: ReactNode
+}) => (
+  <>
+    <EconomyReportMetricTd>{salesPerDay}</EconomyReportMetricTd>
+    <EconomyReportMetricTd>{saleRate}</EconomyReportMetricTd>
+  </>
+)
+
 export default EconomyReportMetricTd
