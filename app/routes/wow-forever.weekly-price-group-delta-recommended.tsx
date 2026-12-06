@@ -73,8 +73,8 @@ export default function RecommendedForeverWeeklyPriceGroupDelta() {
             <div className="flex flex-col items-center gap-3">
               <p className="text-sm text-gray-600 dark:text-gray-300">
                 <span className="font-semibold">Data Availability:</span>{' '}
-                Tracking WoW Forever auction house snapshots starting{' '}
-                <span className="font-semibold">November 2026</span> onward
+                Premade searches start on{' '}
+                <span className="font-semibold">December 4, 2026</span>
                 (Sunday 00:00 UTC weekly buckets).
               </p>
 
