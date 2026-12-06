@@ -145,6 +145,13 @@ const HistoryChart = ({
   )
 }
 
+const renderSaleRateMetric = (saleRate: number) => (
+  <>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>Sale rate {formatSaleRate(saleRate)}</span>
+  </>
+)
+
 const renderPriceMetrics = (item: ForeverEconomyReportItem) => (
   <>
     <span className="inline-flex items-baseline gap-1">
@@ -161,8 +168,7 @@ const renderPriceMetrics = (item: ForeverEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
-    <span className="text-gray-400 dark:text-gray-600">•</span>
-    <span>Sale rate {formatSaleRate(item.saleRate)}</span>
+    {renderSaleRateMetric(item.saleRate)}
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>
       Qty {formatQuantity(item.currentQuantity)} (regional{' '}
@@ -185,8 +191,7 @@ const renderQuantityMetrics = (item: ForeverEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{formatSalesPerDay(item.salesPerDay)} sales/day</span>
-    <span className="text-gray-400 dark:text-gray-600">•</span>
-    <span>Sale rate {formatSaleRate(item.saleRate)}</span>
+    {renderSaleRateMetric(item.saleRate)}
   </>
 )
 

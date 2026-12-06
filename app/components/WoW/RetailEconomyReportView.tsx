@@ -176,6 +176,13 @@ const HistoryChart = ({
   )
 }
 
+const renderSaleRateMetric = (saleRate: number | undefined) => (
+  <>
+    <span className="text-gray-400 dark:text-gray-600">•</span>
+    <span>{`Sale rate ${formatRetailSaleRate(saleRate)}`}</span>
+  </>
+)
+
 const renderPriceMetrics = (item: RetailEconomyReportItem) => (
   <>
     <span className="inline-flex items-baseline gap-1">
@@ -192,8 +199,7 @@ const renderPriceMetrics = (item: RetailEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
-    <span className="text-gray-400 dark:text-gray-600">•</span>
-    <span>{`Sale rate ${formatRetailSaleRate(item.saleRate)}`}</span>
+    {renderSaleRateMetric(item.saleRate)}
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>
       Qty {formatRetailQuantity(item.currentQuantity)} (avg{' '}
@@ -216,8 +222,7 @@ const renderQuantityMetrics = (item: RetailEconomyReportItem) => (
     </span>
     <span className="text-gray-400 dark:text-gray-600">•</span>
     <span>{`${formatRetailSalesPerDay(item.salesPerDay)} sales/day`}</span>
-    <span className="text-gray-400 dark:text-gray-600">•</span>
-    <span>{`Sale rate ${formatRetailSaleRate(item.saleRate)}`}</span>
+    {renderSaleRateMetric(item.saleRate)}
   </>
 )
 
