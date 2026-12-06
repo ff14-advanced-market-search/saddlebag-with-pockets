@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
 import EconomyReportDateControls from '~/components/WoW/EconomyReportDateControls'
+import EconomyReportMetricTd from '~/components/WoW/EconomyReportMetricTd'
 import GoldPrice from '~/components/WoW/GoldPrice'
 import type { ForeverEconomyReportItem } from '~/requests/WoWForever/EconomyReports'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -773,12 +774,12 @@ const EconomyReportView = ({
                             {formatPercentChange(item.percentChange)}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                        <EconomyReportMetricTd>
                           {formatQuantity(item.currentQuantity)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                        </EconomyReportMetricTd>
+                        <EconomyReportMetricTd>
                           {formatQuantity(item.regionalQuantity)}
-                        </td>
+                        </EconomyReportMetricTd>
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           <span
                             className={`inline-flex rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${percentBadgeClasses(
@@ -787,12 +788,12 @@ const EconomyReportView = ({
                             {formatPercentChange(item.quantityPercentChange)}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                        <EconomyReportMetricTd>
                           {formatSaleRate(item.saleRate)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                        </EconomyReportMetricTd>
+                        <EconomyReportMetricTd>
                           {formatSalesPerDay(item.salesPerDay)}
-                        </td>
+                        </EconomyReportMetricTd>
                       </tr>
                     ))}
                   </tbody>

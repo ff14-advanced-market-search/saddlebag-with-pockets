@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline'
 import WeeklyPriceQuantityChart from '~/components/Charts/WeeklyPriceQuantityChart'
 import EconomyReportDateControls from '~/components/WoW/EconomyReportDateControls'
+import EconomyReportMetricTd from '~/components/WoW/EconomyReportMetricTd'
 import type { RetailEconomyReportItem } from '~/requests/WoW/EconomyReports'
 import type { WoWServerRegion } from '~/requests/WoW/types'
 import { useTypedSelector } from '~/redux/useTypedSelector'
@@ -395,24 +396,24 @@ const BiggestMarketsTable = ({
                 <td className="whitespace-nowrap px-4 py-3 text-right">
                   <ChangePill percentChange={entry.percentChange} size="sm" />
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                <EconomyReportMetricTd>
                   {formatRetailQuantity(entry.currentQuantity)}
-                </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                </EconomyReportMetricTd>
+                <EconomyReportMetricTd>
                   {formatRetailQuantity(entry.avgQuantity)}
-                </td>
+                </EconomyReportMetricTd>
                 <td className="whitespace-nowrap px-4 py-3 text-right">
                   <ChangePill
                     percentChange={entry.quantityPercentChange}
                     size="sm"
                   />
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                <EconomyReportMetricTd>
                   {formatRetailSaleRate(entry.saleRate)}
-                </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-200 tabular-nums">
+                </EconomyReportMetricTd>
+                <EconomyReportMetricTd>
                   {formatRetailSalesPerDay(entry.salesPerDay)}
-                </td>
+                </EconomyReportMetricTd>
               </tr>
             ))}
           </tbody>
