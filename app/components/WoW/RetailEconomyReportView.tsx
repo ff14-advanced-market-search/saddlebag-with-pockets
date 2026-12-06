@@ -642,7 +642,11 @@ const RetailEconomyReportView = ({
               dateRangeSlug,
               !latestExpansionOnly
             )}
-            aria-pressed={latestExpansionOnly}
+            aria-label={
+              latestExpansionOnly
+                ? `Latest expansion only: on (${latestExpansionLabel}). Switch to all expansions.`
+                : `Latest expansion only: off. Switch to ${latestExpansionLabel} only.`
+            }
             title={
               latestExpansionOnly
                 ? `Showing ${latestExpansionLabel} only (wow_patchNumber ${latestExpansionNumber}). Click to include all expansions.`
