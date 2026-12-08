@@ -45,7 +45,12 @@ const isForeverListing = (value: unknown): value is ForeverItemListing => {
     typeof value.itemID === 'number' &&
     typeof value.itemName === 'string' &&
     typeof value.minPrice === 'number' &&
-    Array.isArray(value.listingData)
+    Array.isArray(value.listingData) &&
+    Array.isArray(value.priceTimeData) &&
+    Array.isArray(value.quantityTimeData) &&
+    typeof value.avgQuantity === 'number' &&
+    typeof value.currentVsAvgQuantityPercent === 'number' &&
+    typeof value.quantityState === 'string'
   )
 }
 
