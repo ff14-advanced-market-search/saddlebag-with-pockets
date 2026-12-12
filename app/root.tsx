@@ -68,6 +68,7 @@ import {
 import { setCookie } from './utils/cookies'
 import HelpWidget from '~/components/widgets/HelpWidget'
 import { DatadogProvider } from '~/components/providers/DatadogProvider'
+import { EzoicScripts, EzoicAds } from '~/components/ads/Ezoic'
 
 /**
  * Generates the basic HTML structure with linked resources and error boundaries.
@@ -282,7 +283,7 @@ export const meta: MetaFunction = ({ data }) => {
  * @returns {JSX.Element} The main application component wrapped with providers and including necessary scripts and styles.
  * @description
  *   - Uses multiple useEffect hooks to manage various settings like theme and data synchronization.
- *   - Loads external resources such as Google Tag Manager and Next Millennium scripts upon mounting.
+ *   - Loads external resources such as Google Tag Manager scripts upon mounting.
  *   - Provides a consistent theme by checking user preferences and applying them accordingly.
  */
 function App() {
@@ -426,37 +427,6 @@ function App() {
             document.body.appendChild(j)
           }
         }
-
-        // Load Next Millennium script
-        const nextMilleniumScript = document.createElement('script')
-        nextMilleniumScript.src = 'https://powerad.ai/261066107350250/script.js'
-        nextMilleniumScript.async = true
-        document.body.appendChild(nextMilleniumScript)
-
-        // // Load HubSpot script
-        // const hubspotScript = document.createElement('script')
-        // hubspotScript.id = 'hs-script-loader'
-        // hubspotScript.src = '//js-na1.hs-scripts.com/48701885.js'
-        // hubspotScript.async = true
-        // hubspotScript.defer = true
-        // document.body.appendChild(hubspotScript)
-
-        // // Load Ezoic script
-        // const ezoicScript = document.createElement('script')
-        // ezoicScript.src = '//www.ezojs.com/ezoic/sa.min.js'
-        // ezoicScript.async = true
-        // document.body.appendChild(ezoicScript)
-
-        // ezoicScript.onload = function () {
-        //   window.ezstandalone = window.ezstandalone || {}
-        //   ezstandalone.cmd = ezstandalone.cmd || []
-        //   ezstandalone.cmd.push(function () {
-        //     ezstandalone.define(118, 116)
-        //     ezstandalone.refresh()
-        //     ezstandalone.enable()
-        //     ezstandalone.display()
-        //   })
-        // }
       })
     }, 3000)
 
@@ -467,6 +437,7 @@ function App() {
     <DatadogProvider>
       <html lang="en" className="h-full" suppressHydrationWarning>
         <head>
+          <EzoicScripts />
           <EnsureThemeApplied />
           <Meta />
           <Links />
@@ -484,6 +455,7 @@ function App() {
           <Sidebar data={data}>
             <Outlet />
           </Sidebar>
+          <EzoicAds />
           <HelpWidget />
           <ScrollRestoration />
           <Scripts />

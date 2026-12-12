@@ -968,7 +968,7 @@ export const Sidebar: FC<Props> = ({ children, data }) => {
                 GUILD WARS 2 is a registered trademark of ArenaNet, Inc.
                 <br />© ARENANET, INC. All Rights Reserved.
               </p>
-              {/* <div id="ezoic-pub-ad-placeholder-118" /> */}
+              <div id="ezoic-pub-ad-placeholder-118" />
             </nav>
           </div>
         </div>
