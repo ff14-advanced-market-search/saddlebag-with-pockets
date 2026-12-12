@@ -84,7 +84,7 @@ export default function PriceQuantityLineChart({
     : {}
 
   const sampleLabel = (index: number, length: number) => {
-    const key = timestamps?.[index]?.toString()
+    const key = timestamps?.at(index)?.toString()
     if (key?.length === 10) {
       return `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(
         6,
