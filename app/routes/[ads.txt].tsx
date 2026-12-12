@@ -4,8 +4,8 @@ export const loader: LoaderFunction = () => {
   return new Response(null, {
     status: 302,
     headers: {
-      // Keep the Cloudflare /ads.txt redirect in sync; see issue #659.
-      Location: 'https://srv.adstxtmanager.com/19390/saddlebagexchange.com'
+      // Account-specific ID from Ezoic onboarding; keep Cloudflare in sync.
+      Location: 'https://srv.adstxtmanager.com/49120/saddlebagexchange.com'
     }
   })
 }
