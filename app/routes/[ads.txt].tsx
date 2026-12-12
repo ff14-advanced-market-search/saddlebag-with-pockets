@@ -4,7 +4,8 @@ export const loader: LoaderFunction = () => {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: 'https://powerad.ai/261066107350250/ads.txt'
+      // Keep the Cloudflare /ads.txt redirect in sync; see issue #659.
+      Location: 'https://srv.adstxtmanager.com/19390/saddlebagexchange.com'
     }
   })
 }
