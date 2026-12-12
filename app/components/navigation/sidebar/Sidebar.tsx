@@ -1111,6 +1111,13 @@ export const Sidebar: FC<Props> = ({ children, data }) => {
           </div>
         </nav>
         {children}
+        <footer className="px-4 py-6 pb-28 text-sm text-gray-600 dark:text-gray-300">
+          <a
+            href="/privacy-policy"
+            className="underline hover:text-blue-600 dark:hover:text-blue-400">
+            Privacy Policy
+          </a>
+        </footer>
       </div>
     </>
   )
