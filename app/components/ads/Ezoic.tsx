@@ -1,5 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation } from '@remix-run/react'
+
+const useClientLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // Consent must load before the ad library. Keep these in the document head.
 export function EzoicScripts() {
@@ -27,8 +30,21 @@ export function EzoicScripts() {
 
 export function EzoicAds() {
   const { pathname } = useLocation()
+  const pageviewRef = useRef<{ active: boolean } | null>(null)
+
+  useClientLayoutEffect(() => {
+    const pageview = { active: true }
+    pageviewRef.current = pageview
+    return () => {
+      // Cancel before another page commits, even before passive cleanup runs.
+      pageview.active = false
+    }
+  }, [pathname])
 
   useEffect(() => {
+    const pageview = pageviewRef.current
+    if (!pageview) return
+
     const ezoicWindow = window as Window & {
       ezstandalone?: {
         cmd: Array<() => void>
@@ -37,12 +53,11 @@ export function EzoicAds() {
     }
     const ezoic = (ezoicWindow.ezstandalone ??= { cmd: [] })
     // Queue until the async library is ready, and ignore obsolete pageviews.
-    let active = true
     ezoic.cmd.push(() => {
-      if (active) ezoic.showAds?.()
+      if (pageview.active) ezoic.showAds?.()
     })
     return () => {
-      active = false
+      pageview.active = false
     }
   }, [pathname])
 
