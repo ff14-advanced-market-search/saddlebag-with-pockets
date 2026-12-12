@@ -47,6 +47,7 @@ export interface ShortageResultsOptions {
   sortingOrder?: SortOrder<Prediction>[]
   hideUndermine?: boolean
   sampleInterval?: PriceQuantitySampleInterval
+  showAuctionHouse?: boolean
   renderItemLink?: (
     // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     itemId: number
@@ -122,7 +123,10 @@ const PredictionTable = ({
         <PriceQuantityChartButton
           onPress={() => {
             onRowPress({
-              title: row.item_name,
+              title: options?.showAuctionHouse
+                ? `${row.item_name} — ${row.gameType} ${row.faction} (${row.auctionHouseID})`
+                : row.item_name,
+              t: row.chart_t,
               p: row.chart_p,
               q: row.chart_q
             })
@@ -131,6 +135,15 @@ const PredictionTable = ({
       )
     }
   ]
+
+  if (options?.showAuctionHouse) {
+    columnList.unshift({
+      columnId: 'auctionHouseID',
+      header: 'Auction House',
+      dataAccessor: (row) =>
+        `${row.gameType} ${row.faction} (${row.auctionHouseID})`
+    })
+  }
 
   if (options?.renderItemLink) {
     const renderItemLink = options.renderItemLink
@@ -190,7 +203,14 @@ const PredictionTable = ({
         options?.csvFilename ?? 'saddlebag_wow_shortagePredictor.csv'
       }
       excludeCols={excludeCols}
-      mobileColumnList={mobileColumnList}
+      mobileColumnList={
+        options?.showAuctionHouse
+          ? [
+              { columnId: 'auctionHouseID', header: 'Auction House' },
+              ...mobileColumnList
+            ]
+          : mobileColumnList
+      }
       mobileSelectOptions={mobileSelectOptions}
       sortingOrder={sortingOrder}
     />

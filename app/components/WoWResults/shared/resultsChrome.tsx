@@ -11,6 +11,7 @@ export interface ChartSeries {
   p: number[]
   q: number[]
   title: string
+  t?: number[]
 }
 
 export interface SortOrder<Row extends object = object> {

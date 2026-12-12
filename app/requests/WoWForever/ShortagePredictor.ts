@@ -7,6 +7,7 @@ export type {
 } from '~/requests/WoW/ShortagePredictor'
 
 export interface ForeverShortagePredictorProps {
+  auctionHouseId: number
   desiredAvgPrice: number
   desiredSalesPerDay: number
   itemQuality: number
@@ -25,7 +26,8 @@ const WoWForeverShortagePredictor = async ({
   itemSubClass,
   region,
   desiredPriceVsAvgPercent,
-  desiredQuantityVsAvgPercent
+  desiredQuantityVsAvgPercent,
+  auctionHouseId
 }: ForeverShortagePredictorProps): Promise<Response> =>
   postForeverCommodityFutures({
     desired_avg_price: desiredAvgPrice,
@@ -34,6 +36,7 @@ const WoWForeverShortagePredictor = async ({
     item_class: itemClass,
     item_subclass: itemSubClass,
     region,
+    auction_house_id: auctionHouseId,
     desired_price_vs_avg_percent: desiredPriceVsAvgPercent,
     desired_quantity_vs_avg_percent: desiredQuantityVsAvgPercent
   })

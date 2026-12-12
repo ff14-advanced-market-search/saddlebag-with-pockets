@@ -16,6 +16,11 @@ export interface ShortagePredictorProps {
 }
 
 export interface Prediction {
+  auctionHouseID?: number
+  auctionHouseName?: string
+  faction?: string
+  gameType?: string
+  chart_t?: number[]
   item_name: string
   current_price: number
   current_avg_price: number

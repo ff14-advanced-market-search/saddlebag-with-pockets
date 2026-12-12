@@ -61,7 +61,7 @@ const recommendedQueries = [
   {
     name: 'Commodity Shortage Futures',
     description:
-      'Spot Forever commodities trending toward a shortage using regional daily quantity history before prices fully spike.',
+      'Spot Forever commodities trending toward a shortage using one week of hourly commodity history per auction house before prices fully spike.',
     Icon: ChartBarSquareIcon,
     href: '/wow-forever/shortage-predictor'
   },

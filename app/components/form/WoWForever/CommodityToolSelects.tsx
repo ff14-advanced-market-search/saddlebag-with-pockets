@@ -32,7 +32,7 @@ export default function ForeverCommodityToolSelects({
   values,
   onChange,
   regionLabel = 'Region',
-  auctionHouseLabel = 'Auction House (item links)'
+  auctionHouseLabel = 'Auction House'
 }: Readonly<ForeverCommodityToolSelectsProps>) {
   return (
     <>

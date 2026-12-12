@@ -15,6 +15,7 @@ export const useChartModal = (
     p: Array<number>
     q: Array<number>
     title: string
+    t?: number[]
   } | null>(null)
   const { darkmode } = useTypedSelector((state) => state.user)
 
@@ -32,6 +33,7 @@ export const useChartModal = (
             quantities={chartData.q}
             darkMode={darkmode}
             sampleInterval={sampleInterval}
+            timestamps={chartData.t}
           />
         </div>
       </Modal>
