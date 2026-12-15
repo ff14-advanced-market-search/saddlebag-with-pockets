@@ -58,7 +58,7 @@ const inputMap: Record<keyof FormValues, string> = {
 
 const pageTitle = 'Commodity Shortage Futures'
 const pageDescription =
-  'Find Forever commodity shortages and price spikes early using one week of hourly commodity quantity history per auction house.'
+  'Find Forever commodity shortages and price spikes early using two weeks of hourly commodity quantity history per auction house.'
 
 export const meta = foreverToolMeta({
   browserTitle: 'Saddlebag Exchange: WoW Forever Commodity Shortage Futures',
@@ -92,7 +92,7 @@ const Index = () => (
     pageUrl={PAGE_URL}
     pageTitle={pageTitle}
     pageDescription={pageDescription}
-    tip="Predicts shortages from up to one week of hourly commodity history for your selected auction house. Individual auctions and junk items are excluded."
+    tip="Predicts shortages from up to two weeks of hourly commodity history for your selected auction house. Individual auctions and junk items are excluded."
     emptyTitle="No shortage futures found"
     renderResults={(success, renderItemLink) => (
       <ShortageResults
