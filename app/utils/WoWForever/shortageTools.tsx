@@ -135,6 +135,7 @@ export const foreverShortageResultsOptions = (
   hideUndermine: true,
   sampleInterval: 'hourly',
   showAuctionHouse: true,
+  qualityDisplay: 'item',
   renderItemLink
 })
 
