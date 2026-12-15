@@ -637,7 +637,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
         tsmQ: null,
         saleRate: null,
         marketValue: 21.485,
-        tsmMarketValue: null,
+        tsmMarketValue: 15.1234,
         priceDeltaPct: 12.34,
         tsmPriceDeltaPct: null,
         quantityDeltaPct: -5.25,
@@ -655,6 +655,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(html).toContain('21g 48s 50c')
     expect(html).not.toContain('TSM Price:')
     expect(html).toContain('12.34%')
+    expect(html).not.toContain('TSM Market Value:')
   })
 
   test('components render gracefully with empty weekly_data and single-week sparse data', () => {
@@ -780,7 +781,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       'Marketshare',
       'Quantity (2026-11-08)',
       'TSM Price (2026-11-08)',
-      'Sale Rate',
+      'Sale Rate (2026-11-08)',
       'Links'
     ]
     let previousIndex = -1
@@ -993,7 +994,8 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(tsmOnlyTableText).not.toContain('TSM Avg Price')
     expect(tsmOnlyTableText).toContain('0g44s25c')
     expect(tsmOnlyTableText).not.toContain('0g40s50c')
-    expect(tsmOnlyTableText).toContain('0.42')
+    expect(tsmOnlyTableText).toContain('0.45')
+    expect(tsmOnlyTableText).not.toContain('0.42')
     expect(tsmOnlyTableText).toContain('N/A')
     expect(tsmOnlyTableHtml).toContain(
       'Listing min-price and quantity snapshots are not available yet for this week.'
@@ -1012,8 +1014,11 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       id?: string
       name?: string
     }>
-    expect(tsmOnlySeries.map((s) => s.name)).toEqual(['TSM Price'])
-    expect(tsmOnlySeries.map((s) => s.id)).toEqual(['forever-tsm-price'])
+    expect(tsmOnlySeries.map((s) => s.name)).toEqual(['TSM Price', 'Sale Rate'])
+    expect(tsmOnlySeries.map((s) => s.id)).toEqual([
+      'forever-tsm-price',
+      'forever-sale-rate'
+    ])
     const tsmOnlyAxes = tsmOnlyOptions.yAxis as Array<{ visible?: boolean }>
     expect(tsmOnlyAxes[0].visible).toBe(true)
     expect(tsmOnlyAxes[1].visible).toBe(false)
@@ -1036,6 +1041,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     )
     expect(tsmOnlyTooltipHtml).toContain('2026-11-01')
     expect(tsmOnlyTooltipHtml).toContain('TSM Price:')
+    expect(tsmOnlyTooltipHtml).toContain('Sale Rate:</span> 0.42')
     expect(tsmOnlyTooltipHtml).toContain('0g 40s 50c')
     expect(tsmOnlyTooltipHtml).not.toContain('Min Price:')
     expect(tsmOnlyTooltipHtml).not.toContain('Quantity:')
@@ -1133,18 +1139,24 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       'Minimum Price',
       'Total Quantity',
       'TSM Price',
+      'Sale Rate',
       'TSM Sales'
     ])
     expect(seriesList.map((s) => s.id)).toEqual([
       'forever-min-price',
       'forever-total-quantity',
       'forever-tsm-price',
+      'forever-sale-rate',
       'forever-tsm-sales'
     ])
     expect(seriesList[0].data).toEqual([0.3825, 0.4297])
     expect(seriesList[1].data).toEqual([120, 95])
     expect(seriesList[2].data).toEqual([0.405, null])
-    expect(seriesList[3].data).toEqual([45, null])
+    expect(seriesList[3].data).toEqual([0.4, null])
+    expect(seriesList[4].data).toEqual([45, null])
+    expect(
+      (fullSeriesOptions.yAxis as Array<{ visible?: boolean }>)[2].visible
+    ).toBe(true)
     const fullAxes = fullSeriesOptions.yAxis as Array<{ visible?: boolean }>
     expect(fullAxes[0].visible).toBe(true)
     expect(fullAxes[1].visible).toBe(true)
