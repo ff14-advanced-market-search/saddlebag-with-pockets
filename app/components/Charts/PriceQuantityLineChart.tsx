@@ -2,6 +2,7 @@ import type { Options, PointOptionsObject } from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
 import { format, subHours } from 'date-fns'
+import { formatGoldText } from '~/utils/WoW/formatGold'
 
 export type PriceQuantitySampleInterval = 'hourly' | 'daily'
 
@@ -46,17 +47,6 @@ const labelForInterval = (
     ? getDayString(index, arrayLength)
     : getHourString(index, arrayLength)
 
-const titleForInterval = (
-  itemName: string,
-  sampleInterval: PriceQuantitySampleInterval,
-  sampleCount: number
-) => {
-  if (sampleInterval === 'daily') {
-    return `${itemName} Price & Quantity previous ${sampleCount} days`
-  }
-  return `${itemName} Price & Quantity previous 24 hours`
-}
-
 /**
  * Renders a line chart displaying price and quantity over hourly or daily samples.
  */
@@ -78,18 +68,23 @@ export default function PriceQuantityLineChart({
   const styles = darkMode
     ? {
         backgroundColor: '#334155',
-        color: 'white',
+        color: '#f3f4f6',
+        labelColor: '#9ca3af',
+        gridLineColor: '#4a5568',
         hoverColor: '#f8f8f8'
       }
-    : {}
+    : {
+        backgroundColor: '#ffffff',
+        color: '#111827',
+        hoverColor: '#666666',
+        labelColor: '#666666',
+        gridLineColor: '#e2e8f0'
+      }
 
   const sampleLabel = (index: number, length: number) => {
     const key = timestamps?.at(index)?.toString()
     if (key?.length === 10) {
-      return `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(
-        6,
-        8
-      )} ${key.slice(8, 10)}:00 UTC`
+      return `${key.slice(4, 6)}/${key.slice(6, 8)} ${key.slice(8, 10)}:00 UTC`
     }
     return labelForInterval(sampleInterval, index, length)
   }
@@ -100,18 +95,27 @@ export default function PriceQuantityLineChart({
   const options: Options = {
     chart: {
       type: 'line',
-      backgroundColor: styles?.backgroundColor
+      backgroundColor: styles.backgroundColor,
+      height: 400,
+      style: {
+        fontFamily:
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+      }
     },
     legend: {
       itemStyle: { color: styles?.color },
       align: 'center',
       itemHoverStyle: { color: styles?.hoverColor }
     },
-    title: {
-      text: timestamps?.length
-        ? `${itemName} Price & Quantity — ${prices.length} hourly samples`
-        : titleForInterval(itemName, sampleInterval, prices.length),
-      style: { color: styles?.color }
+    title: { text: '' },
+    tooltip: {
+      shared: true,
+      backgroundColor: darkMode ? '#1f2937' : '#ffffff',
+      style: { color: styles.color },
+      borderColor: styles.gridLineColor
+    },
+    plotOptions: {
+      series: { marker: { enabled: prices.length === 1, radius: 3 } }
     },
     yAxis: [
       {
@@ -119,7 +123,13 @@ export default function PriceQuantityLineChart({
           text: 'Price',
           style: { color: styles?.color, textAlign: 'center' }
         },
-        labels: { style: { color: styles?.color }, align: 'center' },
+        labels: {
+          style: { color: styles.labelColor },
+          formatter() {
+            return formatGoldText(Number(this.value))
+          }
+        },
+        gridLineColor: styles.gridLineColor,
         lineColor: styles?.color
       },
       {
@@ -127,7 +137,8 @@ export default function PriceQuantityLineChart({
           text: 'Total Quantity',
           style: { color: styles?.color, textAlign: 'center' }
         },
-        labels: { style: { color: styles?.color }, align: 'center' },
+        labels: { style: { color: styles.labelColor } },
+        gridLineColor: styles.gridLineColor,
         lineColor: styles?.color,
         opposite: true
       }
@@ -135,7 +146,8 @@ export default function PriceQuantityLineChart({
 
     xAxis: {
       categories: xAxisCategories,
-      labels: { style: { color: styles?.color }, align: 'center' },
+      labels: { style: { color: styles.labelColor }, rotation: 0 },
+      tickInterval: Math.max(1, Math.ceil(prices.length / 5)),
       lineColor: styles?.color
     },
 
@@ -146,7 +158,13 @@ export default function PriceQuantityLineChart({
         }),
         name: 'Minimum Price',
         type: 'area',
-        color: '#dae4ff',
+        color: darkMode ? '#93c5fd' : '#3b82f6',
+        fillOpacity: 0.25,
+        tooltip: {
+          pointFormatter() {
+            return `Minimum Price: <b>${formatGoldText(this.y ?? 0)}</b><br/>`
+          }
+        },
         yAxis: 0
       },
       {
@@ -155,7 +173,7 @@ export default function PriceQuantityLineChart({
         }),
         name: 'Total Quantity',
         type: 'line',
-        color: '#fbb7b2',
+        color: darkMode ? '#fca5a5' : '#ef4444',
         yAxis: 1
       }
     ],
@@ -164,5 +182,15 @@ export default function PriceQuantityLineChart({
     }
   }
 
-  return <HighchartsReact highcharts={Highcharts} options={options} />
+  return (
+    <div>
+      <h3 className="mb-2 whitespace-normal break-words text-lg font-semibold leading-snug text-gray-900 dark:text-gray-100">
+        {itemName}
+      </h3>
+      <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
+        {prices.length} {sampleInterval} samples
+      </p>
+      <HighchartsReact highcharts={Highcharts} options={options} />
+    </div>
+  )
 }

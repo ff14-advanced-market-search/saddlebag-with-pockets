@@ -47,6 +47,7 @@ export interface ShortageResultsOptions {
   declineRateHeader?: string
   sortingOrder?: SortOrder<Prediction>[]
   hideUndermine?: boolean
+  qualityColumnLast?: boolean
   sampleInterval?: PriceQuantitySampleInterval
   showAuctionHouse?: boolean
   qualityDisplay?: 'item'
@@ -208,6 +209,13 @@ const PredictionTable = ({
     { columnId: 'current_avg_price', header: 'Avg Price' },
     { columnId: 'tsm_avg_price', header: 'TSM Avg Price' }
   )
+
+  if (options?.qualityColumnLast) {
+    const qualityColumnIndex = columnList.findIndex(
+      ({ columnId }) => columnId === 'quality'
+    )
+    columnList.push(...columnList.splice(qualityColumnIndex, 1))
+  }
 
   return (
     <ResultsTableShell
