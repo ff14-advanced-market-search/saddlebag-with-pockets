@@ -36,7 +36,7 @@ const goblinFields = {
   salesPerDay: '50',
   minQuantityChangePercent: '70',
   minQuantitySwings: '3',
-  hoursToAnalyze: '168',
+  hoursToAnalyze: '336',
   minPriceMultiplier: '3',
   itemQuality: '1',
   itemClass: '-1',
@@ -62,7 +62,7 @@ const submitGoblin = async (fields = goblinFields) => {
   }>
 }
 
-it('defaults to one week and clamps old two-week share links', async () => {
+it('defaults to two weeks and clamps overlong share links', async () => {
   const load = (query = '') =>
     goblinLoader({
       request: new Request(
@@ -71,11 +71,11 @@ it('defaults to one week and clamps old two-week share links', async () => {
       params: {},
       context: {}
     } as never) as Promise<{ hoursToAnalyze: string }>
-  expect((await load()).hoursToAnalyze).toBe('168')
-  expect((await load('?hoursToAnalyze=336')).hoursToAnalyze).toBe('168')
+  expect((await load()).hoursToAnalyze).toBe('336')
+  expect((await load('?hoursToAnalyze=672')).hoursToAnalyze).toBe('336')
 })
 
-it('sends 168 hours and keeps only the selected auction house', async () => {
+it('sends 336 hours and keeps only the selected auction house', async () => {
   const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     new Response(
       JSON.stringify({
@@ -91,7 +91,7 @@ it('sends 168 hours and keeps only the selected auction house', async () => {
     const result = await submitGoblin()
     expect(result.data).toEqual([{ item_id: 42, auctionHouseID: 111 }])
     const payload = JSON.parse(String(fetchMock.mock.calls[0][1]?.body))
-    expect(payload.hours_to_analyze).toBe(168)
+    expect(payload.hours_to_analyze).toBe(336)
     expect(payload.auction_house_id).toBe(111)
     expect(payload).not.toHaveProperty('auctionHouseId')
   } finally {
@@ -99,9 +99,9 @@ it('sends 168 hours and keeps only the selected auction house', async () => {
   }
 })
 
-it('rejects lookbacks beyond one week and neutral auction houses', async () => {
+it('rejects lookbacks beyond two weeks and neutral auction houses', async () => {
   expect(
-    await submitGoblin({ ...goblinFields, hoursToAnalyze: '336' })
+    await submitGoblin({ ...goblinFields, hoursToAnalyze: '672' })
   ).toHaveProperty('exception')
   expect(
     await submitGoblin({ ...goblinFields, auctionHouseId: '117' })
@@ -110,7 +110,7 @@ it('rejects lookbacks beyond one week and neutral auction houses', async () => {
 
 it('describes hourly commodity history and hides the redundant auction house column', () => {
   const options = foreverGoblinResultsOptions(() => null)
-  expect(options.description).toContain('168 hours')
+  expect(options.description).toContain('336 hours')
   expect(options.sampleInterval).toBe('hourly')
   expect(options.showAuctionHouse).toBe(false)
   expect(FOREVER_AUCTION_HOUSE_OPTIONS).toHaveLength(8)

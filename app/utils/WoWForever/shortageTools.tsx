@@ -127,7 +127,7 @@ export const foreverShortageResultsOptions = (
   renderItemLink: ForeverItemLinkRenderer
 ): ShortageResultsOptions => ({
   description:
-    'Uses up to one week of hourly commodity quantity and minimum price history for the selected auction house. Junk items are excluded. Decline rates are measured per hour.',
+    'Uses up to two weeks of hourly commodity quantity and minimum price history for the selected auction house. Junk items are excluded. Decline rates are measured per hour.',
   chartColumnHeader: 'Hourly History',
   declineRateHeader: 'Qty Decline Rate / Hour',
   csvFilename: 'saddlebag_wow_forever_shortagePredictor.csv',
@@ -144,7 +144,7 @@ export const foreverGoblinResultsOptions = (
   renderItemLink: ForeverItemLinkRenderer
 ): ManipulationResultsOptions => ({
   description:
-    'Uses up to 168 hours of commodity quantity and minimum price history for the selected auction house. Individual auctions and junk items are excluded.',
+    'Uses up to 336 hours of commodity quantity and minimum price history for the selected auction house. Individual auctions and junk items are excluded.',
   chartColumnHeader: 'Hourly History',
   csvFilename: 'saddlebag_wow_forever_quantity_manipulation.csv',
   hideUndermine: true,
@@ -257,8 +257,8 @@ export const createForeverToolLoader = <T extends Record<string, string>>(
           key,
           String(
             Number.isFinite(hours)
-              ? Math.max(5, Math.min(168, Math.trunc(hours)))
-              : 168
+              ? Math.max(5, Math.min(336, Math.trunc(hours)))
+              : 336
           )
         ]
       }

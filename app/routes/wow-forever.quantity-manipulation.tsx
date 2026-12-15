@@ -39,7 +39,7 @@ const defaultFormValues: FormValues = {
   salesPerDay: '50',
   minQuantityChangePercent: '70',
   minQuantitySwings: '3',
-  hoursToAnalyze: '168',
+  hoursToAnalyze: '336',
   minPriceMultiplier: '3',
   itemQuality: '1',
   itemClass: '-1',
@@ -53,7 +53,7 @@ const inputMap: Record<keyof FormValues, string> = {
   salesPerDay: 'Minimum Sales Per Day',
   minQuantityChangePercent: 'Minimum Quantity Change %',
   minQuantitySwings: 'Minimum Quantity Swings',
-  hoursToAnalyze: 'Hours to Analyze (up to 168)',
+  hoursToAnalyze: 'Hours to Analyze (up to 336)',
   minPriceMultiplier: 'Minimum Price Multiplier',
   itemQuality: 'Item Quality',
   itemClass: 'Item Category',
@@ -64,7 +64,7 @@ const inputMap: Record<keyof FormValues, string> = {
 
 const pageTitle = 'Big Goblin Tracker'
 const pageDescription =
-  'Track suspicious Forever commodity quantity swings and price spikes using one week of hourly commodity history per auction house.'
+  'Track suspicious Forever commodity quantity swings and price spikes using two weeks of hourly commodity history per auction house.'
 
 export const meta = foreverToolMeta({
   browserTitle: 'Saddlebag Exchange: WoW Forever Big Goblin Tracker',
@@ -82,7 +82,7 @@ export const action = createForeverToolAction<ManipulationItem>({
     salesPerDay: parseFloatString,
     minQuantityChangePercent: parseStringToNumber.pipe(z.number().int().min(0)),
     minQuantitySwings: parseStringToNumber.pipe(z.number().int().min(0)),
-    hoursToAnalyze: parseStringToNumber.pipe(z.number().int().min(5).max(168)),
+    hoursToAnalyze: parseStringToNumber.pipe(z.number().int().min(5).max(336)),
     minPriceMultiplier: parseFloatString,
     ...foreverCommoditySelectSchema
   }),
@@ -98,7 +98,7 @@ const Index = () => (
     pageUrl={PAGE_URL}
     pageTitle={pageTitle}
     pageDescription={pageDescription}
-    tip="Analyzes up to one week of hourly commodity quantity and minimum price history for your selected auction house. Individual auctions and junk items are excluded."
+    tip="Analyzes up to two weeks of hourly commodity quantity and minimum price history for your selected auction house. Individual auctions and junk items are excluded."
     emptyTitle="No quantity manipulation found"
     renderResults={(success, renderItemLink) => (
       <ManipulationResults
@@ -166,8 +166,8 @@ const Index = () => (
           inputTag="Hours"
           name="hoursToAnalyze"
           min={5}
-          max={168}
-          toolTip="Analyze 5 to 168 actual UTC hourly samples (up to one week)."
+          max={336}
+          toolTip="Analyze 5 to 336 actual UTC hourly samples (up to two weeks)."
           onChange={(e) => {
             handleFormChange('hoursToAnalyze', e.target.value)
           }}
