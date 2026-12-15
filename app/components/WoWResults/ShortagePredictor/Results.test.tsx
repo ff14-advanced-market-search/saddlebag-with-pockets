@@ -49,9 +49,7 @@ describe('shortage futures quality', () => {
       'Poor',
       'Unknown'
     ]) {
-      expect(html.match(new RegExp(`<span>${label}</span>`, 'g'))).toHaveLength(
-        2
-      )
+      expect(html.split(`<span>${label}</span>`)).toHaveLength(3)
     }
     expect(html).not.toContain('⭐')
     expect(html).not.toContain('No Quality')
