@@ -108,10 +108,10 @@ it('rejects lookbacks beyond one week and neutral auction houses', async () => {
   ).toHaveProperty('exception')
 })
 
-it('describes hourly commodity history and enables house identity', () => {
+it('describes hourly commodity history and hides the redundant auction house column', () => {
   const options = foreverGoblinResultsOptions(() => null)
   expect(options.description).toContain('168 hours')
   expect(options.sampleInterval).toBe('hourly')
-  expect(options.showAuctionHouse).toBe(true)
+  expect(options.showAuctionHouse).toBe(false)
   expect(FOREVER_AUCTION_HOUSE_OPTIONS).toHaveLength(8)
 })

@@ -131,10 +131,11 @@ export const foreverShortageResultsOptions = (
   chartColumnHeader: 'Hourly History',
   declineRateHeader: 'Qty Decline Rate / Hour',
   csvFilename: 'saddlebag_wow_forever_shortagePredictor.csv',
+  qualityColumnLast: true,
   sortingOrder: [{ id: 'hours_til_shortage', desc: false }],
   hideUndermine: true,
   sampleInterval: 'hourly',
-  showAuctionHouse: true,
+  showAuctionHouse: false,
   qualityDisplay: 'item',
   renderItemLink
 })
@@ -149,7 +150,7 @@ export const foreverGoblinResultsOptions = (
   hideUndermine: true,
   hideRetailItemDataLink: true,
   sampleInterval: 'hourly',
-  showAuctionHouse: true,
+  showAuctionHouse: false,
   renderItemLink
 })
 
