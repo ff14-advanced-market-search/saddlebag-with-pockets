@@ -14,8 +14,7 @@ import {
   foreverCommoditySelectSchema,
   foreverShortageResultsOptions,
   foreverToolMeta,
-  parseFloatString,
-  withoutAuctionHouseId
+  parseFloatString
 } from '~/utils/WoWForever/shortageTools'
 import { parseStringToNumber } from '~/utils/zodHelpers'
 
@@ -34,7 +33,7 @@ interface FormValues extends Record<string, string> {
 }
 
 const defaultFormValues: FormValues = {
-  desiredAvgPrice: '1',
+  desiredAvgPrice: '0.001',
   desiredSalesPerDay: '50',
   itemQuality: '1',
   itemClass: '-1',
@@ -52,14 +51,14 @@ const inputMap: Record<keyof FormValues, string> = {
   itemClass: 'Item Category',
   itemSubClass: 'Item Sub Category',
   region: 'Region',
-  auctionHouseId: 'Auction House (item links)',
+  auctionHouseId: 'Auction House',
   desiredPriceVsAvgPercent: 'Current Price Percent Above Average',
   desiredQuantityVsAvgPercent: 'Current Market Quantity Percentage'
 }
 
 const pageTitle = 'Commodity Shortage Futures'
 const pageDescription =
-  'Find Forever commodity shortages and price spikes early using regional daily quantity history.'
+  'Find Forever commodity shortages and price spikes early using one week of hourly commodity quantity history per auction house.'
 
 export const meta = foreverToolMeta({
   browserTitle: 'Saddlebag Exchange: WoW Forever Commodity Shortage Futures',
@@ -84,7 +83,7 @@ export const action = createForeverToolAction<Prediction>({
 
   callApi: (fields) =>
     WoWForeverShortagePredictor(
-      withoutAuctionHouseId(fields) as ForeverShortagePredictorProps
+      fields as unknown as ForeverShortagePredictorProps
     )
 })
 
@@ -93,7 +92,7 @@ const Index = () => (
     pageUrl={PAGE_URL}
     pageTitle={pageTitle}
     pageDescription={pageDescription}
-    tip="Regional Forever daily Blizzard quantity history powers this tool (today's unfinalized hourly samples fold into the current day). Auction house is only used for item-data links."
+    tip="Predicts shortages from up to one week of hourly commodity history for your selected auction house. Individual auctions and junk items are excluded."
     emptyTitle="No shortage futures found"
     renderResults={(success, renderItemLink) => (
       <ShortageResults

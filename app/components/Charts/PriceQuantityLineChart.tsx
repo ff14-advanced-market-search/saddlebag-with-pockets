@@ -65,13 +65,15 @@ export default function PriceQuantityLineChart({
   quantities,
   darkMode,
   itemName,
-  sampleInterval = 'hourly'
+  sampleInterval = 'hourly',
+  timestamps
 }: {
   prices: Array<number>
   quantities: Array<number>
   darkMode: boolean
   itemName: string
   sampleInterval?: PriceQuantitySampleInterval
+  timestamps?: number[]
 }) {
   const styles = darkMode
     ? {
@@ -81,8 +83,18 @@ export default function PriceQuantityLineChart({
       }
     : {}
 
+  const sampleLabel = (index: number, length: number) => {
+    const key = timestamps?.at(index)?.toString()
+    if (key?.length === 10) {
+      return `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(
+        6,
+        8
+      )} ${key.slice(8, 10)}:00 UTC`
+    }
+    return labelForInterval(sampleInterval, index, length)
+  }
   const xAxisCategories = prices.map((_, index, array) =>
-    labelForInterval(sampleInterval, index, array.length)
+    sampleLabel(index, array.length)
   )
 
   const options: Options = {
@@ -96,7 +108,9 @@ export default function PriceQuantityLineChart({
       itemHoverStyle: { color: styles?.hoverColor }
     },
     title: {
-      text: titleForInterval(itemName, sampleInterval, prices.length),
+      text: timestamps?.length
+        ? `${itemName} Price & Quantity — ${prices.length} hourly samples`
+        : titleForInterval(itemName, sampleInterval, prices.length),
       style: { color: styles?.color }
     },
     yAxis: [
@@ -128,7 +142,7 @@ export default function PriceQuantityLineChart({
     series: [
       {
         data: prices.map<PointOptionsObject>((amount, index, array) => {
-          return [labelForInterval(sampleInterval, index, array.length), amount]
+          return [sampleLabel(index, array.length), amount]
         }),
         name: 'Minimum Price',
         type: 'area',
@@ -137,7 +151,7 @@ export default function PriceQuantityLineChart({
       },
       {
         data: quantities.map<PointOptionsObject>((amount, index, array) => {
-          return [labelForInterval(sampleInterval, index, array.length), amount]
+          return [sampleLabel(index, array.length), amount]
         }),
         name: 'Total Quantity',
         type: 'line',

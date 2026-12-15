@@ -18,6 +18,11 @@ export interface QuantityManipulationProps {
 }
 
 export interface ManipulationItem {
+  auctionHouseID?: number
+  auctionHouseName?: string
+  faction?: string
+  gameType?: string
+  time_history?: number[]
   item_id: number
   item_name: string
   avg_quantity: number

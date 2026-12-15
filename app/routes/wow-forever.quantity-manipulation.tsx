@@ -14,8 +14,7 @@ import {
   foreverCommoditySelectSchema,
   foreverGoblinResultsOptions,
   foreverToolMeta,
-  parseFloatString,
-  withoutAuctionHouseId
+  parseFloatString
 } from '~/utils/WoWForever/shortageTools'
 import { parseStringToNumber } from '~/utils/zodHelpers'
 
@@ -36,11 +35,11 @@ interface FormValues extends Record<string, string> {
 }
 
 const defaultFormValues: FormValues = {
-  historicPrice: '1',
+  historicPrice: '0.001',
   salesPerDay: '50',
   minQuantityChangePercent: '70',
   minQuantitySwings: '3',
-  hoursToAnalyze: '336',
+  hoursToAnalyze: '168',
   minPriceMultiplier: '3',
   itemQuality: '1',
   itemClass: '-1',
@@ -54,18 +53,18 @@ const inputMap: Record<keyof FormValues, string> = {
   salesPerDay: 'Minimum Sales Per Day',
   minQuantityChangePercent: 'Minimum Quantity Change %',
   minQuantitySwings: 'Minimum Quantity Swings',
-  hoursToAnalyze: 'Hours to Analyze (maps to days)',
+  hoursToAnalyze: 'Hours to Analyze (up to 168)',
   minPriceMultiplier: 'Minimum Price Multiplier',
   itemQuality: 'Item Quality',
   itemClass: 'Item Category',
   itemSubClass: 'Item Sub Category',
   region: 'Region',
-  auctionHouseId: 'Auction House (item links)'
+  auctionHouseId: 'Auction House'
 }
 
 const pageTitle = 'Big Goblin Tracker'
 const pageDescription =
-  'Track suspicious Forever commodity quantity swings and price spikes using regional daily history.'
+  'Track suspicious Forever commodity quantity swings and price spikes using one week of hourly commodity history per auction house.'
 
 export const meta = foreverToolMeta({
   browserTitle: 'Saddlebag Exchange: WoW Forever Big Goblin Tracker',
@@ -83,14 +82,14 @@ export const action = createForeverToolAction<ManipulationItem>({
     salesPerDay: parseFloatString,
     minQuantityChangePercent: parseStringToNumber.pipe(z.number().int().min(0)),
     minQuantitySwings: parseStringToNumber.pipe(z.number().int().min(0)),
-    hoursToAnalyze: parseStringToNumber.pipe(z.number().int().min(24).max(672)),
+    hoursToAnalyze: parseStringToNumber.pipe(z.number().int().min(5).max(168)),
     minPriceMultiplier: parseFloatString,
     ...foreverCommoditySelectSchema
   }),
 
   callApi: (fields) =>
     WoWForeverQuantityManipulation(
-      withoutAuctionHouseId(fields) as ForeverQuantityManipulationProps
+      fields as unknown as ForeverQuantityManipulationProps
     )
 })
 
@@ -99,7 +98,7 @@ const Index = () => (
     pageUrl={PAGE_URL}
     pageTitle={pageTitle}
     pageDescription={pageDescription}
-    tip="Analyzes day-to-day Forever regional quantity swings. 336 hours maps to about 14 daily samples. Auction house is only used for item-data links."
+    tip="Analyzes up to one week of hourly commodity quantity and minimum price history for your selected auction house. Individual auctions and junk items are excluded."
     emptyTitle="No quantity manipulation found"
     renderResults={(success, renderItemLink) => (
       <ManipulationResults
@@ -166,9 +165,9 @@ const Index = () => (
           labelTitle={inputMap.hoursToAnalyze}
           inputTag="Hours"
           name="hoursToAnalyze"
-          min={24}
-          max={672}
-          toolTip="Lookback window in hours; Forever maps this to whole UTC days (336 ≈ 14 days)."
+          min={5}
+          max={168}
+          toolTip="Analyze 5 to 168 actual UTC hourly samples (up to one week)."
           onChange={(e) => {
             handleFormChange('hoursToAnalyze', e.target.value)
           }}
@@ -181,7 +180,7 @@ const Index = () => (
           name="minPriceMultiplier"
           min={0}
           step={0.01}
-          toolTip="Minimum multiplier between lowest and highest daily median price."
+          toolTip="Minimum multiplier between lowest and highest hourly minimum price."
           onChange={(e) => {
             handleFormChange('minPriceMultiplier', e.target.value)
           }}

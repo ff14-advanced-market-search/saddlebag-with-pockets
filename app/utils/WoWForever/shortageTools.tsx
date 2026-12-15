@@ -32,12 +32,12 @@ export const FOREVER_REGION_OPTIONS = [
   { label: 'Europe (EU Forever)', value: 'EU' }
 ]
 
-export const FOREVER_AUCTION_HOUSE_OPTIONS = WOW_FOREVER_MARKETS.map(
-  ({ id, label }) => ({
-    label: `${label} (${id})`,
-    value: String(id)
-  })
-)
+export const FOREVER_AUCTION_HOUSE_OPTIONS = WOW_FOREVER_MARKETS.filter(
+  ({ id }) => ![116, 117, 121, 125].includes(id)
+).map(({ id, label }) => ({
+  label: `${label} (${id})`,
+  value: String(id)
+}))
 
 export const FOREVER_REGION_SCHEMA = z.union([z.literal('NA'), z.literal('EU')])
 
@@ -47,16 +47,14 @@ export const foreverCommoditySelectSchema = {
   itemClass: parseStringToNumber,
   itemSubClass: parseStringToNumber,
   region: FOREVER_REGION_SCHEMA,
-  auctionHouseId: parseStringToNumber
+  auctionHouseId: parseStringToNumber.refine(
+    (id) =>
+      FOREVER_AUCTION_HOUSE_OPTIONS.some(
+        (option) => Number(option.value) === id
+      ),
+    'Select an Alliance or Horde auction house'
+  )
 }
-
-/** Drop auctionHouseId (UI-only) before calling Forever analysis APIs. */
-export const withoutAuctionHouseId = <T extends { auctionHouseId: number }>(
-  payload: T
-): Omit<T, 'auctionHouseId'> =>
-  Object.fromEntries(
-    Object.entries(payload).filter(([key]) => key !== 'auctionHouseId')
-  ) as Omit<T, 'auctionHouseId'>
 
 /** Parse a decimal string into a float (Sonar prefers Number.parseFloat). */
 export const parseFloatString = z
@@ -98,7 +96,8 @@ export const resolveForeverAuctionHouseId = ({
   const parsedHouseId = Number.parseInt(rawHouseId, 10)
   if (
     !Number.isNaN(parsedHouseId) &&
-    isEnabledForeverAuctionHouseId(parsedHouseId)
+    isEnabledForeverAuctionHouseId(parsedHouseId) &&
+    ![116, 117, 121, 125].includes(parsedHouseId)
   ) {
     return parsedHouseId
   }
@@ -128,13 +127,14 @@ export const foreverShortageResultsOptions = (
   renderItemLink: ForeverItemLinkRenderer
 ): ShortageResultsOptions => ({
   description:
-    'Uses regional Forever daily quantity and median price history (~14 days). Decline rate is day-over-day; charts show recent daily samples.',
-  chartColumnHeader: 'Daily History',
-  declineRateHeader: 'Qty Decline Rate (approx / hour)',
+    'Uses up to one week of hourly commodity quantity and minimum price history for the selected auction house. Junk items are excluded. Decline rates are measured per hour.',
+  chartColumnHeader: 'Hourly History',
+  declineRateHeader: 'Qty Decline Rate / Hour',
   csvFilename: 'saddlebag_wow_forever_shortagePredictor.csv',
   sortingOrder: [{ id: 'hours_til_shortage', desc: false }],
   hideUndermine: true,
-  sampleInterval: 'daily',
+  sampleInterval: 'hourly',
+  showAuctionHouse: true,
   renderItemLink
 })
 
@@ -142,12 +142,13 @@ export const foreverGoblinResultsOptions = (
   renderItemLink: ForeverItemLinkRenderer
 ): ManipulationResultsOptions => ({
   description:
-    'Uses regional Forever daily quantity and median price history. Hours-to-analyze maps to whole UTC days (336 hours ≈ 14 days).',
-  chartColumnHeader: 'Daily History',
+    'Uses up to 168 hours of commodity quantity and minimum price history for the selected auction house. Individual auctions and junk items are excluded.',
+  chartColumnHeader: 'Hourly History',
   csvFilename: 'saddlebag_wow_forever_quantity_manipulation.csv',
   hideUndermine: true,
   hideRetailItemDataLink: true,
-  sampleInterval: 'daily',
+  sampleInterval: 'hourly',
+  showAuctionHouse: true,
   renderItemLink
 })
 
@@ -247,7 +248,19 @@ export const createForeverToolLoader = <T extends Record<string, string>>(
       if (key === 'auctionHouseId') {
         return [key, String(auctionHouseId)]
       }
-      return [key, paramOrDefault(params, key, fallback)]
+      const value = paramOrDefault(params, key, fallback)
+      if (key === 'hoursToAnalyze') {
+        const hours = Number(value)
+        return [
+          key,
+          String(
+            Number.isFinite(hours)
+              ? Math.max(5, Math.min(168, Math.trunc(hours)))
+              : 168
+          )
+        ]
+      }
+      return [key, value]
     })
     return Object.fromEntries(entries) as T
   }
@@ -311,7 +324,11 @@ export const createForeverToolAction = <TRow,>({
       }
 
       return json<ForeverToolActionSuccess<TRow>>({
-        data: (payload as { data: TRow[] }).data,
+        data: (payload as { data: TRow[] }).data.filter(
+          (row) =>
+            (row as { auctionHouseID?: number }).auctionHouseID ===
+            auctionHouseId
+        ),
         region,
         auctionHouseId
       })

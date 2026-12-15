@@ -9,6 +9,7 @@ export type {
 } from '~/requests/WoW/QuantityManipulation'
 
 export interface ForeverQuantityManipulationProps {
+  auctionHouseId: number
   historicPrice: number
   salesPerDay: number
   minQuantityChangePercent: number
@@ -31,10 +32,12 @@ const WoWForeverQuantityManipulation = async ({
   itemQuality,
   itemClass,
   itemSubClass,
-  region
+  region,
+  auctionHouseId
 }: ForeverQuantityManipulationProps): Promise<Response> => {
   const response = await postForeverQuantityManipulation({
     region,
+    auction_house_id: auctionHouseId,
     itemQuality,
     historicPrice,
     salesPerDay,
