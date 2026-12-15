@@ -11,14 +11,23 @@ vi.mock('~/redux/useTypedSelector', () => ({
   })
 }))
 
-const row = (quality: unknown): Prediction =>
-  ({
-    item_name: 'Test item',
-    item_id: 42,
-    quality,
-    chart_p: [],
-    chart_q: []
-  } as Prediction)
+const row = (quality: unknown): Prediction => ({
+  item_name: 'Test item',
+  item_id: 42,
+  quality: quality as number,
+  current_price: 1,
+  current_avg_price: 1,
+  current_price_vs_avg_percent: 100,
+  current_quantity: 10,
+  avg_quantity: 10,
+  current_quantity_vs_avg_percent: 100,
+  hours_til_shortage: 1,
+  quantity_decline_rate_per_hour: 1,
+  tsm_avg_price: 1,
+  tsm_avg_sale_rate_per_hour: 1,
+  chart_p: [],
+  chart_q: []
+})
 
 describe('shortage futures quality', () => {
   it('shows Forever item qualities on desktop and mobile', () => {
