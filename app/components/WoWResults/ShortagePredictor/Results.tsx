@@ -7,6 +7,7 @@ import type {
   PredictionResponse
 } from '~/requests/WoW/ShortagePredictor'
 import { useTypedSelector } from '~/redux/useTypedSelector'
+import { itemQuality } from '~/utils/WoWFilters/itemQuality'
 import {
   ChartResultsPage,
   formatPercentCell,
@@ -48,6 +49,7 @@ export interface ShortageResultsOptions {
   hideUndermine?: boolean
   sampleInterval?: PriceQuantitySampleInterval
   showAuctionHouse?: boolean
+  qualityDisplay?: 'item'
   renderItemLink?: (
     // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     itemId: number
@@ -112,6 +114,18 @@ const PredictionTable = ({
       header: 'Quality',
       accessor: ({ getValue }) => {
         const value = getValue()
+        if (options?.qualityDisplay === 'item') {
+          const quality =
+            typeof value === 'number' ||
+            (typeof value === 'string' && value.trim() !== '')
+              ? Number(value)
+              : NaN
+          const label =
+            quality === 0
+              ? 'Poor'
+              : itemQuality.find((item) => item.value === quality)?.name
+          return <span>{label ?? 'Unknown'}</span>
+        }
         if (value === '4' || value === 4) return <span>No Quality</span>
         return <span>{'⭐'.repeat(Number(value) || 0)}</span>
       }
