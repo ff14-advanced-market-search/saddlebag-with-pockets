@@ -190,10 +190,16 @@ export default function ForeverItemDetailsTable({
       },
       {
         columnId: 'saleRate',
-        header: 'Sale Rate',
-        dataAccessor: (row) => row.saleRate ?? undefined,
+        header: `Sale Rate${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverWeekDataForTimestamp(row, selectedDate)?.saleRate ??
+          undefined,
         accessor: ({ row }) =>
-          renderFormattedOrNA(formatForeverRate(row.saleRate)),
+          renderFormattedOrNA(
+            formatForeverRate(
+              getForeverWeekDataForTimestamp(row, selectedDate)?.saleRate
+            )
+          ),
         sortUndefined: 'last'
       },
       {
@@ -259,7 +265,7 @@ export default function ForeverItemDetailsTable({
           marketshare: formatForeverCsvGold(item.marketshare),
           quantity: weekData?.q ?? '',
           tsmP: formatForeverCsvGold(weekData?.tsmP),
-          saleRate: item.saleRate ?? ''
+          saleRate: weekData?.saleRate ?? ''
         }
       }),
     [data, selectedDate]
@@ -285,7 +291,7 @@ export default function ForeverItemDetailsTable({
         return (
           (point?.tsmP != null && Number.isFinite(point.tsmP)) ||
           (point?.tsmQ != null && Number.isFinite(point.tsmQ)) ||
-          (item.saleRate != null && Number.isFinite(item.saleRate))
+          (point?.saleRate != null && Number.isFinite(point.saleRate))
         )
       }),
     [data, selectedDate]
@@ -312,7 +318,7 @@ export default function ForeverItemDetailsTable({
               { title: 'Marketshare', value: 'marketshare' },
               { title: `Quantity${dateSuffix}`, value: 'quantity' },
               { title: `TSM Price${dateSuffix}`, value: 'tsmP' },
-              { title: 'Sale Rate', value: 'saleRate' }
+              { title: `Sale Rate${dateSuffix}`, value: 'saleRate' }
             ]}
             filename={`${selectedGroup}_forever_${
               isDaily ? 'daily_' : ''

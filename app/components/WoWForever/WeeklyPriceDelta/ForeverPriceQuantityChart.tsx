@@ -11,6 +11,7 @@ import {
   formatForeverCount,
   formatForeverMoneyText,
   formatForeverPercent,
+  formatForeverRate,
   formatForeverTimestamp,
   type ForeverWeeklyDataPoint
 } from '~/utils/WoWForever/weeklyPriceGroupDelta'
@@ -96,17 +97,17 @@ export const buildForeverPriceQuantityTooltipHtml = (
       )}`
     )
   }
+  if (isFiniteNumber(data.saleRate)) {
+    rows.push(
+      `<span style="color: ${labelColor};">Sale Rate:</span> ${formatForeverRate(
+        data.saleRate
+      )}`
+    )
+  }
   if (isFiniteNumber(data.marketValue)) {
     rows.push(
       `<span style="color: ${labelColor};">Market Value:</span> ${formatForeverMoneyText(
         data.marketValue
-      )}`
-    )
-  }
-  if (isFiniteNumber(data.tsmMarketValue)) {
-    rows.push(
-      `<span style="color: ${labelColor};">TSM Market Value:</span> ${formatForeverMoneyText(
-        data.tsmMarketValue
       )}`
     )
   }
@@ -154,6 +155,7 @@ export const buildForeverPriceQuantityChartOptions = (
   const hasMinPrice = weeklyData.some((point) => isFiniteNumber(point.p))
   const hasQuantity = weeklyData.some((point) => isFiniteNumber(point.q))
   const hasTsmPrice = weeklyData.some((point) => isFiniteNumber(point.tsmP))
+  const hasSaleRate = weeklyData.some((point) => isFiniteNumber(point.saleRate))
   const hasTsmSales = weeklyData.some((point) => isFiniteNumber(point.tsmQ))
 
   return {
@@ -198,6 +200,20 @@ export const buildForeverPriceQuantityChartOptions = (
         gridLineColor: styles.gridLineColor,
         opposite: true,
         visible: hasQuantity || hasTsmSales
+      },
+      {
+        title: { text: 'Sale Rate', style: { color: styles.color } },
+        labels: {
+          style: { color: styles.labelColor },
+          formatter: function () {
+            return formatForeverRate(Number(this.value))
+          }
+        },
+        min: 0,
+        opposite: true,
+        gridLineWidth: 0,
+        lineColor: styles.labelColor,
+        visible: hasSaleRate
       }
     ],
     xAxis: {
@@ -300,6 +316,22 @@ export const buildForeverPriceQuantityChartOptions = (
             }
           ]
         : []),
+      ...(hasSaleRate
+        ? [
+            {
+              id: 'forever-sale-rate',
+              name: 'Sale Rate',
+              type: 'line' as const,
+              visible: isSeriesVisible('forever-sale-rate'),
+              data: weeklyData.map((point) =>
+                isFiniteNumber(point.saleRate) ? point.saleRate : null
+              ),
+              color: '#f59e0b',
+              yAxis: 2,
+              connectNulls: false
+            }
+          ]
+        : []),
       ...(hasTsmSales
         ? [
             {
@@ -358,10 +390,13 @@ export default function ForeverPriceQuantityChart({
   const hasMinPrice = weeklyData?.some((point) => isFiniteNumber(point.p))
   const hasQuantity = weeklyData?.some((point) => isFiniteNumber(point.q))
   const hasTsmPrice = weeklyData?.some((point) => isFiniteNumber(point.tsmP))
+  const hasSaleRate = weeklyData?.some((point) =>
+    isFiniteNumber(point.saleRate)
+  )
   const hasTsmSales = weeklyData?.some((point) => isFiniteNumber(point.tsmQ))
   const hasListingData = Boolean(hasMinPrice || hasQuantity)
   const hasAnyPlottableData = Boolean(
-    hasMinPrice || hasQuantity || hasTsmPrice || hasTsmSales
+    hasMinPrice || hasQuantity || hasTsmPrice || hasTsmSales || hasSaleRate
   )
 
   if (!weeklyData || weeklyData.length === 0 || !hasAnyPlottableData) {
@@ -384,7 +419,7 @@ export default function ForeverPriceQuantityChart({
 
   return (
     <div>
-      {!hasListingData && (hasTsmPrice || hasTsmSales) && (
+      {!hasListingData && (hasTsmPrice || hasTsmSales || hasSaleRate) && (
         <p className="text-xs text-amber-700 dark:text-amber-300 mb-2">
           Listing min-price and quantity snapshots are not populated yet for
           this range. Showing available TSM data.
