@@ -1,5 +1,6 @@
 import {
   ChartBarSquareIcon,
+  BellIcon,
   ClockIcon,
   DocumentMagnifyingGlassIcon,
   DocumentTextIcon
@@ -71,6 +72,12 @@ const recommendedQueries = [
       'Find suspicious day-to-day Forever commodity quantity swings and price spikes that look like market manipulation.',
     Icon: ChartBarSquareIcon,
     href: '/wow-forever/quantity-manipulation'
+  },
+  {
+    name: 'Price Alerts',
+    description: 'Get Discord alerts when items cross your price thresholds.',
+    Icon: BellIcon,
+    href: '/wow-forever/price-alert'
   },
   {
     name: 'Upload Timers',
