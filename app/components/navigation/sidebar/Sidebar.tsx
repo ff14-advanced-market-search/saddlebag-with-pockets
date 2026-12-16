@@ -433,7 +433,7 @@ const navGroups: Array<{
       {
         name: 'Price Alerts',
         href: '/wow-forever/price-alert',
-        icon: BellIcon
+        icon: (props) => <BellIcon {...props} />
       },
       {
         name: 'Upload Timers',
