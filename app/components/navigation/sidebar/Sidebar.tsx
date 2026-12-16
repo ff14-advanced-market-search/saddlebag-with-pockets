@@ -3,6 +3,7 @@ import React, { Fragment, useState, useEffect, useRef } from 'react'
 import { Dialog, Menu, Transition } from '@headlessui/react'
 import {
   ChartBarSquareIcon,
+  BellIcon,
   ClockIcon,
   CogIcon,
   Bars3BottomLeftIcon,
@@ -428,6 +429,11 @@ const navGroups: Array<{
         href: 'https://github.com/ff14-advanced-market-search/AzerothAuctionAssassin/blob/main/README.md',
         icon: DocumentMagnifyingGlassIcon,
         external: true
+      },
+      {
+        name: 'Price Alerts',
+        href: '/wow-forever/price-alert',
+        icon: (props) => <BellIcon {...props} />
       },
       {
         name: 'Upload Timers',
