@@ -1,203 +1,239 @@
-import { useState } from 'react'
-import type { MetaFunction } from '@remix-run/cloudflare'
+import { useLoaderData } from '@remix-run/react'
 import { PageWrapper } from '~/components/Common'
-import CodeBlock from '~/components/Common/CodeBlock'
-import DebouncedSelectInput from '~/components/Common/DebouncedSelectInput'
 import SmallFormContainer from '~/components/form/SmallFormContainer'
-import {
-  DEFAULT_WOW_FOREVER_SETTINGS,
-  getHomeForeverAuctionHouseId,
-  WOW_FOREVER_MARKETS
-} from '~/utils/WoWForever'
+import type { LoaderFunction, MetaFunction } from '@remix-run/cloudflare'
+import { json } from '@remix-run/cloudflare'
+import { useState } from 'react'
+import { InputWithLabel } from '~/components/form/InputWithLabel'
+import Label from '~/components/form/Label'
+import CodeBlock from '~/components/Common/CodeBlock'
+import { getUserSessionData } from '~/sessions.server'
+import DebouncedSelectInput from '~/components/Common/DebouncedSelectInput'
 import { wowForeverItemsList } from '~/utils/items/id_to_item'
+import {
+  getHomeForeverAuctionHouseId,
+  WOW_FOREVER_MARKETS,
+  type WoWForeverRegion
+} from '~/utils/WoWForever'
 
-export const meta: MetaFunction = () => [
-  { title: 'WoW Forever Price Alerts | Saddlebag Exchange' },
-  {
-    name: 'description',
-    content: 'Generate WoW Forever auction house price alerts for Discord.'
-  }
-]
-
-type Alert = {
+interface Auction {
   itemID: number
   price: number
   desired_state: 'above' | 'below'
 }
 
-const fieldClass = 'block w-full rounded border-gray-300 dark:bg-gray-700'
-const itemIds = new Map(
-  wowForeverItemsList.map(({ label, value }) => [label, Number(value)])
-)
+const getInputString = (
+  region: WoWForeverRegion,
+  auctionHouseId: number,
+  auctions: Auction[]
+) =>
+  `{\n  "region": "${region}",\n  "auctionHouseId": ${auctionHouseId},\n  "user_auctions": [${auctions
+    .map((auction) => `\n    ${JSON.stringify(auction)}`)
+    .join(',')}\n  ]\n}`
 
-export default function ForeverPriceAlerts() {
-  const settings = DEFAULT_WOW_FOREVER_SETTINGS
-  const [region, setRegion] = useState<string>(settings.region)
-  const [auctionHouseId, setAuctionHouseId] = useState(
-    getHomeForeverAuctionHouseId(settings.faction, settings.ruleset)
-  )
-  const [item, setItem] = useState('')
-  const [gold, setGold] = useState('')
-  const [direction, setDirection] = useState<Alert['desired_state']>('below')
-  const [alerts, setAlerts] = useState<(Alert & { label: string })[]>([])
-  const [error, setError] = useState('')
+// Overwrite default meta in the root.tsx
+export const meta: MetaFunction = () => {
+  return [
+    { charset: 'utf-8' },
+    { title: 'Saddlebag Exchange: WoW Forever Price Sniper' },
+    { name: 'viewport', content: 'width=device-width,initial-scale=1' },
+    {
+      name: 'description',
+      content:
+        'Generate data for Saddlebag Exchange discord bot WoW Forever price sniper alerts'
+    },
+    {
+      tagName: 'link',
+      rel: 'canonical',
+      href: 'https://saddlebagexchange.com/wow-forever/price-alert'
+    }
+  ]
+}
 
-  const config = JSON.stringify({
+export const loader: LoaderFunction = async ({ request }) => {
+  const { getWoWForeverSessionData } = await getUserSessionData(request)
+  const { region, faction, ruleset } = getWoWForeverSessionData()
+  return json({
     region,
-    auctionHouseId,
-    user_auctions: alerts.map(({ itemID, price, desired_state }) => ({
-      itemID,
-      price,
-      desired_state
-    }))
+    auctionHouseId: getHomeForeverAuctionHouseId(faction, ruleset)
   })
+}
+
+type LoaderData = { region: WoWForeverRegion; auctionHouseId: number }
+
+const Index = () => {
+  const defaults = useLoaderData<LoaderData>()
+  const [region, setRegion] = useState(defaults.region)
+  const [auctionHouseId, setAuctionHouseId] = useState(defaults.auctionHouseId)
+  const [auctions, setAuctions] = useState<Auction[]>([])
+  const [formState, setFormState] = useState<Auction | null>(null)
+  const [error, setError] = useState<string>()
+
+  const handleInputChange = (name: string) => {
+    setError(undefined)
+    const item = wowForeverItemsList.find(({ label }) => label === name)
+    setFormState(
+      item
+        ? { itemID: Number(item.value), price: 1000, desired_state: 'below' }
+        : null
+    )
+  }
 
   return (
     <PageWrapper>
-      <SmallFormContainer
-        title="WoW Forever Price Alerts"
-        description="Choose an auction house and add the items you want to watch. Enter each threshold in gold, with up to four decimal places."
-        error={error}
-        buttonTitle="Add alert"
-        onClick={(event) => {
-          event.preventDefault()
-          const itemID = itemIds.get(item)
-          const [whole, fractional = ''] = gold.split('.')
-          const price = Number(whole + fractional.padEnd(4, '0'))
-          if (!itemID) {
-            setError('Select a Forever item from the search results.')
-            return
+      <>
+        <SmallFormContainer
+          title="WoW Forever price alert input generator"
+          description={
+            <>
+              <span className="dark:text-gray-200">
+                Pick a list of your favorite World of Warcraft items for price
+                alerts. Then join the{' '}
+                <a
+                  href="https://discord.gg/saddlebag-exchange-973380473281724476"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-blue-500 dark:text-blue-300 hover:underline">
+                  Saddlebag Exchange Discord Server
+                </a>{' '}
+                to use this list in for our{' '}
+                <a
+                  href="https://github.com/ff14-advanced-market-search/saddlebag-with-pockets/wiki/WoW-discord-price-sniper-and-spike-alerts"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-blue-500 dark:text-blue-300 hover:underline">
+                  Price Sniper and Price Spike Discord Alerts.
+                </a>{' '}
+              </span>
+            </>
           }
-          if (
-            !/^(?:\d+(?:\.\d{0,4})?|\.\d{1,4})$/.test(gold) ||
-            !Number.isSafeInteger(price) ||
-            price <= 0
-          ) {
-            setError(
-              'Enter a positive gold price with up to four decimal places.'
-            )
-            return
-          }
-          if (alerts.length >= 50) {
-            setError('You can add up to 50 alerts.')
-            return
-          }
-          setAlerts([
-            ...alerts,
-            { itemID, price, desired_state: direction, label: item }
-          ])
-          setError('')
-        }}>
-        <div className="space-y-4 px-4 py-2">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label>
-              Region
-              <select
-                className={fieldClass}
-                value={region}
-                onChange={(event) => setRegion(event.target.value)}>
-                <option value="NA">North America</option>
-                <option value="EU">Europe</option>
-              </select>
-            </label>
-            <label>
-              Auction house
-              <select
-                className={fieldClass}
-                value={auctionHouseId}
-                onChange={(event) =>
-                  setAuctionHouseId(Number(event.target.value))
-                }>
-                {WOW_FOREVER_MARKETS.map(({ id, label }) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <DebouncedSelectInput
-            id="forever-price-item"
-            title="Item"
-            placeholder="Search by item name"
-            selectOptions={wowForeverItemsList}
-            onSelect={setItem}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label>
-              Notify me when the price goes
-              <select
-                className={fieldClass}
-                value={direction}
-                onChange={(event) =>
-                  setDirection(
-                    event.target.value === 'above' ? 'above' : 'below'
-                  )
-                }>
-                <option value="below">Below</option>
-                <option value="above">Above</option>
-              </select>
-            </label>
-            <label>
-              Price (gold)
-              <input
-                className={fieldClass}
-                inputMode="decimal"
-                value={gold}
-                onChange={(event) => setGold(event.target.value)}
+          error={error}
+          onClick={(e) => {
+            e.preventDefault()
+            if (!formState) {
+              setError('No item selected')
+              return
+            }
+
+            const price = Math.round(formState.price * 10000)
+            if (!Number.isSafeInteger(price) || price <= 0) {
+              setError('Enter a positive gold price')
+              return
+            }
+            if (auctions.length >= 50) {
+              setError('You can add up to 50 alerts')
+              return
+            }
+
+            setAuctions([...auctions, { ...formState, price }])
+            setFormState(null)
+            setError(undefined)
+          }}
+          buttonTitle="Add">
+          <>
+            <div className="px-4">
+              <DebouncedSelectInput
+                id="wow-item-search"
+                title="Search for item by name"
+                tooltip="Select items to generate an alert for"
+                placeholder="Search for items..."
+                label="Item"
+                selectOptions={wowForeverItemsList}
+                onSelect={handleInputChange}
               />
-            </label>
-          </div>
-          {alerts.length > 0 && (
-            <ul className="divide-y divide-gray-300 dark:divide-gray-600">
-              {alerts.map(({ label, desired_state, price }, index) => (
-                <li
-                  key={index}
-                  className="flex items-center justify-between gap-3 py-2">
-                  <span>
-                    {label} · {desired_state} {price / 10000}g
-                  </span>
-                  <button
-                    type="button"
-                    className="text-blue-700 underline dark:text-blue-300"
-                    aria-label={`Remove ${label} alert`}
-                    onClick={() => {
-                      setAlerts(alerts.filter((_, i) => i !== index))
-                      setError('')
-                    }}>
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+            </div>
+            {formState && (
+              <div className="sm:px-4">
+                <InputWithLabel
+                  labelTitle="Price to alert on"
+                  type="number"
+                  inputTag="Gold"
+                  min={0.0001}
+                  step={0.0001}
+                  value={Number.isNaN(formState.price) ? '' : formState.price}
+                  onChange={(event) => {
+                    setFormState({
+                      ...formState,
+                      price: parseFloat(event.target.value)
+                    })
+                  }}
+                />
+                <fieldset className="my-2">
+                  <legend>Alert when price is:</legend>
+                  {(['below', 'above'] as const).map((direction) => (
+                    <Label key={direction} htmlFor={`radio-${direction}`}>
+                      <input
+                        id={`radio-${direction}`}
+                        type="radio"
+                        value={direction}
+                        name="alertOn"
+                        checked={formState.desired_state === direction}
+                        onChange={() =>
+                          setFormState({
+                            ...formState,
+                            desired_state: direction
+                          })
+                        }
+                      />{' '}
+                      {direction === 'below' ? 'Below' : 'Above'}{' '}
+                      {formState.price.toLocaleString(undefined, {
+                        maximumFractionDigits: 4
+                      })}{' '}
+                      Gold
+                    </Label>
+                  ))}
+                </fieldset>
+              </div>
+            )}
+          </>
+        </SmallFormContainer>
+        <div className="max-w-4xl mx-auto px-4">
+          <CodeBlock
+            title="Input for price alerts"
+            buttonTitle="Copy"
+            codeString={getInputString(region, auctionHouseId, auctions)}
+            onClick={() => alert('Copied to clipboard!')}>
+            <div className="mb-1">
+              <p className="italic text-sm text-blue-900 py-2 dark:text-gray-100">
+                For the discord bot, use the command{' '}
+                <b>'/wow forever-price-register'</b>! To stop alerts, use{' '}
+                <b>'/wow forever-price-unregister'</b>.
+              </p>
+              <div className="flex flex-wrap gap-4">
+                <Label>
+                  Region{' '}
+                  <select
+                    className="rounded border-gray-300 dark:bg-gray-700"
+                    value={region}
+                    onChange={(event) =>
+                      setRegion(event.target.value === 'EU' ? 'EU' : 'NA')
+                    }>
+                    <option value="NA">North America</option>
+                    <option value="EU">Europe</option>
+                  </select>
+                </Label>
+                <Label>
+                  Auction house{' '}
+                  <select
+                    className="rounded border-gray-300 dark:bg-gray-700"
+                    value={auctionHouseId}
+                    onChange={(event) =>
+                      setAuctionHouseId(Number(event.target.value))
+                    }>
+                    {WOW_FOREVER_MARKETS.map(({ id, label }) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </Label>
+              </div>
+            </div>
+          </CodeBlock>
         </div>
-      </SmallFormContainer>
-      {alerts.length > 0 && (
-        <CodeBlock
-          codeString={config}
-          title="Alert JSON"
-          buttonTitle="Copy JSON">
-          <p className="mb-3">
-            In the{' '}
-            <a
-              className="underline"
-              href="https://discord.gg/saddlebag-exchange-973380473281724476">
-              Saddlebag Exchange Discord
-            </a>
-            , run <code>/wow forever-price-register</code> and paste this JSON.
-            Run the same command to replace your alerts or{' '}
-            <code>/wow forever-price-unregister</code> to stop them. For webhook
-            delivery from your own computer, follow the{' '}
-            <a
-              className="underline"
-              href="https://github.com/ff14-advanced-market-search/local-aetheryte#wow-forever-price-alerts">
-              local script setup
-            </a>
-            .
-          </p>
-        </CodeBlock>
-      )}
+      </>
     </PageWrapper>
   )
 }
+
+export default Index
