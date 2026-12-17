@@ -32,9 +32,17 @@ export default function handleRequest(
     return redirect(shouldRedirect.path)
   }
 
-  let markup = renderToString(
+  const renderStart = performance.now()
+  const markup = renderToString(
     <RemixServer context={remixContext} url={request.url} />
   )
+
+  if (/^\/(?:wow-forever|queries)\/item-data\/[0-9]+\/?$/.test(url.pathname)) {
+    responseHeaders.append(
+      'Server-Timing',
+      `ssr;dur=${(performance.now() - renderStart).toFixed(1)}`
+    )
+  }
 
   responseHeaders.set('Content-Type', 'text/html')
 
