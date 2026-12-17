@@ -37,7 +37,7 @@ export default function handleRequest(
     <RemixServer context={remixContext} url={request.url} />
   )
 
-  if (/^\/(?:wow-forever|queries)\/item-data\/[0-9]+\/?$/.test(url.pathname)) {
+  if (/^\/(?:wow-forever|queries)\/item-data\/\d+\/?$/.test(url.pathname)) {
     responseHeaders.append(
       'Server-Timing',
       `ssr;dur=${(performance.now() - renderStart).toFixed(1)}`

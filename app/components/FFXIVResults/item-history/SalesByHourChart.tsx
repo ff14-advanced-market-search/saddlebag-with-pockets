@@ -2,6 +2,7 @@ import type { Options } from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
 import type { HomeServerSalesByHour } from '~/requests/FFXIV/GetHistory'
+import { hourlyChartOptions } from '../hourlyChartOptions'
 
 export default function SalesByHourChart({
   data,
@@ -70,18 +71,7 @@ export default function SalesByHourChart({
         tickAmount: 8
       }
     ],
-    xAxis: {
-      categories: xCategories.map((x) => x.name),
-      labels: { style: { color: styles?.color } },
-      lineColor: styles?.color
-    },
-    tooltip: {
-      formatter: function () {
-        const point = this.point
-        const index = point.index || 0
-        return `${xCategories[index].fullDate}<br/>${point.series.name}: ${point.y}`
-      }
-    },
+    ...hourlyChartOptions(xCategories, styles.color),
     series: [
       {
         data: salesData,

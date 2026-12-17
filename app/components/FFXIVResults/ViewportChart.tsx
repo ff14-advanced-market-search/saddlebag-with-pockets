@@ -1,7 +1,9 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
-export default function ViewportChart({ children }: { children: ReactNode }) {
+export default function ViewportChart({
+  children
+}: Readonly<{ children: ReactNode }>) {
   const container = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
 
@@ -27,9 +29,9 @@ export default function ViewportChart({ children }: { children: ReactNode }) {
   }, [])
 
   const placeholder = (
-    <div className="flex h-[400px] items-center justify-center" role="status">
+    <output className="flex h-[400px] items-center justify-center">
       Loading chart…
-    </div>
+    </output>
   )
 
   return (
