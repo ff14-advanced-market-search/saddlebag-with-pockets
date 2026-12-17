@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { lazy } from 'react'
+import ViewportChart from '../ViewportChart'
 import { ContentContainer, TitleH2 } from '~/components/Common'
 import type { HistoryResponse } from '~/requests/FFXIV/GetHistory'
 import { Differences } from '../listings/Differences'
@@ -9,48 +9,6 @@ import SuspiciousSaleTable from './SuspiciousSalesTable'
 const PriceHistoryChart = lazy(() => import('./PriceHistoryChart'))
 const SalesByHourChart = lazy(() => import('./SalesByHourChart'))
 const ServerDistributionChart = lazy(() => import('./ServerDistributionChart'))
-
-function HistoryChart({ children }: { children: ReactNode }) {
-  const container = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    if (!container.current) return
-
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true)
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '300px 0px' }
-    )
-    observer.observe(container.current)
-    return () => observer.disconnect()
-  }, [])
-
-  const placeholder = (
-    <div className="flex h-[400px] items-center justify-center" role="status">
-      Loading chart…
-    </div>
-  )
-
-  return (
-    <div ref={container} className="min-h-[400px]">
-      {visible ? (
-        <Suspense fallback={placeholder}>{children}</Suspense>
-      ) : (
-        placeholder
-      )}
-    </div>
-  )
-}
 
 /**
  * Renders a visual summary of pricing and sales data for a region in FFXIV.
@@ -125,9 +83,9 @@ const Results = ({
     <ContentContainer>
       <>
         <TitleH2 title="Region Price History" />
-        <HistoryChart>
+        <ViewportChart>
           <PriceHistoryChart data={data.price_history} darkMode={darkMode} />
-        </HistoryChart>
+        </ViewportChart>
       </>
     </ContentContainer>
 
@@ -135,12 +93,12 @@ const Results = ({
       <>
         <TitleH2 title="Region Wide Server Sales Distribution" />
         {Object.keys(data.server_distribution).length ? (
-          <HistoryChart>
+          <ViewportChart>
             <ServerDistributionChart
               data={data.server_distribution}
               darkMode={darkMode}
             />
-          </HistoryChart>
+          </ViewportChart>
         ) : (
           <p className="italic text-sm text-grey-500 px-3 dark:text-gray-200">
             No sales found
@@ -174,12 +132,12 @@ const Results = ({
       <>
         <TitleH2 title="Home Server Sales per Hour" />
         <ContentContainer>
-          <HistoryChart>
+          <ViewportChart>
             <SalesByHourChart
               data={data.home_server_sales_by_hour_chart}
               darkMode={darkMode}
             />
-          </HistoryChart>
+          </ViewportChart>
         </ContentContainer>
       </>
     </ContentContainer>
