@@ -28,7 +28,7 @@ export default function GoldPrice({
       {negative ? (
         <span className="text-red-600 dark:text-red-400">-</span>
       ) : null}
-      <span className="text-amber-500 dark:text-amber-400">
+      <span className="text-amber-800 dark:text-amber-400">
         {Math.abs(gold).toLocaleString()}
         <span className="ml-0.5 text-xs font-bold">g</span>
       </span>
@@ -36,7 +36,7 @@ export default function GoldPrice({
         {Math.abs(silver)}
         <span className="ml-0.5 text-xs font-bold">s</span>
       </span>
-      <span className="text-orange-600 dark:text-orange-400">
+      <span className="text-orange-800 dark:text-orange-400">
         {formatCopperAmount(copper)}
         <span className="ml-0.5 text-xs font-bold">c</span>
       </span>
