@@ -48,7 +48,9 @@ describe('Ezoic integration', () => {
     )
     expect(html).toContain('data-cfasync="false"')
     expect(html).toContain('window.ezstandalone.cmd =')
-    expect(html).toContain('ezoicanalytics.com/analytics.js')
+    expect(html).toContain(
+      '<script async="" src="https://ezoicanalytics.com/analytics.js"></script>'
+    )
   })
 
   it('ignores stale pageviews when navigation occurs before the library loads', () => {

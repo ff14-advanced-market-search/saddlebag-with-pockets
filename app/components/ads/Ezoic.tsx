@@ -23,7 +23,7 @@ export function EzoicScripts() {
         }}
       />
       <script async src="https://www.ezojs.com/ezoic/sa.min.js" />
-      <script src="https://ezoicanalytics.com/analytics.js" />
+      <script async src="https://ezoicanalytics.com/analytics.js" />
     </>
   )
 }

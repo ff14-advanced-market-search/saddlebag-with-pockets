@@ -2,22 +2,24 @@ import type { Options } from 'highcharts'
 import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
 import type { HomeServerSalesByHour } from '~/requests/FFXIV/GetHistory'
+import { hourlyChartOptions } from '../hourlyChartOptions'
 
 export default function SalesByHourChart({
   data,
+  chartTime,
   darkMode
 }: {
   data: Array<HomeServerSalesByHour>
+  chartTime: number
   darkMode: boolean
 }) {
-  const now = new Date()
   // Get just the sale amounts in order
   const salesData = data.map((d) => d.sale_amt)
 
   // Generate time categories the same way as the other chart
   const xCategories = salesData.map((_, index) => {
     const hoursToDeduct = salesData.length - index - 1
-    const date = new Date(now.getTime() - hoursToDeduct * 60 * 60 * 1000)
+    const date = new Date(chartTime - hoursToDeduct * 60 * 60 * 1000)
     date.setMinutes(0)
     return {
       name: `${date.getHours().toString().padStart(2, '0')}:00`,
@@ -70,18 +72,7 @@ export default function SalesByHourChart({
         tickAmount: 8
       }
     ],
-    xAxis: {
-      categories: xCategories.map((x) => x.name),
-      labels: { style: { color: styles?.color } },
-      lineColor: styles?.color
-    },
-    tooltip: {
-      formatter: function () {
-        const point = this.point
-        const index = point.index || 0
-        return `${xCategories[index].fullDate}<br/>${point.series.name}: ${point.y}`
-      }
-    },
+    ...hourlyChartOptions(xCategories, styles.color),
     series: [
       {
         data: salesData,
