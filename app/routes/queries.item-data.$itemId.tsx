@@ -15,7 +15,6 @@ import type { ListingResponseType } from '~/requests/FFXIV/GetListing'
 import GetListing from '~/requests/FFXIV/GetListing'
 import GetBlog from '~/requests/FFXIV/GetBlog'
 import { getUserSessionData } from '~/sessions.server'
-import { getItemNameById } from '~/utils/items'
 import HistoryResults from '~/components/FFXIVResults/item-history/Results'
 import NoResults from '~/components/Common/NoResults'
 import ListingResults from '~/components/FFXIVResults/listings/Results'
@@ -71,7 +70,8 @@ export const loader: LoaderFunction = async ({ params, request }) => {
   const parsedItemId = parseInt(itemId)
   if (isNaN(parsedItemId)) return { exception: 'Invalid item' }
 
-  const itemName = getItemNameById(itemId)
+  const { ffxivItemsMap } = await import('~/utils/items/ffxivItems')
+  const itemName = ffxivItemsMap[itemId]
   if (!itemName) {
     return { exception: 'No item found, please try again' }
   }

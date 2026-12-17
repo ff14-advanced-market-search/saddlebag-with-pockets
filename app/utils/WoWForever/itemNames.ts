@@ -1,5 +1,5 @@
 import type { ForeverItemNamesMap } from '../../requests/WoWForever/ItemNames'
-import { parseItemsForDataListSelect } from '../items/id_to_item'
+import { parseItemsForDataListSelect } from '../items/selectOptions'
 
 export type ForeverItemEntry = [string, string]
 

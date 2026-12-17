@@ -16,7 +16,7 @@ import { redirectOnPath } from './utils/redirectOnPath'
  * @returns {Response} An HTTP Response object containing the HTML output.
  * @description
  *   - Automatically redirects the request if a specific path condition is met.
- *   - The Content-Type header of response is set to 'text/html'.
+ *   - The Content-Type header of response is set to 'text/html; charset=utf-8'.
  *   - Utilizes Remix server-side rendering capability for the generated markup.
  */
 export default function handleRequest(
@@ -36,7 +36,7 @@ export default function handleRequest(
     <RemixServer context={remixContext} url={request.url} />
   )
 
-  responseHeaders.set('Content-Type', 'text/html')
+  responseHeaders.set('Content-Type', 'text/html; charset=utf-8')
 
   return new Response(`<!DOCTYPE html>${markup}`, {
     status: responseStatusCode,

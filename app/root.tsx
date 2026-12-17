@@ -263,7 +263,6 @@ export const action: ActionFunction = async ({ request }) => {
 export const meta: MetaFunction = ({ data }) => {
   const { site_name } = data
   return [
-    { charset: 'utf-8' },
     { title: site_name },
     { name: 'viewport', content: 'width=device-width,initial-scale=1' },
     {
@@ -437,6 +436,7 @@ function App() {
     <DatadogProvider>
       <html lang="en" className="h-full" suppressHydrationWarning>
         <head>
+          <meta charSet="utf-8" />
           <EzoicScripts />
           <EnsureThemeApplied />
           <Meta />

@@ -36,46 +36,12 @@ import DiscordIcon from '~/icons/DiscordIcon'
 import YoutubeIcon from '~/icons/YoutubeIcon'
 import type { LoaderData } from '~/root'
 import DebouncedSelectInput from '~/components/Common/DebouncedSelectInput'
-import {
-  ffxivItemsList,
-  wowItems,
-  wowItemsList,
-  wowForeverItems,
-  wowForeverItemsList,
-  gw2ItemsList,
-  gw2Items
-} from '~/utils/items/id_to_item'
 import { SubmitButton } from '~/components/form/SubmitButton'
-import { resolveItemIDBySearch } from '~/utils/items'
+import { resolveCatalogItemId } from '~/utils/items/resolveCatalogItemId'
+import { loadItemSearchCatalog } from './itemSearchCatalog'
 import { isSearchGame, type SearchGame } from '~/utils/WoWForever/itemNames'
 import { NotificationBell } from './NotificationBell'
 import { useTypedSelector } from '~/redux/useTypedSelector'
-
-const searchSelectOptions = (game: SearchGame) => {
-  switch (game) {
-    case 'wow':
-      return wowItemsList
-    case 'gw2':
-      return gw2ItemsList
-    case 'forever':
-      return wowForeverItemsList
-    default:
-      return ffxivItemsList
-  }
-}
-
-const searchItemEntries = (game: SearchGame) => {
-  switch (game) {
-    case 'wow':
-      return wowItems
-    case 'gw2':
-      return gw2Items
-    case 'forever':
-      return wowForeverItems
-    default:
-      return undefined
-  }
-}
 
 const itemDataPathForGame = (game: SearchGame): string => {
   switch (game) {
@@ -800,7 +766,7 @@ export const Sidebar: FC<Props> = ({ children, data }) => {
                   <Link to={`/`}>
                     <img
                       className="h-10 w-auto"
-                      src="/images/tiny-chocobo.png"
+                      src="/images/tiny-chocobo-80.webp"
                       alt={data.site_name}
                     />
                   </Link>
@@ -897,7 +863,7 @@ export const Sidebar: FC<Props> = ({ children, data }) => {
             <Link to={`/`}>
               <img
                 className="h-10 w-auto rounded-md hover:bg-gray-800"
-                src="/images/tiny-chocobo.png"
+                src="/images/tiny-chocobo-80.webp"
                 alt={data.site_name}
               />
             </Link>
@@ -1074,7 +1040,7 @@ export const Sidebar: FC<Props> = ({ children, data }) => {
                     <span className="sr-only">Open user menu</span>
                     <img
                       className="h-8 w-8 rounded-full shrink-0"
-                      src="/images/tiny-chocobo.png"
+                      src="/images/tiny-chocobo-80.webp"
                       alt="tiny-chocobo"
                     />
                   </Menu.Button>
@@ -1157,7 +1123,30 @@ const ItemSearch = () => {
   const [isOpen, setIsOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement | null>(null)
 
-  const dataFormItemList = searchSelectOptions(game)
+  const [catalogs, setCatalogs] = useState<
+    Partial<
+      Record<SearchGame, Awaited<ReturnType<typeof loadItemSearchCatalog>>>
+    >
+  >({})
+  const [failedGame, setFailedGame] = useState<SearchGame | null>(null)
+  const catalog = catalogs[game]
+
+  useEffect(() => {
+    if (!isOpen || catalog || failedGame === game) return
+
+    let active = true
+    loadItemSearchCatalog(game).then(
+      (loaded) => {
+        if (active) setCatalogs((current) => ({ ...current, [game]: loaded }))
+      },
+      () => {
+        if (active) setFailedGame(game)
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [isOpen, catalog, game, failedGame])
 
   /**
    * Handles click events on a button to navigate to item data pages.
@@ -1175,19 +1164,16 @@ const ItemSearch = () => {
   const handleSearchSubmit = (
     event: React.MouseEvent<HTMLButtonElement, MouseEvent>
   ) => {
-    if (!itemName.length) {
+    if (!itemName.length || !catalog) {
       event.preventDefault()
       return
     }
 
-    const itemId = resolveItemIDBySearch(
-      itemName.trim(),
-      searchItemEntries(game)
-    )
+    const itemId = resolveCatalogItemId(itemName, catalog.entries)
 
     if (!itemId) {
       event.preventDefault()
-      setSearchError(`Item ${itemName} found`)
+      setSearchError(`Item ${itemName} was not found`)
       return
     }
 
@@ -1209,6 +1195,8 @@ const ItemSearch = () => {
   }
 
   const handleFormToggle = () => {
+    setFailedGame(null)
+    if (!isOpen) setGame(defaultSearchGame)
     setIsOpen((state) => !state)
   }
 
@@ -1218,18 +1206,16 @@ const ItemSearch = () => {
     }
   }, [isOpen])
 
-  useEffect(() => {
-    // Reset to default search game when the search opens
-    if (isOpen) {
-      setGame(defaultSearchGame)
-    }
-  }, [isOpen, defaultSearchGame])
-
-  const isLoading = transition.state === 'loading'
+  const catalogError =
+    failedGame === game ? 'Couldn’t load items. Reopen search to retry.' : null
+  const isLoading =
+    transition.state === 'loading' || (!catalog && !catalogError)
   return (
     <div>
       <button
         type="button"
+        aria-label="Item search"
+        aria-expanded={isOpen}
         onClick={handleFormToggle}
         className="h-full p-2 flex gap-2 px-1.5 group items-center justify-center md:hover:bg-gray-50 md:dark:hover:bg-slate-800">
         <MagnifyingGlassIcon className="h-6 w-6 text-gray-500 dark:text-gray-200 group-hover:text-blue-500 dark:group-hover:text-gray-100" />
@@ -1238,7 +1224,7 @@ const ItemSearch = () => {
         </p>
       </button>
       {isOpen && (
-        <div className="absolute w-full flex items-center h-28 md:h-16 px-4 left-0 shadow-lg py-1 bg-white dark:bg-slate-900 border-t border-black/5 dark:border-white/5 focus:outline-none">
+        <div className="absolute w-full flex items-center min-h-28 md:min-h-16 px-4 left-0 shadow-lg py-1 bg-white dark:bg-slate-900 border-t border-black/5 dark:border-white/5 focus:outline-none">
           <Form
             method="POST"
             className="flex flex-col md:flex-row items-center my-2 gap-1 md:gap-2 h-full w-full">
@@ -1307,26 +1293,38 @@ const ItemSearch = () => {
               </label>
             </div>
 
-            <div className="flex items-center w-full">
-              <DebouncedSelectInput
-                ref={inputRef}
-                id="nav-search"
-                selectOptions={dataFormItemList}
-                formName={ITEM_DATA_FORM_NAME}
-                onSelect={handleSelect}
-                error={searchError}
-                placeholder="Search items..."
-                containerClassNames="w-full"
-                useDebounce={true}
-              />
+            <div className="w-full">
+              <div className="flex items-center w-full">
+                <DebouncedSelectInput
+                  ref={inputRef}
+                  id="nav-search"
+                  selectOptions={catalog?.options ?? []}
+                  formName={ITEM_DATA_FORM_NAME}
+                  onSelect={handleSelect}
+                  error={catalogError ?? searchError}
+                  placeholder={
+                    isLoading && !catalog ? 'Loading items…' : 'Search items...'
+                  }
+                  containerClassNames="w-full"
+                  useDebounce={true}
+                />
 
-              <SubmitButton
-                title="Search"
-                type="button"
-                onClick={handleSearchSubmit}
-                loading={isLoading}
-                className=""
-              />
+                <SubmitButton
+                  title="Search"
+                  type="button"
+                  onClick={handleSearchSubmit}
+                  loading={isLoading}
+                  disabled={!catalog}
+                  className=""
+                />
+              </div>
+              {catalogError && (
+                <p
+                  role="alert"
+                  className="mt-1 text-sm text-red-700 dark:text-red-300">
+                  {catalogError}
+                </p>
+              )}
             </div>
           </Form>
         </div>
