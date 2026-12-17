@@ -1,7 +1,7 @@
 import type { Options } from 'highcharts'
 
 export function hourlyChartOptions(
-  categories: ReadonlyArray<{ name: string; fullDate: string }>,
+  categories: readonly { name: string; fullDate: string }[],
   color: string | undefined
 ): Pick<Options, 'xAxis' | 'tooltip'> {
   return {

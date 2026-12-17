@@ -25,7 +25,9 @@ export default function ViewportChart({
       { rootMargin: '300px 0px' }
     )
     observer.observe(container.current)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+    }
   }, [])
 
   const placeholder = (

@@ -5,12 +5,10 @@ import { hourlyChartOptions } from '../hourlyChartOptions'
 
 const makeTimeString = ({
   date,
-  hoursToDeduct,
-  formatString = 'HH:00'
+  hoursToDeduct
 }: {
   date: Date
   hoursToDeduct: number
-  formatString?: string
 }) => {
   const newDate = new Date(date.getTime() - hoursToDeduct * 60 * 60 * 1000)
   // Set minutes to 00 for consistent hourly display
@@ -53,28 +51,28 @@ const CombinedPriceQuantityChart = ({
   const options: Options = {
     chart: {
       type: 'line',
-      backgroundColor: styles?.backgroundColor,
+      backgroundColor: styles.backgroundColor,
       height: 400,
       spacingBottom: 5
     },
     legend: {
-      itemStyle: { color: styles?.color },
+      itemStyle: { color: styles.color },
       align: 'center',
-      itemHoverStyle: { color: styles?.hoverColor }
+      itemHoverStyle: { color: styles.hoverColor }
     },
     title: {
       text: chartTitle,
-      style: { color: styles?.color },
+      style: { color: styles.color },
       margin: 20
     },
     yAxis: [
       {
         title: {
           text: 'Price',
-          style: { color: styles?.color }
+          style: { color: styles.color }
         },
-        labels: { style: { color: styles?.color } },
-        lineColor: styles?.color,
+        labels: { style: { color: styles.color } },
+        lineColor: styles.color,
         min: 0,
         softMax: Math.max(...priceData) * 1.1,
         startOnTick: false,
@@ -84,10 +82,10 @@ const CombinedPriceQuantityChart = ({
       {
         title: {
           text: 'Total Quantity',
-          style: { color: styles?.color }
+          style: { color: styles.color }
         },
-        labels: { style: { color: styles?.color } },
-        lineColor: styles?.color,
+        labels: { style: { color: styles.color } },
+        lineColor: styles.color,
         opposite: true,
         min: 0,
         softMax: Math.max(...quantityData) * 1.1,
