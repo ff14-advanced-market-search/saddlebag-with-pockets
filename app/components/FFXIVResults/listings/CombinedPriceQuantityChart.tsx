@@ -28,15 +28,17 @@ const CombinedPriceQuantityChart = ({
   priceData,
   quantityData,
   chartTitle,
+  chartTime,
   categoryCount
 }: {
   darkMode: boolean
   priceData: number[]
   quantityData: number[]
   chartTitle: string
+  chartTime: number
   categoryCount: number
 }) => {
-  const now = new Date()
+  const now = new Date(chartTime)
   const xCategories = Array.from({ length: categoryCount }, (_, index) =>
     makeTimeString({ date: now, hoursToDeduct: categoryCount - index - 1 })
   )

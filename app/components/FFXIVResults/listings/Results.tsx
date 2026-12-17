@@ -2,6 +2,7 @@ import type { ListingResponseType } from '~/requests/FFXIV/GetListing'
 import { Differences } from './Differences'
 import ListingTable from './ListingTable'
 import { lazy } from 'react'
+import { useChartTime } from '../useChartTime'
 import ViewportChart from '../ViewportChart'
 import { useTypedSelector } from '~/redux/useTypedSelector'
 import { ContentContainer } from '~/components/Common'
@@ -24,6 +25,7 @@ const CombinedPriceQuantityChart = lazy(
  */
 const Results = ({ data }: { data: ListingResponseType }) => {
   const { darkmode } = useTypedSelector((state) => state.user)
+  const chartTime = useChartTime(data)
   const totalHours = 168
 
   return (
@@ -37,6 +39,7 @@ const Results = ({ data }: { data: ListingResponseType }) => {
               <CombinedPriceQuantityChart
                 chartTitle="Min Price & Total Quantity"
                 darkMode={darkmode}
+                chartTime={chartTime}
                 priceData={data.priceTimeData.slice(-totalHours)}
                 quantityData={data.quantityTimeData.slice(-totalHours)}
                 categoryCount={data.priceTimeData.length}
@@ -54,6 +57,7 @@ const Results = ({ data }: { data: ListingResponseType }) => {
               <CombinedPriceQuantityChart
                 chartTitle="HQ Min Price & Total Quantity"
                 darkMode={darkmode}
+                chartTime={chartTime}
                 priceData={data.priceTimeDataHQ.slice(-totalHours)}
                 quantityData={data.quantityTimeDataHQ.slice(-totalHours)}
                 categoryCount={data.priceTimeData.length}
