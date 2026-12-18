@@ -1,6 +1,6 @@
 import type { LoaderFunction, MetaFunction } from '@remix-run/cloudflare'
 import { useLoaderData } from '@remix-run/react'
-import { ContentContainer, PageWrapper, Title } from '~/components/Common'
+import { PageWrapper, Title } from '~/components/Common'
 import NoResults from '~/components/Common/NoResults'
 import ErrorBounds from '~/components/utilities/ErrorBoundary'
 import type { ItemListingResponse } from '~/requests/WoW/ItemListingsData'
@@ -10,221 +10,11 @@ import { getUserSessionData } from '~/sessions.server'
 import type { WoWServerRegion } from '~/requests/WoW/types'
 import { findWoWServersIdByName } from '~/utils/WoWServers'
 import { useTypedSelector } from '~/redux/useTypedSelector'
-import { format, subHours } from 'date-fns'
 import SmallTable from '~/components/WoWResults/FullScan/SmallTable'
 import CustomButton from '~/components/utilities/CustomButton'
 import Banner from '~/components/Common/Banner'
-import { useState, useEffect } from 'react'
 import type { ColumnList } from '~/components/types'
-
-// Lazy load Highcharts component
-const LazyCharts = ({
-  listing,
-  darkmode,
-  now
-}: {
-  listing: any
-  darkmode: boolean
-  now: Date
-}) => {
-  const [chartsLoaded, setChartsLoaded] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
-
-  // Check if device is mobile on component mount
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768) // 768px is typical mobile breakpoint
-    }
-
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
-
-  const loadCharts = () => {
-    setChartsLoaded(true)
-  }
-
-  // Auto-load charts on desktop, require button click on mobile
-  const shouldShowButton = isMobile && !chartsLoaded
-  const shouldLoadCharts = !isMobile || chartsLoaded
-
-  const makeTimeString = ({
-    date,
-    hoursToDeduct,
-    formatString = 'MM/dd h aaaa'
-  }: {
-    date: Date
-    hoursToDeduct: number
-    formatString?: string
-  }) => {
-    const newDate = subHours(date, hoursToDeduct)
-    return format(newDate, formatString)
-  }
-
-  const xCategories = listing.priceTimeData.map(
-    (_: any, hoursToDeduct: number, arr: any[]) =>
-      makeTimeString({
-        date: now,
-        hoursToDeduct: arr.length - hoursToDeduct
-      })
-  )
-
-  if (shouldShowButton) {
-    // Only show button if there's chart data to display
-    if (
-      listing.priceTimeData.length > 0 &&
-      listing.quantityTimeData.length > 0
-    ) {
-      return (
-        <div className="text-center my-8">
-          <button
-            onClick={loadCharts}
-            className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-            Load Charts
-          </button>
-        </div>
-      )
-    }
-    // If no chart data, don't show anything
-    return null
-  }
-
-  if (!shouldLoadCharts) {
-    return null
-  }
-
-  // Only import Highcharts when charts are requested
-  const Highcharts = require('highcharts')
-  const HighchartsReact = require('highcharts-react-official').default
-
-  const GenericLineChart = ({
-    darkMode,
-    data,
-    chartTitle,
-    xTitle,
-    yTitle,
-    xLabelFormat,
-    yLabelFormat,
-    dataIterator,
-    xCategories
-  }: {
-    darkMode: boolean
-    data: Array<number>
-    chartTitle?: string
-    xTitle?: string
-    yTitle?: string
-    xLabelFormat?: string
-    yLabelFormat?: string
-    dataIterator?: (value: number, index: number) => any
-    xCategories?: Array<string>
-  }) => {
-    const styles = darkMode
-      ? {
-          backgroundColor: '#334155',
-          color: 'white',
-          hoverColor: '#f8f8f8'
-        }
-      : {}
-    const options: any = {
-      chart: {
-        type: 'line',
-        backgroundColor: styles?.backgroundColor
-      },
-      legend: {
-        itemStyle: { color: styles?.color },
-        align: 'center',
-        itemHoverStyle: { color: styles?.hoverColor }
-      },
-      title: {
-        text: chartTitle,
-        style: { color: styles?.color }
-      },
-      yAxis: {
-        title: {
-          text: yTitle,
-          style: {
-            color: styles?.color,
-            textAlign: 'center'
-          }
-        },
-        labels: {
-          style: { color: styles?.color },
-          align: 'center',
-          format: yLabelFormat
-        },
-        lineColor: styles?.color
-      },
-      xAxis: {
-        title: {
-          text: xTitle,
-          style: {
-            color: styles?.color,
-            textAlign: 'center'
-          }
-        },
-        categories: xCategories,
-        labels: {
-          style: { color: styles?.color },
-          align: 'right',
-          format: xLabelFormat
-        },
-        lineColor: styles?.color
-      },
-      series: [
-        {
-          data: dataIterator ? data.map(dataIterator) : data,
-          name: chartTitle,
-          type: 'line'
-        }
-      ],
-      credits: {
-        enabled: false
-      }
-    }
-    return <HighchartsReact highcharts={Highcharts} options={options} />
-  }
-
-  return (
-    <>
-      {listing.priceTimeData.length > 0 && (
-        <ContentContainer>
-          <GenericLineChart
-            chartTitle="Price Over Time"
-            darkMode={darkmode}
-            data={listing.priceTimeData}
-            dataIterator={(val: number, ind: number) => [
-              makeTimeString({
-                date: now,
-                hoursToDeduct: listing.priceTimeData.length - ind
-              }),
-              val
-            ]}
-            xCategories={xCategories}
-          />
-        </ContentContainer>
-      )}
-      {listing.quantityTimeData.length > 0 && (
-        <ContentContainer>
-          <GenericLineChart
-            chartTitle="Quantity Over Time"
-            darkMode={darkmode}
-            data={listing.quantityTimeData}
-            dataIterator={(val: number, ind: number) => [
-              makeTimeString({
-                date: now,
-                hoursToDeduct: listing.quantityTimeData.length - ind
-              }),
-              val
-            ]}
-            xCategories={xCategories}
-          />
-        </ContentContainer>
-      )}
-    </>
-  )
-}
+import ItemHistoryCharts from '~/components/WoW/ItemHistoryCharts'
 
 export const ErrorBoundary = () => <ErrorBounds />
 
@@ -255,19 +45,6 @@ const resolveHomeRealmIdFromName = (
     ok: false,
     message: `Multiple realms match "${name}" for region ${region}; add homeRealmId to pick one`
   }
-}
-
-const makeTimeString = ({
-  date,
-  hoursToDeduct,
-  formatString = 'MM/dd h aaaa'
-}: {
-  date: Date
-  hoursToDeduct: number
-  formatString?: string
-}) => {
-  const newDate = subHours(date, hoursToDeduct)
-  return format(newDate, formatString)
 }
 
 export const meta: MetaFunction = ({ data }) => {
@@ -368,7 +145,6 @@ export default function Index() {
   const listing = 'data' in result ? result.data : undefined
 
   if (listing) {
-    const now = new Date()
     const canonicalUrl = `https://saddlebagexchange.com/wow/item-data/${listing.itemID}`
     const lowPrice =
       typeof listing.minPrice === 'number' && listing.minPrice !== -1
@@ -528,7 +304,12 @@ export default function Index() {
         </div>
 
         {/* Lazy loaded charts */}
-        <LazyCharts listing={listing} darkmode={darkmode} now={now} />
+        <ItemHistoryCharts
+          priceTimeData={listing.priceTimeData}
+          quantityTimeData={listing.quantityTimeData}
+          darkmode={darkmode}
+          sampleInterval="hourly"
+        />
 
         {/* Auctionhouse Listings Table or Out of Stock */}
         {listing.listingData.length === 0 ? (
