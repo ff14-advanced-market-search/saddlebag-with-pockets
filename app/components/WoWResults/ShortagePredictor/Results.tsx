@@ -24,6 +24,11 @@ const mobileColumnList = [
   { columnId: 'quality', header: 'Quality' }
 ]
 
+const hoursUntilShortageColumn = {
+  columnId: 'hours_til_shortage',
+  header: 'Estimated Hours until Shortage'
+}
+
 const mobileSelectOptions = [
   'quality',
   'current_quantity',
@@ -51,6 +56,7 @@ export interface ShortageResultsOptions {
   sampleInterval?: PriceQuantitySampleInterval
   showAuctionHouse?: boolean
   qualityDisplay?: 'item'
+  mobileDefaultColumn?: 'quality' | 'hours_til_shortage'
   renderItemLink?: (
     // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars -- type-position param
     itemId: number
@@ -184,10 +190,7 @@ const PredictionTable = ({
       accessor: ({ getValue }) => formatPercentCell(getValue())
     },
     { columnId: 'current_price', header: 'Price' },
-    {
-      columnId: 'hours_til_shortage',
-      header: 'Estimated Hours until Shortage'
-    },
+    hoursUntilShortageColumn,
     {
       columnId: 'quantity_decline_rate_per_hour',
       header: options?.declineRateHeader ?? 'Quantity Decline Rate per Hour'
@@ -217,6 +220,11 @@ const PredictionTable = ({
     columnList.push(...columnList.splice(qualityColumnIndex, 1))
   }
 
+  const mobileColumns =
+    options?.mobileDefaultColumn === 'hours_til_shortage'
+      ? [mobileColumnList[0], hoursUntilShortageColumn]
+      : mobileColumnList
+
   return (
     <ResultsTableShell
       data={results.data}
@@ -229,9 +237,9 @@ const PredictionTable = ({
         options?.showAuctionHouse
           ? [
               { columnId: 'auctionHouseID', header: 'Auction House' },
-              ...mobileColumnList
+              ...mobileColumns
             ]
-          : mobileColumnList
+          : mobileColumns
       }
       mobileSelectOptions={mobileSelectOptions}
       sortingOrder={sortingOrder}

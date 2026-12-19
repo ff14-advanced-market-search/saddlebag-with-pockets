@@ -137,6 +137,7 @@ export const foreverShortageResultsOptions = (
   sampleInterval: 'hourly',
   showAuctionHouse: false,
   qualityDisplay: 'item',
+  mobileDefaultColumn: 'hours_til_shortage',
   renderItemLink
 })
 
