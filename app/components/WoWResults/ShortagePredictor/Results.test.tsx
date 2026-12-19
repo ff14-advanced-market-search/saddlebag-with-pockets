@@ -30,7 +30,7 @@ const row = (quality: unknown): Prediction => ({
 })
 
 describe('shortage futures quality', () => {
-  it('shows Forever item qualities on desktop and mobile', () => {
+  it('shows Forever item qualities on desktop', () => {
     const html = renderToString(
       <Results
         pageTitle="Forever"
@@ -49,10 +49,33 @@ describe('shortage futures quality', () => {
       'Poor',
       'Unknown'
     ]) {
-      expect(html.split(`<span>${label}</span>`)).toHaveLength(3)
+      expect(html.split(`<span>${label}</span>`)).toHaveLength(2)
     }
     expect(html).not.toContain('⭐')
     expect(html).not.toContain('No Quality')
+  })
+
+  it('shows estimated hours on mobile by default and keeps quality selectable', () => {
+    const html = renderToString(
+      <Results
+        pageTitle="Forever"
+        results={{
+          data: [
+            { ...row(1), item_name: 'Later', hours_til_shortage: 17 },
+            { ...row(2), item_name: 'Sooner', hours_til_shortage: 3 }
+          ]
+        }}
+        options={foreverShortageResultsOptions(() => null)}
+      />
+    )
+    const mobile = html.split('<div class="sm:hidden">')[1]
+
+    expect(mobile).toContain('value="hours_til_shortage" selected=""')
+    expect(mobile).toContain('value="quality"')
+    expect(mobile).toContain('Estimated Hours until Shortage')
+    expect(mobile).toContain('>17</td>')
+    expect(mobile.indexOf('Sooner')).toBeLessThan(mobile.indexOf('Later'))
+    expect(mobile).not.toContain('<span>Common</span>')
   })
 
   it('keeps retail crafting stars and the no-quality sentinel', () => {
@@ -62,5 +85,7 @@ describe('shortage futures quality', () => {
 
     expect(html.match(/<span>⭐⭐<\/span>/g)).toHaveLength(2)
     expect(html.match(/<span>No Quality<\/span>/g)).toHaveLength(2)
+    const mobile = html.split('<div class="sm:hidden">')[1]
+    expect(mobile).toContain('value="quality" selected=""')
   })
 })
