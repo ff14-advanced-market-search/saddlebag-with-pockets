@@ -35,7 +35,7 @@ interface FormValues extends Record<string, string> {
 }
 
 const defaultFormValues: FormValues = {
-  historicPrice: '0.001',
+  historicPrice: '0.1',
   salesPerDay: '50',
   minQuantityChangePercent: '70',
   minQuantitySwings: '3',

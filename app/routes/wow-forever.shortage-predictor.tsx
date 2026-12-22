@@ -33,7 +33,7 @@ interface FormValues extends Record<string, string> {
 }
 
 const defaultFormValues: FormValues = {
-  desiredAvgPrice: '0.001',
+  desiredAvgPrice: '0.1',
   desiredSalesPerDay: '50',
   itemQuality: '1',
   itemClass: '-1',

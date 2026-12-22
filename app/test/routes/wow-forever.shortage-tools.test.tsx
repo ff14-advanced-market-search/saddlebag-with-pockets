@@ -9,7 +9,10 @@ import {
   FOREVER_AUCTION_HOUSE_OPTIONS
 } from '~/utils/WoWForever/shortageTools'
 import { loader as robotsLoader } from '~/routes/[robots.txt]'
-import { meta as shortageMeta } from '~/routes/wow-forever.shortage-predictor'
+import {
+  loader as shortageLoader,
+  meta as shortageMeta
+} from '~/routes/wow-forever.shortage-predictor'
 
 describe('WoW Forever shortage tools routes', () => {
   it('exposes shortage futures and big goblin meta titles', () => {
@@ -20,6 +23,25 @@ describe('WoW Forever shortage tools routes', () => {
       'WoW Forever Commodity Shortage Futures'
     )
     expect(JSON.stringify(goblin)).toContain('WoW Forever Big Goblin Tracker')
+  })
+
+  it('defaults prices to 0.1 gold while preserving share-link prices', async () => {
+    for (const [loader, path, field] of [
+      [shortageLoader, 'shortage-predictor', 'desiredAvgPrice'],
+      [goblinLoader, 'quantity-manipulation', 'historicPrice']
+    ] as const) {
+      const load = async (query = '') =>
+        (await loader({
+          request: new Request(
+            `https://saddlebagexchange.com/wow-forever/${path}${query}`
+          ),
+          params: {},
+          context: {}
+        } as never)) as Record<string, string>
+
+      expect((await load())[field]).toBe('0.1')
+      expect((await load(`?${field}=0.001`))[field]).toBe('0.001')
+    }
   })
 
   it('disallows interactive shortage tool routes in robots.txt', async () => {
