@@ -1,5 +1,8 @@
+import { overcuttingWithBigGoblinTracker } from './overcuttingWithBigGoblinTracker'
+
 // Locally authored guides stay separate from the generated GitHub wiki content.
 export const marketGuides = {
+  'wow/overcutting-big-goblin-tracker': overcuttingWithBigGoblinTracker,
   'ffxiv/patch-market-guide': {
     category: 'ffxiv',
     slug: 'patch-market-guide',
