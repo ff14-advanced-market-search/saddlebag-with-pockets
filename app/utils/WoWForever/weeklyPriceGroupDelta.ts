@@ -491,6 +491,14 @@ export const getForeverWeekDataForTimestamp = (
   return item.weekly_data.find((point) => String(point.t) === timestamp)
 }
 
+export const getForeverDatedMarketshare = (
+  point: ForeverWeeklyDataPoint | undefined
+): number | undefined => {
+  if (point?.p == null || point.tsmQ == null) return undefined
+  const value = point.p * point.tsmQ
+  return Number.isFinite(value) ? value : undefined
+}
+
 const isNullableNumber = (value: unknown): value is number | null | undefined =>
   value === undefined ||
   value === null ||

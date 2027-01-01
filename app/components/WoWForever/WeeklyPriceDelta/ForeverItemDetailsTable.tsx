@@ -19,6 +19,7 @@ import {
   formatForeverPercent,
   formatForeverRate,
   getForeverWeekDataForTimestamp,
+  getForeverDatedMarketshare,
   type ForeverDeltaGroupData,
   type ForeverDeltaItemData
 } from '~/utils/WoWForever/weeklyPriceGroupDelta'
@@ -159,9 +160,17 @@ export default function ForeverItemDetailsTable({
       },
       {
         columnId: 'marketshare',
-        header: 'Marketshare',
-        dataAccessor: (row) => row.marketshare ?? undefined,
-        accessor: ({ row }) => renderGoldOrNA(row.marketshare),
+        header: `Marketshare${dateSuffix}`,
+        dataAccessor: (row) =>
+          getForeverDatedMarketshare(
+            getForeverWeekDataForTimestamp(row, selectedDate)
+          ),
+        accessor: ({ row }) =>
+          renderGoldOrNA(
+            getForeverDatedMarketshare(
+              getForeverWeekDataForTimestamp(row, selectedDate)
+            )
+          ),
         sortUndefined: 'last'
       },
       {
@@ -262,7 +271,9 @@ export default function ForeverItemDetailsTable({
           delta: weekData?.delta ?? '',
           price: formatForeverCsvGold(weekData?.p),
           tsmQ: weekData?.tsmQ ?? '',
-          marketshare: formatForeverCsvGold(item.marketshare),
+          marketshare: formatForeverCsvGold(
+            getForeverDatedMarketshare(weekData)
+          ),
           quantity: weekData?.q ?? '',
           tsmP: formatForeverCsvGold(weekData?.tsmP),
           saleRate: weekData?.saleRate ?? ''
@@ -315,7 +326,7 @@ export default function ForeverItemDetailsTable({
               { title: `Delta %${dateSuffix}`, value: 'delta' },
               { title: `Min Price${dateSuffix}`, value: 'price' },
               { title: `TSM Sales${dateSuffix}`, value: 'tsmQ' },
-              { title: 'Marketshare', value: 'marketshare' },
+              { title: `Marketshare${dateSuffix}`, value: 'marketshare' },
               { title: `Quantity${dateSuffix}`, value: 'quantity' },
               { title: `TSM Price${dateSuffix}`, value: 'tsmP' },
               { title: `Sale Rate${dateSuffix}`, value: 'saleRate' }

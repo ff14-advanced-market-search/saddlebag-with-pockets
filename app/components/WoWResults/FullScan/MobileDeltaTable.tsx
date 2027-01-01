@@ -49,6 +49,17 @@ const MobileDeltaTable = ({
   const [desc, setDesc] = useState<boolean>(sortingOrder[0]?.desc ?? true)
   const [globalFilter, setGlobalFilter] = useState('')
 
+  if (!columnList.some((column) => column.columnId === columnSort)) {
+    const defaultSort = sortingOrder.find((sort) =>
+      columnList.some((column) => column.columnId === sort.id)
+    )
+    const nextSort = defaultSort?.id ?? columnList[0]?.columnId ?? ''
+    if (columnSort !== nextSort) {
+      setColumnSort(nextSort)
+      setDesc(defaultSort?.desc ?? true)
+    }
+  }
+
   const handleSort = (columnId: string) => {
     if (columnId === columnSort) {
       setDesc((state) => !state)
