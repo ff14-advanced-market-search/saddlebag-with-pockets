@@ -33,6 +33,7 @@ import {
   DEFAULT_FOREVER_END_YEAR,
   filterForeverWeeklyDataByRange,
   formatForeverCsvGold,
+  getForeverDatedMarketshare,
   formatForeverMoneyText,
   formatForeverTimestamp,
   isForeverWeeklyPriceGroupDeltaResponse,
@@ -769,7 +770,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
     expect(tableText).not.toContain('TSM Sales/Day')
     expect(tableText).toContain('Copper Bar')
     expect(tableText).toContain('0g42s97c')
-    expect(tableText).toContain('19g12s75c')
+    expect(tableText).not.toContain('19g12s75c')
     expect(tableText).not.toContain('0g41s50c')
     const headerOrder = [
       'Show in Chart',
@@ -778,7 +779,7 @@ describe('Copper precision formatting and graceful sparse rendering', () => {
       'Delta % (2026-11-08)',
       'Min Price (2026-11-08)',
       'TSM Sales (2026-11-08)',
-      'Marketshare',
+      'Marketshare (2026-11-08)',
       'Quantity (2026-11-08)',
       'TSM Price (2026-11-08)',
       'Sale Rate (2026-11-08)',
@@ -1604,4 +1605,17 @@ describe('Classic WoW Forever recommended presets integrity', () => {
     expect(recommendedHtml).not.toContain('name="dailyData"')
     expect(recommendedHtml).not.toContain('daily_data')
   })
+})
+
+test('dated marketshare uses minimum price and TSM sales, including zero and missing data', () => {
+  const point = buildSampleResponse().Bars.item_data['2840'].weekly_data[0]
+  expect(getForeverDatedMarketshare(point)).toBeCloseTo(0.3825 * 45)
+  expect(
+    getForeverDatedMarketshare({ ...point, p: 2, tsmQ: 3, tsmP: 99 })
+  ).toBe(6)
+  expect(getForeverDatedMarketshare({ ...point, p: 0 })).toBe(0)
+  expect(getForeverDatedMarketshare({ ...point, tsmQ: 0 })).toBe(0)
+  expect(getForeverDatedMarketshare({ ...point, tsmQ: null })).toBeUndefined()
+  expect(getForeverDatedMarketshare({ ...point, p: null })).toBeUndefined()
+  expect(getForeverDatedMarketshare(undefined)).toBeUndefined()
 })
