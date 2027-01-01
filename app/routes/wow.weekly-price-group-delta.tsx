@@ -485,6 +485,13 @@ const Results = ({
     return itemData.weekly_data.find((d) => d.t.toString() === timestamp)
   }
 
+  const showFallbackColumns =
+    !!groupData &&
+    !Object.values(groupData.item_data).some((item) => {
+      const weeklyData = getDataForTimestamp(item, selectedDate)
+      return weeklyData?.tsmP != null || weeklyData?.tsmQ != null
+    })
+
   // Table columns for item details
   const columnList: Array<ColumnList<ItemData>> = [
     {
@@ -571,6 +578,27 @@ const Results = ({
       sortUndefined: 'last'
     },
     {
+      columnId: 'datedMarketshare',
+      header: `Marketshare (${formatTimestamp(selectedDate)})`,
+      dataAccessor: (row) => {
+        const data = getDataForTimestamp(row, selectedDate)
+        return data?.p != null && data.tsmQ != null
+          ? data.p * data.tsmQ
+          : undefined
+      },
+      accessor: ({ row }) => {
+        const data = getDataForTimestamp(row, selectedDate)
+        return (
+          <span>
+            {data?.p != null && data.tsmQ != null
+              ? (data.p * data.tsmQ).toLocaleString()
+              : 'N/A'}
+          </span>
+        )
+      },
+      sortUndefined: 'last'
+    },
+    {
       columnId: 'priceQuantity',
       header: 'Price V Quantity',
       accessor: ({ row }) => {
@@ -599,11 +627,16 @@ const Results = ({
           </div>
         )
       }
-    },
-    { columnId: 'marketshare', header: 'Marketshare' },
-    { columnId: 'historicPrice', header: 'TSM Avg Price' },
-    { columnId: 'salesPerDay', header: 'TSM Sales' }
+    }
   ]
+
+  if (showFallbackColumns) {
+    columnList.push(
+      { columnId: 'marketshare', header: 'Marketshare' },
+      { columnId: 'historicPrice', header: 'TSM Avg Price' },
+      { columnId: 'salesPerDay', header: 'TSM Sales' }
+    )
+  }
 
   return (
     <PageWrapper>
