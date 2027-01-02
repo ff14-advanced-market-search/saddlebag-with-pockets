@@ -15,7 +15,7 @@ import { useState, useEffect } from 'react'
 import { format, parseISO } from 'date-fns'
 import { ContentContainer, PageWrapper, Title } from '~/components/Common'
 import SmallFormContainer from '~/components/form/SmallFormContainer'
-import type { WoWLoaderData } from '~/requests/WoW/types'
+import type { WoWLoaderData, WoWServerRegion } from '~/requests/WoW/types'
 import { useTypedSelector } from '~/redux/useTypedSelector'
 import { getUserSessionData } from '~/sessions.server'
 import type { ColumnList } from '~/components/types'
@@ -37,6 +37,8 @@ import RequestDataSection from '~/components/WoW/RequestDataSection'
 import ImportSection from '~/components/WoW/ImportSection'
 import PriceGroupsSection from '~/components/WoW/PriceGroupsSection'
 import RequestPreview from '~/components/WoW/RequestPreview'
+import WeeklyDeltaRegionToggle from '~/components/WoW/WeeklyDeltaRegionToggle'
+import { validateServerAndRegion } from '~/utils/WoWServers'
 import { getOribosLink } from '~/components/utilities/getOribosLink'
 import { getSaddlebagWoWLink } from '~/components/utilities/getSaddlebagWoWLink'
 import { getWowheadLink } from '~/components/utilities/getWowheadLink'
@@ -107,15 +109,19 @@ export const loader: LoaderFunction = async ({ request }) => {
 // Action function to handle form submission
 export const action: ActionFunction = async ({ request }) => {
   const { getWoWSessionData } = await getUserSessionData(request)
-  const { region } = getWoWSessionData()
-
-  if (!region) {
-    return json({
-      exception: 'Region is required. Please configure it in your settings.'
-    })
-  }
-
   const formData = await request.formData()
+  const selectedRegion = formData.get('region')
+  if (
+    selectedRegion !== null &&
+    selectedRegion !== 'NA' &&
+    selectedRegion !== 'EU'
+  ) {
+    return json(
+      { exception: 'Choose North America or Europe.' },
+      { status: 400 }
+    )
+  }
+  const region = selectedRegion ?? getWoWSessionData().region
   const startYear = Number.parseInt(formData.get('startYear') as string)
   const startMonth = Number.parseInt(formData.get('startMonth') as string)
   const startDay = Number.parseInt(formData.get('startDay') as string)
@@ -160,7 +166,10 @@ export const action: ActionFunction = async ({ request }) => {
 }
 
 type ActionResponse =
-  | { data: WeeklyPriceGroupDeltaResponse; search: WeeklyPriceGroupDeltaProps }
+  | {
+      data: WeeklyPriceGroupDeltaResponse
+      search: WeeklyPriceGroupDeltaProps & { region: WoWServerRegion }
+    }
   | { exception: string }
 
 const isErrorResponse = (
@@ -171,7 +180,7 @@ const isErrorResponse = (
 
 // Main component
 const Index = () => {
-  const { wowRealm, wowRegion } = useLoaderData<WoWLoaderData>()
+  const { wowRegion } = useLoaderData<WoWLoaderData>()
   const { darkmode } = useTypedSelector((state) => state.user)
   const transition = useNavigation()
   const actionData = useActionData<ActionResponse>()
@@ -183,9 +192,10 @@ const Index = () => {
   const [showLocalErrorPopup, setShowLocalErrorPopup] = useState(false)
   const [startDate, setStartDate] = useState<Date>(new Date(2025, 0, 1))
   const [endDate, setEndDate] = useState<Date>(new Date())
+  const [region, setRegion] = useState(wowRegion)
   const [shortTerm, setShortTerm] = useState(false)
 
-  const pageTitle = `Weekly Price Group Delta Analysis - ${wowRealm.name} (${wowRegion})`
+  const pageTitle = `Weekly Price Group Delta Analysis - ${region}`
 
   // Show error from action data
   useEffect(() => {
@@ -223,13 +233,15 @@ const Index = () => {
     return (
       <Results
         data={data}
-        pageTitle={pageTitle}
+        pageTitle={`Weekly Price Group Delta Analysis - ${search.region}`}
+        region={search.region}
         darkMode={darkmode}
         searchSummary={`${search.region} · ${format(
           start,
           'yyyy-MM-dd'
         )} → ${format(end, 'yyyy-MM-dd')}`}
         onEditSearch={() => {
+          setRegion(search.region)
           setStartDate(start)
           setEndDate(end)
           setPriceGroups(search.price_groups)
@@ -257,6 +269,9 @@ const Index = () => {
           </Link>
           <ImportSection
             onImport={(data) => {
+              if (data.region === 'NA' || data.region === 'EU') {
+                setRegion(data.region)
+              }
               if (data.start_year && data.start_month && data.start_day) {
                 setStartDate(
                   new Date(
@@ -277,6 +292,8 @@ const Index = () => {
           />
         </div>
         <div className="space-y-4 mb-4">
+          <WeeklyDeltaRegionToggle region={region} onChange={setRegion} />
+          <input type="hidden" name="region" value={region} />
           {/* Date Range Inputs */}
           <div className="space-y-4">
             <div>
@@ -386,7 +403,7 @@ const Index = () => {
           />
 
           <RequestPreview
-            region={wowRegion}
+            region={region}
             startYear={startDate.getFullYear()}
             startMonth={startDate.getMonth() + 1}
             startDay={startDate.getDate()}
@@ -424,12 +441,14 @@ const Results = ({
   pageTitle,
   darkMode,
   searchSummary,
+  region,
   onEditSearch
 }: {
   data: WeeklyPriceGroupDeltaResponse
   pageTitle: string
   darkMode: boolean
   searchSummary: string
+  region: WoWServerRegion
   onEditSearch: () => void
 }) => {
   const [selectedGroup, setSelectedGroup] = useState<string>('All')
@@ -439,6 +458,10 @@ const Results = ({
   const [minYAxis, setMinYAxis] = useState<number | null>(null)
   const [maxYAxis, setMaxYAxis] = useState<number | null>(null)
   const { wowRealm, wowRegion } = useLoaderData<WoWLoaderData>()
+  const linkRealm =
+    region === wowRegion
+      ? wowRealm
+      : validateServerAndRegion(region, undefined, undefined).server
   const [visibleItems, setVisibleItems] = useState<Record<string, boolean>>({})
   const [showPriceQuantityCharts, setShowPriceQuantityCharts] = useState(false)
   const [selectedItemForChart, setSelectedItemForChart] = useState<
@@ -662,7 +685,7 @@ const Results = ({
           <div className="flex space-x-2">
             {getSaddlebagWoWLink('Item-Data')({ row })}
             <span className="text-gray-400">|</span>
-            {getOribosLink(wowRealm.name, 'TUJ', wowRegion)({ row })}
+            {getOribosLink(linkRealm.name, 'TUJ', region)({ row })}
             <span className="text-gray-400">|</span>
             {getWowheadLink('WoWHead')({ row })}
           </div>
@@ -797,7 +820,7 @@ const Results = ({
           {/* Request Data Section */}
           <RequestDataSection
             data={data}
-            wowRegion={wowRegion}
+            wowRegion={region}
             startDate={startDate}
             endDate={endDate}
             darkMode={darkMode}
