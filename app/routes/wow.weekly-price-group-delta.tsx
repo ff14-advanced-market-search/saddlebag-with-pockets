@@ -12,7 +12,7 @@ import {
   useNavigation
 } from '@remix-run/react'
 import { useState, useEffect } from 'react'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { ContentContainer, PageWrapper, Title } from '~/components/Common'
 import SmallFormContainer from '~/components/form/SmallFormContainer'
 import type { WoWLoaderData } from '~/requests/WoW/types'
@@ -21,6 +21,7 @@ import { getUserSessionData } from '~/sessions.server'
 import type { ColumnList } from '~/components/types'
 import type {
   WeeklyPriceGroupDeltaResponse,
+  WeeklyPriceGroupDeltaProps,
   ItemData,
   PriceGroup
 } from '~/requests/WoW/WeeklyPriceGroupDelta'
@@ -126,18 +127,20 @@ export const action: ActionFunction = async ({ request }) => {
   ) as PriceGroup[]
   const shortTerm = formData.get('shortTerm') === 'true'
 
+  const search = {
+    region,
+    start_year: startYear,
+    start_month: startMonth,
+    start_day: startDay,
+    end_year: endYear,
+    end_month: endMonth,
+    end_day: endDay,
+    price_groups: priceGroups,
+    short_term: shortTerm
+  }
+
   try {
-    const response = await WeeklyPriceGroupDelta({
-      region,
-      start_year: startYear,
-      start_month: startMonth,
-      start_day: startDay,
-      end_year: endYear,
-      end_month: endMonth,
-      end_day: endDay,
-      price_groups: priceGroups,
-      short_term: shortTerm
-    })
+    const response = await WeeklyPriceGroupDelta(search)
 
     if (!response.ok) {
       throw new Error(`API request failed with status ${response.status}`)
@@ -147,7 +150,7 @@ export const action: ActionFunction = async ({ request }) => {
     if ('exception' in data) {
       return json({ exception: data.exception })
     }
-    return json(data)
+    return json({ data, search })
   } catch (error) {
     return json({
       exception:
@@ -156,7 +159,9 @@ export const action: ActionFunction = async ({ request }) => {
   }
 }
 
-type ActionResponse = WeeklyPriceGroupDeltaResponse | { exception: string }
+type ActionResponse =
+  | { data: WeeklyPriceGroupDeltaResponse; search: WeeklyPriceGroupDeltaProps }
+  | { exception: string }
 
 const isErrorResponse = (
   data: ActionResponse
@@ -170,6 +175,7 @@ const Index = () => {
   const { darkmode } = useTypedSelector((state) => state.user)
   const transition = useNavigation()
   const actionData = useActionData<ActionResponse>()
+  const [editingResult, setEditingResult] = useState<ActionResponse>()
   const [priceGroups, setPriceGroups] = useState<PriceGroup[]>([])
   const [formError, setFormError] = useState<string | undefined>(undefined)
   const [showErrorPopup, setShowErrorPopup] = useState(false)
@@ -202,9 +208,35 @@ const Index = () => {
     }
   }, [transition.state])
 
-  if (actionData && !isErrorResponse(actionData)) {
+  if (
+    actionData &&
+    !isErrorResponse(actionData) &&
+    actionData !== editingResult
+  ) {
+    const { data, search } = actionData
+    const start = new Date(
+      search.start_year,
+      search.start_month - 1,
+      search.start_day
+    )
+    const end = new Date(search.end_year, search.end_month - 1, search.end_day)
     return (
-      <Results data={actionData} pageTitle={pageTitle} darkMode={darkmode} />
+      <Results
+        data={data}
+        pageTitle={pageTitle}
+        darkMode={darkmode}
+        searchSummary={`${search.region} · ${format(
+          start,
+          'yyyy-MM-dd'
+        )} → ${format(end, 'yyyy-MM-dd')}`}
+        onEditSearch={() => {
+          setStartDate(start)
+          setEndDate(end)
+          setPriceGroups(search.price_groups)
+          setShortTerm(Boolean(search.short_term))
+          setEditingResult(actionData)
+        }}
+      />
     )
   }
 
@@ -244,10 +276,7 @@ const Index = () => {
             }}
           />
         </div>
-        <form
-          method="post"
-          className="space-y-4 mb-4"
-          onSubmit={(e) => e.preventDefault()}>
+        <div className="space-y-4 mb-4">
           {/* Date Range Inputs */}
           <div className="space-y-4">
             <div>
@@ -266,7 +295,7 @@ const Index = () => {
                   value={format(startDate, 'yyyy-MM-dd')}
                   onChange={(e) => {
                     if (e.target.value) {
-                      const newStart = new Date(e.target.value)
+                      const newStart = parseISO(e.target.value)
                       setStartDate(newStart)
                       // Ensure end date is not before start date
                       if (endDate && newStart > endDate) {
@@ -295,7 +324,7 @@ const Index = () => {
                   value={format(endDate, 'yyyy-MM-dd')}
                   onChange={(e) => {
                     if (e.target.value) {
-                      const newEnd = new Date(e.target.value)
+                      const newEnd = parseISO(e.target.value)
                       setEndDate(newEnd)
                       // Ensure start date is not after end date
                       if (startDate && newEnd < startDate) {
@@ -367,7 +396,7 @@ const Index = () => {
             priceGroups={priceGroups}
             shortTerm={shortTerm}
           />
-        </form>
+        </div>
       </SmallFormContainer>
 
       {/* Error Popup for server errors */}
@@ -393,14 +422,18 @@ const Index = () => {
 const Results = ({
   data,
   pageTitle,
-  darkMode
+  darkMode,
+  searchSummary,
+  onEditSearch
 }: {
   data: WeeklyPriceGroupDeltaResponse
   pageTitle: string
   darkMode: boolean
+  searchSummary: string
+  onEditSearch: () => void
 }) => {
   const [selectedGroup, setSelectedGroup] = useState<string>('All')
-  const [selectedDate, setSelectedDate] = useState<string>('')
+  const [requestedDate, setSelectedDate] = useState<string>('')
   const [startDate, setStartDate] = useState<string>('')
   const [endDate, setEndDate] = useState<string>('')
   const [minYAxis, setMinYAxis] = useState<number | null>(null)
@@ -425,20 +458,28 @@ const Results = ({
     if (allTimestamps.length <= 0) {
       return
     }
-    if (!selectedDate) {
-      setSelectedDate(allTimestamps[allTimestamps.length - 1])
-    }
-    if (!startDate) {
-      setStartDate(allTimestamps[0])
-    }
-    if (!endDate) {
-      setEndDate(allTimestamps[allTimestamps.length - 1])
-    }
+    setStartDate((current) => current || allTimestamps[0])
+    setEndDate((current) => current || allTimestamps[allTimestamps.length - 1])
   }, [allTimestamps])
 
   // Filter timestamps based on date range
   const filteredTimestamps = allTimestamps.filter(
     (timestamp) => timestamp >= startDate && timestamp <= endDate
+  )
+
+  const selectedDate = filteredTimestamps.includes(requestedDate)
+    ? requestedDate
+    : filteredTimestamps[filteredTimestamps.length - 1] ?? ''
+  const groups = Object.keys(data)
+  const groupItemCounts = Object.fromEntries(
+    Object.entries(data).map(([name, group]) => [
+      name,
+      Object.keys(group.item_data).length
+    ])
+  )
+  const matchedItems = Object.values(groupItemCounts).reduce(
+    (total, count) => total + count,
+    0
   )
 
   // Format timestamp into YYYY-MM-DD
@@ -641,16 +682,26 @@ const Results = ({
   return (
     <PageWrapper>
       <Title title={pageTitle} />
+      <p className="px-2 sm:px-4 mb-2 text-sm text-gray-600 dark:text-gray-300">
+        Weekly Data · {searchSummary} · {groups.length}{' '}
+        {groups.length === 1 ? 'group' : 'groups'} ({matchedItems} matched{' '}
+        {matchedItems === 1 ? 'item' : 'items'})
+      </p>
       <ContentContainer>
         <div className="space-y-4">
-          {/* Search Again Link */}
-          <div className="flex gap-2 mb-2">
+          <div className="flex flex-wrap gap-2 mb-2">
             <Link
               to="/wow/weekly-price-group-delta"
-              aria-label="Search again"
+              reloadDocument
               className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg shadow-md transform transition-all duration-200 hover:scale-105 flex items-center gap-2">
-              ← Search Again
+              ← New Search
             </Link>
+            <button
+              type="button"
+              onClick={onEditSearch}
+              className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg shadow-md">
+              ← Edit This Search
+            </button>
             <Link
               to="/wow/weekly-price-group-delta-recommended"
               aria-label="See recommended searches"
@@ -660,41 +711,53 @@ const Results = ({
           </div>
 
           {/* Date Range Controls */}
-          <DateRangeControls
-            startDate={startDate}
-            endDate={endDate}
-            allTimestamps={allTimestamps}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
-            formatTimestamp={formatTimestamp}
-          />
+          {allTimestamps.length === 0 && (
+            <p
+              role="status"
+              className="rounded-lg bg-amber-50 dark:bg-amber-900/30 p-4 text-sm text-amber-900 dark:text-amber-100">
+              No weekly snapshots are available in this date range.
+            </p>
+          )}
+          {allTimestamps.length > 0 && (
+            <DateRangeControls
+              startDate={startDate}
+              endDate={endDate}
+              allTimestamps={allTimestamps}
+              onStartDateChange={setStartDate}
+              onEndDateChange={setEndDate}
+              formatTimestamp={formatTimestamp}
+            />
+          )}
 
           {/* Group selector */}
           <GroupSelector
             selectedGroup={selectedGroup}
-            groups={Object.keys(data)}
+            groups={groups}
+            itemCounts={groupItemCounts}
             onGroupSelect={setSelectedGroup}
             darkMode={darkMode}
           />
 
           {/* Chart and Controls Container */}
-          <DeltaChartContainer
-            data={data}
-            selectedGroup={selectedGroup}
-            startDate={startDate}
-            endDate={endDate}
-            darkMode={darkMode}
-            minYAxis={minYAxis}
-            maxYAxis={maxYAxis}
-            onMinYAxisChange={setMinYAxis}
-            onMaxYAxisChange={setMaxYAxis}
-            visibleItems={visibleItems}
-            visibilityFilter={visibilityFilter}
-            onVisibleItemsChange={setVisibleItems}
-            onVisibilityFilterChange={setVisibilityFilter}
-            filteredTimestamps={filteredTimestamps}
-            formatTimestamp={formatTimestamp}
-          />
+          {allTimestamps.length > 0 && (
+            <DeltaChartContainer
+              data={data}
+              selectedGroup={selectedGroup}
+              startDate={startDate}
+              endDate={endDate}
+              darkMode={darkMode}
+              minYAxis={minYAxis}
+              maxYAxis={maxYAxis}
+              onMinYAxisChange={setMinYAxis}
+              onMaxYAxisChange={setMaxYAxis}
+              visibleItems={visibleItems}
+              visibilityFilter={visibilityFilter}
+              onVisibleItemsChange={setVisibleItems}
+              onVisibilityFilterChange={setVisibilityFilter}
+              filteredTimestamps={filteredTimestamps}
+              formatTimestamp={formatTimestamp}
+            />
+          )}
 
           {/* Price vs Quantity Analysis */}
           {showItemDetails && groupData && (
