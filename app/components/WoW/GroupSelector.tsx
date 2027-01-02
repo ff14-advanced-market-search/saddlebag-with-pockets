@@ -1,6 +1,7 @@
 interface GroupSelectorProps {
   selectedGroup: string
   groups: string[]
+  itemCounts?: Record<string, number>
   onGroupSelect: (group: string) => void
   darkMode: boolean
 }
@@ -13,6 +14,7 @@ interface GroupSelectorProps {
 export default function GroupSelector({
   selectedGroup,
   groups,
+  itemCounts,
   onGroupSelect,
   darkMode
 }: GroupSelectorProps) {
@@ -47,6 +49,7 @@ export default function GroupSelector({
           aria-current={selectedGroup === group ? 'true' : 'false'}
           className={getButtonClass(selectedGroup === group)}>
           {group}
+          {itemCounts?.[group] != null ? ` (${itemCounts[group]})` : null}
         </button>
       ))}
     </div>

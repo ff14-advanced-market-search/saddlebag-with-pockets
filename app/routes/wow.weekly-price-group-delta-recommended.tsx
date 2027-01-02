@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import type { MetaFunction } from '@remix-run/cloudflare'
+import {
+  json,
+  type LoaderFunctionArgs,
+  type MetaFunction
+} from '@remix-run/cloudflare'
+import { useLoaderData } from '@remix-run/react'
+import { getUserSessionData } from '~/sessions.server'
+import WeeklyDeltaRegionToggle from '~/components/WoW/WeeklyDeltaRegionToggle'
 import Banner from '~/components/Common/Banner'
 import {
   patchCycleConfigs,
@@ -27,9 +34,16 @@ export const meta: MetaFunction = () => {
   ]
 }
 
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const session = await getUserSessionData(request)
+  return json({ region: session.getWoWSessionData().region })
+}
+
 type TabType = 'patch-cycles' | 'special-events'
 
 export default function RecommendedWeeklyPriceGroupDelta() {
+  const defaults = useLoaderData<typeof loader>()
+  const [region, setRegion] = useState(defaults.region)
   const [activeTab, setActiveTab] = useState<TabType>('patch-cycles')
 
   const handleRunAnalysis = (
@@ -47,6 +61,7 @@ export default function RecommendedWeeklyPriceGroupDelta() {
       form.appendChild(input)
     }
 
+    addField('region', region)
     addField('startYear', rec.config.start_year.toString())
     addField('startMonth', rec.config.start_month.toString())
     addField('startDay', rec.config.start_day.toString())
@@ -89,7 +104,8 @@ export default function RecommendedWeeklyPriceGroupDelta() {
                   Dragonflight stackable commodities from{' '}
                   <span className="font-semibold">January 2023</span> onward.
                 </span>
-                <div className="flex flex-row justify-start gap-4">
+                <WeeklyDeltaRegionToggle region={region} onChange={setRegion} />
+                <div className="flex flex-wrap justify-center gap-4">
                   <a
                     href="https://youtu.be/3wbwoDQ8Flk?si=8XzPhRRivnmdAInl"
                     target="_blank"
@@ -121,7 +137,9 @@ export default function RecommendedWeeklyPriceGroupDelta() {
 
             {/* Tab Navigation */}
             <div className="flex justify-center mb-8">
-              <nav className="flex space-x-4" aria-label="Tabs">
+              <nav
+                className="flex flex-wrap justify-center gap-4"
+                aria-label="Tabs">
                 <button
                   onClick={() => setActiveTab('patch-cycles')}
                   className={`
@@ -158,13 +176,34 @@ export default function RecommendedWeeklyPriceGroupDelta() {
             {/* Tab Content */}
             <div className="not-prose my-12 grid grid-cols-1 gap-6 sm:grid-cols-2">
               {displayedConfigs.map((rec) => (
-                <button
+                <article
                   key={rec.name}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded shadow text-left"
-                  onClick={() => handleRunAnalysis(rec)}>
-                  <div className="font-semibold text-lg mb-1">{rec.name}</div>
-                  <div className="text-sm text-blue-100">{rec.description}</div>
-                </button>
+                  className="flex flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                    {rec.name}
+                  </h2>
+                  <p className="mb-4 mt-2 text-sm text-gray-600 dark:text-gray-300">
+                    {rec.description}
+                  </p>
+                  <ul
+                    aria-label="Price groups"
+                    className="mt-auto flex flex-wrap gap-1.5">
+                    {rec.config.price_groups.map((group, index) => (
+                      <li
+                        key={`${group.name}-${index}`}
+                        className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                        {group.name}
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    aria-label={`Run ${region} analysis for ${rec.name}`}
+                    onClick={() => handleRunAnalysis(rec)}
+                    className="mt-4 self-start text-sm font-semibold text-blue-700 hover:underline dark:text-blue-400">
+                    Run {region} Analysis →
+                  </button>
+                </article>
               ))}
             </div>
           </div>
