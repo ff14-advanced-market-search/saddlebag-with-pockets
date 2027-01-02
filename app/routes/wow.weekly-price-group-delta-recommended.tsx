@@ -46,55 +46,27 @@ export default function RecommendedWeeklyPriceGroupDelta() {
   const [region, setRegion] = useState(defaults.region)
   const [activeTab, setActiveTab] = useState<TabType>('patch-cycles')
 
-  const handleRunAnalysis = (
-    rec: (typeof patchCycleConfigs)[0] | (typeof specialEventConfigs)[0]
-  ) => {
-    const form = document.createElement('form')
-    form.method = 'POST'
-    form.action = '/wow/weekly-price-group-delta'
-
-    const addField = (name: string, value: string) => {
-      const input = document.createElement('input')
-      input.type = 'hidden'
-      input.name = name
-      input.value = value
-      form.appendChild(input)
-    }
-
-    addField('region', region)
-    addField('startYear', rec.config.start_year.toString())
-    addField('startMonth', rec.config.start_month.toString())
-    addField('startDay', rec.config.start_day.toString())
-    addField('endYear', rec.config.end_year.toString())
-    addField('endMonth', rec.config.end_month.toString())
-    addField('endDay', rec.config.end_day.toString())
-    addField('priceGroups', JSON.stringify(rec.config.price_groups))
-
-    document.body.appendChild(form)
-    form.submit()
-  }
-
   const displayedConfigs =
     activeTab === 'patch-cycles' ? patchCycleConfigs : specialEventConfigs
 
   return (
     <>
-      <main className="flex-1">
+      <main className="min-w-0 flex-1">
         <Banner />
-        <div className="py-6">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
-            <h1 className="text-2xl font-semibold text-blue-900 dark:text-gray-100">
+        <div className="py-3 sm:py-6">
+          <div className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8">
+            <h1 className="text-xl font-semibold leading-tight text-blue-900 dark:text-gray-100 sm:text-2xl">
               Recommended Weekly Price Group Delta Configurations
             </h1>
-            <div className="text-center my-8 p-6 bg-gray-50 dark:bg-gray-800 rounded-xl shadow">
-              <p className="text-lg text-gray-700 dark:text-gray-200 font-medium mb-3">
+            <div className="my-4 rounded-xl bg-gray-50 p-3 text-center shadow dark:bg-gray-800 sm:my-8 sm:p-6">
+              <p className="mb-3 text-sm leading-relaxed text-gray-700 dark:text-gray-200 sm:text-lg sm:font-medium">
                 Analyze World of Warcraft auction house data for multiple
                 stackable commodities at once. Visualize price trends, market
                 shifts, and economic patterns to inform your long-term
                 investments and patch cycle strategies—all in one place.
               </p>
-              <div className="flex flex-col items-center gap-2">
-                <span className="inline-block text-base text-gray-600 dark:text-gray-300 font-semibold">
+              <div className="flex flex-col items-center gap-3">
+                <span className="text-sm text-gray-600 dark:text-gray-300 sm:text-base">
                   <span className="mr-1" role="img" aria-label="database">
                     📊
                   </span>
@@ -105,26 +77,26 @@ export default function RecommendedWeeklyPriceGroupDelta() {
                   <span className="font-semibold">January 2023</span> onward.
                 </span>
                 <WeeklyDeltaRegionToggle region={region} onChange={setRegion} />
-                <div className="flex flex-wrap justify-center gap-4">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-center sm:gap-4">
                   <a
                     href="https://youtu.be/3wbwoDQ8Flk?si=8XzPhRRivnmdAInl"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block mt-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-semibold shadow transition-colors duration-150">
+                    className="flex min-h-11 min-w-0 items-center justify-center rounded bg-blue-600 px-2 py-2 text-sm font-semibold text-white shadow transition-colors duration-150 hover:bg-blue-700 sm:px-4 sm:text-base">
                     📺 Watch the Video Guide
                   </a>
                   <a
                     href="https://github.com/ff14-advanced-market-search/saddlebag-with-pockets/wiki/How-to-Use-Price-Group-Deltas"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block mt-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-semibold shadow transition-colors duration-150">
+                    className="flex min-h-11 min-w-0 items-center justify-center rounded bg-blue-600 px-2 py-2 text-sm font-semibold text-white shadow transition-colors duration-150 hover:bg-blue-700 sm:px-4 sm:text-base">
                     📚 Read the Written Wiki
                   </a>
                 </div>
               </div>
             </div>
-            <div className="text-center my-8 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
-              <p className="text-gray-600 dark:text-gray-300 mb-2">
+            <div className="my-4 rounded-lg bg-gray-50 p-3 text-center dark:bg-gray-800 sm:my-8 sm:p-4">
+              <p className="text-sm text-gray-600 dark:text-gray-300 sm:text-base">
                 Want to create your own custom analysis? Head over to our{' '}
                 <a
                   href="/wow/weekly-price-group-delta"
@@ -136,11 +108,12 @@ export default function RecommendedWeeklyPriceGroupDelta() {
             </div>
 
             {/* Tab Navigation */}
-            <div className="flex justify-center mb-8">
+            <div className="mb-4 flex justify-center sm:mb-8">
               <nav
-                className="flex flex-wrap justify-center gap-4"
+                className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-center sm:gap-4"
                 aria-label="Tabs">
                 <button
+                  type="button"
                   onClick={() => setActiveTab('patch-cycles')}
                   className={`
                     ${
@@ -148,7 +121,7 @@ export default function RecommendedWeeklyPriceGroupDelta() {
                         ? 'bg-blue-600 text-white shadow-lg'
                         : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
                     }
-                    whitespace-nowrap py-3 px-6 rounded-lg font-semibold text-lg transition-all duration-150
+                    min-h-11 min-w-0 rounded-lg px-2 py-2 text-sm font-semibold transition-all duration-150 sm:whitespace-nowrap sm:px-6 sm:py-3 sm:text-lg
                   `}
                   aria-current={
                     activeTab === 'patch-cycles' ? 'page' : undefined
@@ -156,6 +129,7 @@ export default function RecommendedWeeklyPriceGroupDelta() {
                   Patch Cycles
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveTab('special-events')}
                   className={`
                     ${
@@ -163,7 +137,7 @@ export default function RecommendedWeeklyPriceGroupDelta() {
                         ? 'bg-blue-600 text-white shadow-lg'
                         : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
                     }
-                    whitespace-nowrap py-3 px-6 rounded-lg font-semibold text-lg transition-all duration-150
+                    min-h-11 min-w-0 rounded-lg px-2 py-2 text-sm font-semibold transition-all duration-150 sm:whitespace-nowrap sm:px-6 sm:py-3 sm:text-lg
                   `}
                   aria-current={
                     activeTab === 'special-events' ? 'page' : undefined
@@ -174,36 +148,78 @@ export default function RecommendedWeeklyPriceGroupDelta() {
             </div>
 
             {/* Tab Content */}
-            <div className="not-prose my-12 grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {displayedConfigs.map((rec) => (
-                <article
+            <div className="not-prose my-4 grid grid-cols-1 gap-3 sm:my-12 sm:grid-cols-2 sm:gap-6 md:grid-cols-1 lg:grid-cols-2">
+              {displayedConfigs.map((rec, cardIndex) => (
+                <form
                   key={rec.name}
-                  className="flex flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    {rec.name}
-                  </h2>
-                  <p className="mb-4 mt-2 text-sm text-gray-600 dark:text-gray-300">
-                    {rec.description}
-                  </p>
-                  <ul
-                    aria-label="Price groups"
-                    className="mt-auto flex flex-wrap gap-1.5">
-                    {rec.config.price_groups.map((group, index) => (
-                      <li
-                        key={`${group.name}-${index}`}
-                        className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-                        {group.name}
-                      </li>
-                    ))}
-                  </ul>
+                  method="post"
+                  action="/wow/weekly-price-group-delta"
+                  className="min-w-0">
+                  <input type="hidden" name="region" value={region} />
+                  <input
+                    type="hidden"
+                    name="startYear"
+                    value={rec.config.start_year}
+                  />
+                  <input
+                    type="hidden"
+                    name="startMonth"
+                    value={rec.config.start_month}
+                  />
+                  <input
+                    type="hidden"
+                    name="startDay"
+                    value={rec.config.start_day}
+                  />
+                  <input
+                    type="hidden"
+                    name="endYear"
+                    value={rec.config.end_year}
+                  />
+                  <input
+                    type="hidden"
+                    name="endMonth"
+                    value={rec.config.end_month}
+                  />
+                  <input
+                    type="hidden"
+                    name="endDay"
+                    value={rec.config.end_day}
+                  />
+                  <input
+                    type="hidden"
+                    name="priceGroups"
+                    value={JSON.stringify(rec.config.price_groups)}
+                  />
                   <button
-                    type="button"
+                    type="submit"
                     aria-label={`Run ${region} analysis for ${rec.name}`}
-                    onClick={() => handleRunAnalysis(rec)}
-                    className="mt-4 self-start text-sm font-semibold text-blue-700 hover:underline dark:text-blue-400">
-                    Run {region} Analysis →
+                    aria-describedby={`delta-preset-description-${cardIndex} delta-preset-groups-${cardIndex}`}
+                    className="group flex h-full w-full min-w-0 cursor-pointer flex-col rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm transition-shadow hover:border-blue-500 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-400 sm:p-6">
+                    <span className="break-words text-base font-semibold text-gray-900 dark:text-gray-100 sm:text-lg">
+                      {rec.name}
+                    </span>
+                    <span
+                      id={`delta-preset-description-${cardIndex}`}
+                      className="mb-4 mt-2 text-sm text-gray-600 dark:text-gray-300">
+                      {rec.description}
+                    </span>
+                    <span
+                      id={`delta-preset-groups-${cardIndex}`}
+                      className="mt-auto flex flex-wrap gap-1.5">
+                      {rec.config.price_groups.map((group, index) => (
+                        <span
+                          key={`${group.name}-${index}`}
+                          className="max-w-full break-words rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                          {group.name}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="mt-4 self-start text-sm font-semibold text-blue-700 group-hover:underline dark:text-blue-400">
+                      Run {region} Analysis →
+                    </span>
                   </button>
-                </article>
+                </form>
               ))}
             </div>
           </div>
